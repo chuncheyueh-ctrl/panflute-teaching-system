@@ -1920,6 +1920,14 @@ body.start-class-mode #startClassInlineBtn{
 .reward-student-chip.active{border:2px solid var(--mint);background:rgba(127,200,169,.2)}
 .reward-current{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding:8px 12px;border-radius:14px;background:rgba(127,200,169,.14);font-size:16px}
 .reward-current .reward-student-points{margin:0}
+.reward-step-row{display:flex;justify-content:space-between;align-items:flex-end;gap:8px;flex-wrap:wrap}
+.reward-step-row .reward-step{margin-bottom:6px}
+.reward-sort-wrap{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.reward-sort{display:flex;align-items:center;gap:6px;font-weight:800;font-size:14px;color:var(--muted);white-space:nowrap}
+.reward-sort select{width:auto !important;min-width:0;max-width:62vw;margin:0}
+.reward-chip-rank{font-style:normal;font-size:12px;font-weight:800;color:var(--muted)}
+.reward-current-rank{font-size:14px;font-weight:800;color:var(--muted)}
+.reward-current .reward-next{width:auto;margin:0 0 0 auto;min-height:40px}
 .reward-shop .reward-shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
 .reward-shop .reward-shop-card{display:flex;flex-direction:column;padding:10px;border-radius:16px;gap:6px;min-height:0}
 .reward-shop .reward-shop-img{width:100%;height:92px;object-fit:cover;border-radius:12px;margin:0}
@@ -10045,7 +10053,9 @@ const RewardCore = {
 
   selectedStudentId(){
     if(rewardRedeemContext.studentId) return rewardRedeemContext.studentId;
-    return studentsByClass(this.selectedClassId())[0]?.id || "";
+    const cid = this.selectedClassId();
+    if(typeof rewardShopOrderedStudents === "function") return rewardShopOrderedStudents(cid)[0]?.student.id || "";
+    return studentsByClass(cid)[0]?.id || "";
   },
 
   setRedeemContext(field,value){
@@ -10053,10 +10063,10 @@ const RewardCore = {
     if(field === "schoolId"){
       const cls = activeClasses().find(c=>c.schoolId===value);
       rewardRedeemContext.classId = cls?.id || "";
-      rewardRedeemContext.studentId = studentsByClass(rewardRedeemContext.classId)[0]?.id || "";
+      rewardRedeemContext.studentId = "";
     }
     if(field === "classId"){
-      rewardRedeemContext.studentId = studentsByClass(value)[0]?.id || "";
+      rewardRedeemContext.studentId = "";
     }
     window.rewardRedeemContext = rewardRedeemContext;
     renderRewards();
@@ -10323,13 +10333,98 @@ function renderRewardCategoryTabsV75(categories){
   `;
 }
 
+/* 兌換區學生排序（2026-11-30）：座號／點數多的先／考試成績高的先（不用切到考試成績頁）
+   值存在這台裝置：seat | points | latest（最近一次考試，有新考試會自動跟上）| exam:<id> | summary（學期總成績）
+   沒有成績、缺考的排在最後（照座號）；同分同名次 */
+let rewardShopSort = (()=>{ try{ return localStorage.getItem("bt_reward_sort") || "seat"; }catch(e){ return "seat"; } })();
+function rewardShopSetSort(v){
+  rewardShopSort = v || "seat";
+  try{ localStorage.setItem("bt_reward_sort", rewardShopSort); }catch(e){}
+  const first = rewardShopOrderedStudents(RewardCore.selectedClassId())[0];
+  rewardRedeemContext.studentId = first?.student.id || "";
+  window.rewardRedeemContext = rewardRedeemContext;
+  renderRewards();
+}
+/* 這個班有登記成績的考試：取最近一個學期（有考試的）那學期的考試 */
+function rewardShopScoreScope(classId){
+  const cls = findById(state.classes, classId);
+  if(!cls) return {termId:"", exams:[]};
+  const recs = ensureArray(state.scoreRecords).filter(r=>r.classId===classId && (typeof r.written==="number" || typeof r.practical==="number"));
+  const used = new Set(recs.map(r=>r.examId));
+  const all = ensureArray(state.scoreExams).filter(e=>e.schoolId===cls.schoolId && used.has(e.id));
+  if(!all.length) return {termId:"", exams:[]};
+  const termId = all.map(e=>String(e.termId||"")).sort().pop();
+  const exams = all.filter(e=>String(e.termId||"")===termId).sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));
+  return {termId, exams};
+}
+/* 借用考試成績的計算（同一套名次規則），算完把考試成績頁的選擇還原 */
+function rewardShopWithScoreContext(classId,termId,fn){
+  const cls = findById(state.classes, classId);
+  const keep = {termId:scoreContext.termId, schoolId:scoreContext.schoolId, classId:scoreContext.classId};
+  try{
+    scoreContext.termId = termId; scoreContext.schoolId = cls?.schoolId || null; scoreContext.classId = classId;
+    return fn();
+  }finally{ Object.assign(scoreContext, keep); }
+}
+/* 回傳 [{student, rank, score, label}]，label 例如「期末考」「學期總成績」 */
+function rewardShopOrderedStudents(classId){
+  const students = studentsByClass(classId);
+  const plain = students.map(student=>({student, rank:null, score:null}));
+  const mode = rewardShopSort;
+  if(mode === "points"){
+    return plain.slice().sort((a,b)=>RewardCore.studentPoints(b.student.id)-RewardCore.studentPoints(a.student.id));
+  }
+  if(mode !== "latest" && mode !== "summary" && !mode.startsWith("exam:")) return plain;
+  const {termId, exams} = rewardShopScoreScope(classId);
+  if(!exams.length) return plain;
+  let rows, label;
+  if(mode === "summary"){
+    const res = rewardShopWithScoreContext(classId, termId, ()=>scoreSummaryRows());
+    rows = res.rows.map(r=>({student:r.student, score:r.total, rank:r.totalRank}));
+    label = "學期總成績";
+  }else{
+    const exam = mode === "latest" ? exams[exams.length-1] : exams.find(e=>"exam:"+e.id === mode);
+    if(!exam) return plain;
+    rows = rewardShopWithScoreContext(classId, termId, ()=>scoreExamRows(exam)).map(r=>({student:r.student, score:r.total, rank:r.totalRank}));
+    label = exam.name;
+  }
+  rows.forEach(r=>r.label = label);
+  return rows.slice().sort((a,b)=>(a.rank ?? 9999)-(b.rank ?? 9999));
+}
+function rewardShopNextStudent(){
+  const list = rewardShopOrderedStudents(RewardCore.selectedClassId());
+  const i = list.findIndex(x=>x.student.id===RewardCore.selectedStudentId());
+  const next = list[i+1];
+  if(!next){ showToast?.("已經是最後一位"); return; }
+  RewardCore.setRedeemContext("studentId", next.student.id);
+  setTimeout(()=>document.querySelector(`.reward-student-chip[data-sid="${next.student.id}"]`)?.scrollIntoView({block:"nearest"}),30);
+}
+function rewardShopSortHtml(classId){
+  const {exams} = rewardShopScoreScope(classId);
+  const latest = exams[exams.length-1];
+  const opts = [["seat","座號"],["points","點數多的先"]];
+  if(exams.length){
+    opts.push(["latest",`成績高的先：最近一次（${latest.name}）`]);
+    exams.forEach(e=>opts.push(["exam:"+e.id,`成績高的先：${e.name}`]));
+    opts.push(["summary","成績高的先：學期總成績"]);
+  }
+  const cur = opts.some(o=>o[0]===rewardShopSort) ? rewardShopSort : "seat";
+  return `<label class="reward-sort">排序
+    <select aria-label="學生排序" onchange="rewardShopSetSort(this.value)">
+      ${opts.map(([v,t])=>`<option value="${escapeHtml(v)}" ${v===cur?"selected":""}>${escapeHtml(t)}</option>`).join("")}
+    </select></label>${exams.length ? "" : `<span class="small-muted">這個班還沒有考試成績，登記後就能依成績排序。</span>`}`;
+}
+
 function renderRewardShopV75(rewards,categories){
   const schoolId = RewardCore.selectedSchoolId();
   const classId = RewardCore.selectedClassId();
   const studentId = RewardCore.selectedStudentId();
   const schoolOptions = activeSchools();
   const classOptions = activeClasses().filter(c=>!schoolId || c.schoolId===schoolId);
-  const studentOptions = studentsByClass(classId);
+  const ordered = rewardShopOrderedStudents(classId);
+  const scoreMode = ordered.some(x=>x.label);
+  const curIndex = ordered.findIndex(x=>x.student.id===studentId);
+  const curRow = ordered[curIndex];
   const student = findById(state.students, studentId);
   const points = studentId ? RewardCore.studentPoints(studentId) : 0;
 
@@ -10346,11 +10441,11 @@ function renderRewardShopV75(rewards,categories){
           </select>
         </div>
       </div>
-      <div class="reward-step">① 點選學生</div>
+      <div class="reward-step-row"><div class="reward-step">① 點選學生</div><div class="reward-sort-wrap">${rewardShopSortHtml(classId)}</div></div>
       <div class="reward-student-chips">
-        ${studentOptions.length ? studentOptions.map(st=>`<button type="button" class="reward-student-chip ${st.id===studentId?'active':''}" data-sid="${st.id}" onclick="RewardCore.setRedeemContext('studentId','${st.id}')"><b>${escapeHtml(st.name)}</b><span>${RewardCore.studentPoints(st.id)} 點</span></button>`).join("") : `<div class="note">這個課程目前沒有學生。</div>`}
+        ${ordered.length ? ordered.map(({student:st,rank,score})=>`<button type="button" class="reward-student-chip ${st.id===studentId?'active':''}" data-sid="${st.id}" onclick="RewardCore.setRedeemContext('studentId','${st.id}')"><b>${escapeHtml(st.name)}</b><span>${RewardCore.studentPoints(st.id)} 點</span>${scoreMode ? `<em class="reward-chip-rank">${rank ? `${scoreRankText(rank)}｜${score} 分` : "沒有成績"}</em>` : ""}</button>`).join("") : `<div class="note">這個課程目前沒有學生。</div>`}
       </div>
-      ${student ? `<div class="reward-current"><span>🧑‍🎓 <b>${escapeHtml(student.name)}</b></span><span class="reward-student-points">目前點數：${points}</span></div>` : ""}
+      ${student ? `<div class="reward-current"><span>🧑‍🎓 <b>${escapeHtml(student.name)}</b></span>${curRow?.rank ? `<span class="reward-current-rank">${escapeHtml(curRow.label)} 第 ${curRow.rank} 名（${curRow.score} 分）</span>` : ""}<span class="reward-student-points">目前點數：${points}</span>${ordered.length > 1 ? `<button type="button" class="btn reward-next" onclick="rewardShopNextStudent()" ${curIndex >= ordered.length-1 ? "disabled" : ""}>下一位 ▶</button>` : ""}</div>` : ""}
       <div class="reward-step">② 選獎品</div>
       ${renderRewardCategoryTabsV75(categories)}
       <div class="reward-shop-grid">
