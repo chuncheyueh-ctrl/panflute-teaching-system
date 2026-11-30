@@ -690,6 +690,40 @@ input[type="date"]{
 }
 
 
+
+/* 升級考試：名單 + 檢核 */
+.exam-roster-scope{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.exam-roster-list{display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 260px);min-height:200px;overflow:auto;-webkit-overflow-scrolling:touch;padding-right:2px}
+.exam-roster-item{display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:center;width:100%;text-align:left;padding:8px 10px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--text);min-height:48px}
+.exam-roster-item.active{border:2px solid var(--mint);background:rgba(127,200,169,.18)}
+.exam-roster-seat{font-weight:900;color:var(--muted);text-align:center}
+.exam-roster-name{display:flex;flex-direction:column;min-width:0}
+.exam-roster-name b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.exam-roster-name small{font-size:12px;color:var(--muted);font-weight:700}
+.exam-roster-badge{font-size:12px;font-weight:900;padding:3px 8px;border-radius:999px;background:rgba(0,0,0,.05);color:var(--muted);white-space:nowrap}
+.exam-roster-badge.doing{background:#fff1c7;color:#8a6300}
+.exam-roster-badge.ready{background:#d9f2e6;color:#1f7a50}
+.exam-roster-badge.pass{background:#2f9e6a;color:#fff}
+.exam-roster-badge.fail{background:#fde2e2;color:#b23b3b}
+.exam-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:10px}
+.exam-student-name{font-size:24px;font-weight:900}
+.exam-student-name small{font-size:14px;color:var(--muted)}
+.exam-level-line{font-weight:800;color:var(--muted);margin-top:2px}
+.exam-level-line b{color:var(--text)}
+.exam-next{width:auto !important;white-space:nowrap}
+.exam-progress{height:10px;border-radius:999px;background:rgba(0,0,0,.07);overflow:hidden}
+.exam-progress div{height:100%;background:var(--mint);border-radius:999px;transition:width .2s}
+.exam-progress-text{margin:6px 0 10px}
+.exam-teacher-note{margin:0 0 10px;padding:8px 12px;border-radius:12px;background:rgba(0,0,0,.04);font-weight:700;color:var(--muted);white-space:pre-wrap}
+.exam-main .exam-check-card{padding:10px 14px;margin-bottom:8px}
+.exam-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+.exam-actions>.btn{width:auto;min-height:44px}
+.exam-more{margin-left:auto}
+.exam-more summary{cursor:pointer;list-style:none;font-weight:800;color:var(--muted);padding:8px 10px;border-radius:12px;min-height:44px;display:flex;align-items:center}
+.exam-more summary::-webkit-details-marker{display:none}
+.exam-more[open] summary{background:rgba(0,0,0,.05)}
+.exam-more .btn{width:auto;margin-top:6px}
+@media(max-width:1000px){.exam-roster-list{max-height:300px}}
 .exam-check-card{
   margin-bottom:10px;
   padding:14px 16px;
@@ -1002,6 +1036,22 @@ body.dark-mode .sync-status.urgent{background:#4a3c1a;color:#ffd970}
 .score-bonus-rule-row select{width:auto !important}
 .score-bonus-rules .btn{width:auto;min-height:40px;padding:6px 12px}
 .score-table select.score-mark{width:auto !important;min-height:40px;padding:4px 8px;font-weight:800}
+.score-exam-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.score-exam-head h3{margin:0}
+.score-settings{margin:10px 0;border:1px dashed var(--line);border-radius:14px;padding:6px 12px}
+.score-settings summary{cursor:pointer;font-weight:800;min-height:36px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.score-settings[open]{padding-bottom:12px}
+.score-settings[open] summary{margin-bottom:8px}
+.score-view-opts{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin-top:8px;font-weight:800;font-size:14px}
+.score-view-opts label{display:flex;align-items:center;gap:6px;margin:0;font-size:14px}
+.score-view-opts select{width:auto !important;min-height:38px}
+.score-sub-toggle input{width:20px !important;height:20px !important}
+.score-name-wrap{display:flex;align-items:center;gap:4px}
+.score-table select.score-mark-mini{-webkit-appearance:none;appearance:none;min-height:32px;min-width:32px;padding:2px 8px !important;font-size:14px;text-align:center;border:1px solid transparent;border-radius:999px;background:transparent;color:var(--muted);cursor:pointer}
+.score-table select.score-mark-mini:hover{border-color:var(--line)}
+.score-table select.score-mark-mini.score-mark-absent,.score-table select.score-mark-mini.score-mark-makeup{background:var(--card)}
+.score-table select.score-mark-mini.score-mark-absent{color:var(--red-dark);border-color:var(--red-dark)}
+.score-table select.score-mark-mini.score-mark-makeup{color:#2d65b0;border-color:#2d65b0}
 .score-table select.score-mark-absent{color:var(--red-dark);border-color:var(--red-dark)}
 .score-table select.score-mark-makeup{color:#2d65b0;border-color:#2d65b0}
 .score-table input.score-input:disabled{opacity:.55}
@@ -1019,6 +1069,8 @@ body.dark-mode .sync-status.urgent{background:#4a3c1a;color:#ffd970}
   body.score-printing .score-print-area,body.score-printing .score-print-area *{visibility:visible !important}
   body.score-printing .score-print-area{position:absolute;left:0;top:0;width:100%;box-shadow:none !important;border:none !important;background:#fff !important;color:#000 !important}
   body.score-printing .score-print-area .score-fields,body.score-printing .score-print-area .score-output,
+  body.score-printing .score-print-area .score-settings,body.score-printing .score-print-area .score-view-opts,
+  body.score-printing .score-print-area .score-exam-head h3,body.score-printing .score-table select.score-mark-mini:not(.score-mark-absent):not(.score-mark-makeup),
   body.score-printing .score-print-area .score-bonus-bar,body.score-printing .score-print-area .score-message,
   body.score-printing .score-print-area .score-progress:not([open]),body.score-printing .score-print-area>.small-muted{display:none !important}
   body.score-printing .score-print-title{display:block !important;font-size:18px;font-weight:900;margin-bottom:10px}
@@ -1852,6 +1904,61 @@ body.start-class-mode #startClassInlineBtn{
    V7.4 REWARD CATEGORY + EXPIRY DISCOUNT
    ========================================================= */
 .reward-admin-grid{display:grid;grid-template-columns:320px 1fr;gap:16px;}
+/* 獎品兌換（2026-11-30 整理） */
+.reward-tabs-card{padding-top:14px;padding-bottom:14px}
+.reward-tabs-card .tabs{margin:0}
+.reward-shop-head,.reward-admin-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.reward-shop-head h3,.reward-admin-head h3{margin:0}
+.reward-admin-head .btn{width:auto}
+.reward-shop-scope{display:flex;gap:8px;flex-wrap:wrap}
+.reward-shop-scope select{width:auto !important;min-width:140px}
+.reward-step{font-weight:900;color:var(--muted);margin:14px 0 6px;font-size:14px}
+.reward-student-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px}
+.reward-student-chip{display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:7px 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);min-height:48px;text-align:left;width:100%}
+.reward-student-chip b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.reward-student-chip span{font-size:12px;font-weight:800;color:#a07400}
+.reward-student-chip.active{border:2px solid var(--mint);background:rgba(127,200,169,.2)}
+.reward-current{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;padding:8px 12px;border-radius:14px;background:rgba(127,200,169,.14);font-size:16px}
+.reward-current .reward-student-points{margin:0}
+.reward-shop .reward-shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.reward-shop .reward-shop-card{display:flex;flex-direction:column;padding:10px;border-radius:16px;gap:6px;min-height:0}
+.reward-shop .reward-shop-img{width:100%;height:92px;object-fit:cover;border-radius:12px;margin:0}
+.reward-shop .reward-shop-noimg{display:flex;align-items:center;justify-content:center;font-size:36px;background:rgba(127,200,169,.12)}
+.reward-shop .reward-card-body{display:flex;flex-direction:column;gap:2px;flex:1}
+.reward-card-name{font-weight:900;font-size:15px;line-height:1.3}
+.reward-card-price{font-size:22px;font-weight:900;color:#a07400}
+.reward-card-price small{font-size:13px}
+.reward-card-stock{font-size:12px;color:var(--muted);font-weight:700}
+.reward-shop .reward-redeem-button{min-height:44px !important;border-radius:12px;font-size:15px;margin:0 !important;width:100%}
+.reward-shop .reward-redeem-button.cannot{background:rgba(0,0,0,.06) !important;color:var(--muted) !important;border:none;box-shadow:none;cursor:default;font-weight:800}
+.reward-shop .reward-shop-card.is-off .reward-shop-img,.reward-shop .reward-shop-card.is-off .reward-card-body{opacity:.55}
+.reward-admin-table{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.reward-admin-row{display:grid;grid-template-columns:44px minmax(140px,1fr) 80px 80px 120px 84px;gap:8px;align-items:center}
+.reward-admin-header{font-size:12px;font-weight:900;color:var(--muted);padding:0 10px}
+.reward-admin-item{border:1px solid var(--line);border-radius:14px;padding:6px 10px;background:var(--card)}
+.reward-admin-item.open{border-color:var(--mint)}
+.reward-admin-thumb{width:44px;height:44px;border-radius:10px;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:24px;background:rgba(127,200,169,.12)}
+.reward-admin-namecell{display:flex;align-items:center;gap:6px;min-width:0}
+.reward-admin-row input,.reward-admin-row select{min-height:40px;margin:0 !important;width:100% !important}
+.reward-more-btn{width:100% !important;white-space:nowrap;min-height:40px;padding:6px 8px !important}
+.reward-badge{font-size:11px;font-weight:900;padding:2px 7px;border-radius:999px;background:rgba(0,0,0,.06);color:var(--muted);white-space:nowrap}
+.reward-badge.warn{background:#fff1c7;color:#8a6300}
+.reward-badge.bad{background:#fde2e2;color:#b23b3b}
+.reward-admin-detail{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:10px 0 4px;border-top:1px dashed var(--line);margin-top:8px}
+.reward-admin-detail-actions{grid-column:1/-1;display:flex;justify-content:flex-end}
+.reward-admin-detail-actions .btn{width:auto}
+.reward-log-filters{display:flex;gap:8px;flex-wrap:wrap}
+.reward-log-filters select{width:auto !important;min-width:180px}
+.reward-log-filters input{flex:1;min-width:160px}
+.reward-cancel-btn{background:none;border:1px solid var(--line);color:var(--muted);font-size:13px;font-weight:800;padding:6px 12px;border-radius:999px;width:auto;min-height:36px;cursor:pointer}
+.reward-cancel-btn:hover{color:var(--red-dark);border-color:var(--red-dark)}
+@media(max-width:720px){
+  .reward-admin-header{display:none}
+  .reward-admin-row{grid-template-columns:44px 1fr 1fr;grid-auto-rows:auto}
+  .reward-admin-namecell{grid-column:2/4}
+  .reward-admin-detail{grid-template-columns:1fr}
+}
+
 .reward-category-card{border:1px solid var(--line);border-radius:18px;padding:12px;margin:8px 0;background:rgba(255,255,255,.72);}
 .reward-category-card.active{border:2px solid #7fc8a9;background:rgba(127,200,169,.14);}
 .reward-shop-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px;}
@@ -8600,9 +8707,16 @@ function examRelevantFields(content){
     .filter(field => String(content?.[field.id] || "").trim())
     .sort((a,b)=>(Number(a.order)||0)-(Number(b.order)||0));
 }
+/* 「名稱」「老師備註」是說明，不是要考的能力：不列入勾選（只有名稱時才保留，避免沒有項目可勾） */
+const EXAM_INFO_FIELD_IDS = ["name","teacherNote"];
+function examCheckFields(content){
+  const all = examRelevantFields(content);
+  const checks = all.filter(f=>!EXAM_INFO_FIELD_IDS.includes(f.id));
+  return checks.length ? checks : all;
+}
 function examChecklistSummary(studentId,stageId,level,content={}){
-  const fields = examRelevantFields(content);
-  const list = examChecklist(studentId,stageId,level);
+  const fields = examCheckFields(content);
+  const list = state.examChecklists?.[examChecklistKey(studentId,stageId,level)] || {};
   const total = fields.length;
   const checked = fields.filter(field => list[field.id]).length;
   return {total, checked, pass: total > 0 && checked === total};
@@ -10184,15 +10298,12 @@ function renderRewards(){
   const rewards = RewardCore.filteredRewards();
 
   document.getElementById("app").innerHTML = `
-    <section class="card">
-      <h2>🎁 獎品兌換</h2>
-      <div class="reward-clean-core-note">v7.5：獎品分類、效期折扣、圖片、兌換流程與兌換紀錄已整理成同一套 RewardCore。</div>
-      <div class="note">可依分類管理獎品；食用期限只在老師管理端顯示，學生商店不顯示期限。</div>
-      <div class="tabs">
-        <button class="${rewardTabMode==='shop'?'active':''}" onclick="rewardTabMode='shop'; renderRewards()">獎品商店</button>
-        <button class="${rewardTabMode==='admin'?'active':''}" onclick="rewardTabMode='admin'; renderRewards()">老師管理</button>
-        <button class="${rewardTabMode==='settings'?'active':''}" onclick="rewardTabMode='settings'; renderRewards()">分類與折扣</button>
-        <button class="${rewardTabMode==='logs'?'active':''}" onclick="rewardTabMode='logs'; renderRewards()">兌換紀錄</button>
+    <section class="card reward-tabs-card">
+      <div class="tabs reward-main-tabs">
+        <button class="${rewardTabMode==='shop'?'active':''}" onclick="rewardTabMode='shop'; renderRewards()">🛒 兌換獎品</button>
+        <button class="${rewardTabMode==='admin'?'active':''}" onclick="rewardTabMode='admin'; renderRewards()">🧑‍🏫 獎品管理</button>
+        <button class="${rewardTabMode==='settings'?'active':''}" onclick="rewardTabMode='settings'; renderRewards()">🏷️ 分類與折扣</button>
+        <button class="${rewardTabMode==='logs'?'active':''}" onclick="rewardTabMode='logs'; renderRewards()">📒 兌換紀錄</button>
       </div>
     </section>
     ${rewardTabMode === "shop" ? renderRewardShopV75(rewards,categories) : ""}
@@ -10219,121 +10330,119 @@ function renderRewardShopV75(rewards,categories){
   const schoolOptions = activeSchools();
   const classOptions = activeClasses().filter(c=>!schoolId || c.schoolId===schoolId);
   const studentOptions = studentsByClass(classId);
+  const student = findById(state.students, studentId);
   const points = studentId ? RewardCore.studentPoints(studentId) : 0;
 
   return `
-    <section class="card">
-      <h3>🛒 獎品商店 <span class="reward-student-points">目前點數：${points}</span></h3>
-
-      <div class="reward-redeem-selector">
-        <div>
-          <label>學校</label>
-          <select onchange="RewardCore.setRedeemContext('schoolId',this.value)">
+    <section class="card reward-shop">
+      <div class="reward-shop-head">
+        <h3>🛒 兌換獎品</h3>
+        <div class="reward-shop-scope">
+          <select aria-label="學校" onchange="RewardCore.setRedeemContext('schoolId',this.value)">
             ${schoolOptions.map(s=>`<option value="${s.id}" ${schoolId===s.id?'selected':''}>${escapeHtml(s.name)}</option>`).join("")}
           </select>
-        </div>
-        <div>
-          <label>課程／班級</label>
-          <select onchange="RewardCore.setRedeemContext('classId',this.value)">
+          <select aria-label="課程／班級" onchange="RewardCore.setRedeemContext('classId',this.value)">
             ${classOptions.map(c=>`<option value="${c.id}" ${classId===c.id?'selected':''}>${escapeHtml(c.name)}</option>`).join("")}
           </select>
         </div>
-        <div>
-          <label>學生</label>
-          <select onchange="RewardCore.setRedeemContext('studentId',this.value); renderRewards()">
-            ${studentOptions.map(st=>`<option value="${st.id}" ${studentId===st.id?'selected':''}>${escapeHtml(st.name)}</option>`).join("")}
-          </select>
-        </div>
       </div>
-
+      <div class="reward-step">① 點選學生</div>
+      <div class="reward-student-chips">
+        ${studentOptions.length ? studentOptions.map(st=>`<button type="button" class="reward-student-chip ${st.id===studentId?'active':''}" data-sid="${st.id}" onclick="RewardCore.setRedeemContext('studentId','${st.id}')"><b>${escapeHtml(st.name)}</b><span>${RewardCore.studentPoints(st.id)} 點</span></button>`).join("") : `<div class="note">這個課程目前沒有學生。</div>`}
+      </div>
+      ${student ? `<div class="reward-current"><span>🧑‍🎓 <b>${escapeHtml(student.name)}</b></span><span class="reward-student-points">目前點數：${points}</span></div>` : ""}
+      <div class="reward-step">② 選獎品</div>
       ${renderRewardCategoryTabsV75(categories)}
-
       <div class="reward-shop-grid">
         ${rewards.length ? rewards.map(r=>{
           const can = RewardCore.canRedeem(r);
           const price = RewardCore.discountInfo(r).price;
+          const stock = Number(r.stock ?? 0);
+          const why = !student ? "請先選學生" : stock <= 0 ? "已經換完了" : points < price ? `還差 ${price - points} 點` : "";
           return `
-            <div class="reward-shop-card">
-              ${RewardCore.imageUrl(r) ? `<img class="reward-shop-img" src="${escapeHtml(RewardCore.imageUrl(r))}">` : `<div class="reward-shop-img" style="display:flex;align-items:center;justify-content:center;font-size:42px">🎁</div>`}
+            <div class="reward-shop-card ${can ? "" : "is-off"}">
+              ${RewardCore.imageUrl(r) ? `<img class="reward-shop-img" src="${escapeHtml(RewardCore.imageUrl(r))}" alt="">` : `<div class="reward-shop-img reward-shop-noimg">🎁</div>`}
               <div class="reward-card-body">
-                <h3>${escapeHtml(r.name || "未命名獎品")}</h3>
-                <div class="small-muted">${escapeHtml(RewardCore.categoryName(r.categoryId))}</div>
-                <div>需要點數：${renderRewardPriceForShop(r)}</div>
-                <div>庫存：${Number(r.stock ?? 0)}</div>
+                <div class="reward-card-name">${escapeHtml(r.name || "未命名獎品")}</div>
+                <div class="reward-card-price">${renderRewardPriceForShop(r)}<small> 點</small></div>
+                <div class="reward-card-stock">剩 ${stock} 個</div>
               </div>
-              <button class="reward-redeem-button ${can?'can':'cannot'}" onclick="RewardCore.redeem('${r.id}')">
-                ${can ? `兌換（${price}點）` : `點數不足／不可兌換`}
-              </button>
+              ${can
+                ? `<button class="reward-redeem-button can" onclick="RewardCore.redeem('${r.id}')">兌換</button>`
+                : `<button class="reward-redeem-button cannot" disabled>${escapeHtml(why)}</button>`}
             </div>
           `;
-        }).join("") : `<div class="note">目前沒有獎品。</div>`}
+        }).join("") : `<div class="note">這個分類目前沒有獎品。</div>`}
       </div>
     </section>
   `;
 }
 
+let rewardAdminOpenId = null;
+function toggleRewardAdminDetail(id){
+  rewardAdminOpenId = rewardAdminOpenId === id ? null : id;
+  renderRewards();
+}
+function addRewardAndOpen(){
+  const before = new Set((state.rewards || []).map(r=>r.id));
+  addRewardV74();
+  const added = (state.rewards || []).find(r=>!before.has(r.id));
+  if(added){ rewardAdminOpenId = added.id; renderRewards(); setTimeout(()=>{ const el = document.querySelector(`.reward-admin-row[data-rid="${added.id}"] input`); el?.focus(); el?.select?.(); }, 50); }
+}
+function rewardExpiryBadge(r){
+  if(!r.expiryDate) return "";
+  const d = RewardCore.discountInfo(r);
+  if(d.days < 0) return `<span class="reward-badge bad">⚠️ 已過期</span>`;
+  if(d.rate < 1) return `<span class="reward-badge warn">⏰ ${escapeHtml(d.label)}</span>`;
+  return `<span class="reward-badge">期限 ${escapeHtml(r.expiryDate.slice(5).replace("-","/"))}</span>`;
+}
 function renderRewardAdminV75(rewards,categories){
   return `
     <section class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-        <h3>🧑‍🏫 老師獎品管理</h3>
-        <button class="btn primary" onclick="addRewardV74()">＋ 新增獎品</button>
+      <div class="reward-admin-head">
+        <h3>🧑‍🏫 獎品管理</h3>
+        <button class="btn primary" onclick="addRewardAndOpen()">＋ 新增獎品</button>
       </div>
+      <div class="small-muted">名稱、點數、庫存、分類可以直接改，會自動儲存。期限、圖片和刪除在「✏️ 更多」裡。期限只有老師看得到。</div>
       ${renderRewardCategoryTabsV75(categories)}
-
-      <div class="reward-admin-list">
-        ${rewards.length ? rewards.map(r=>`
-          <div class="reward-admin-card">
-            <div>
-              ${RewardCore.imageUrl(r) ? `<img class="reward-admin-img" src="${escapeHtml(RewardCore.imageUrl(r))}">` : `<div class="reward-admin-img">🎁</div>`}
+      <div class="reward-admin-table">
+        ${rewards.length ? `<div class="reward-admin-row reward-admin-header" aria-hidden="true"><span></span><span>獎品名稱</span><span>點數</span><span>庫存</span><span>分類</span><span></span></div>` : ""}
+        ${rewards.length ? rewards.map(r=>{
+          const open = rewardAdminOpenId === r.id;
+          return `
+          <div class="reward-admin-item ${open ? "open" : ""}">
+            <div class="reward-admin-row" data-rid="${r.id}">
+              ${RewardCore.imageUrl(r) ? `<img class="reward-admin-thumb" src="${escapeHtml(RewardCore.imageUrl(r))}" alt="">` : `<div class="reward-admin-thumb">🎁</div>`}
+              <span class="reward-admin-namecell"><input aria-label="獎品名稱" value="${escapeHtml(r.name || "")}" oninput="updateRewardV74('${r.id}','name',this.value)">${rewardExpiryBadge(r)}</span>
+              <input aria-label="點數" type="number" inputmode="numeric" value="${Number(r.cost ?? r.price ?? 0)}" oninput="updateRewardV74('${r.id}','cost',this.value)">
+              <input aria-label="庫存" type="number" inputmode="numeric" value="${Number(r.stock ?? 0)}" oninput="updateRewardV74('${r.id}','stock',this.value)">
+              <select aria-label="分類" onchange="updateRewardV74('${r.id}','categoryId',this.value); renderRewards()">
+                <option value="" ${!r.categoryId?'selected':''}>未分類</option>
+                ${categories.map(c=>`<option value="${c.id}" ${r.categoryId===c.id?'selected':''}>${escapeHtml(c.name)}</option>`).join("")}
+              </select>
+              <button class="btn reward-more-btn" onclick="toggleRewardAdminDetail('${r.id}')">${open ? "收起" : "✏️ 更多"}</button>
             </div>
-
-            <div class="reward-admin-fields">
+            ${open ? `
+            <div class="reward-admin-detail">
               <div class="reward-admin-field">
-                <label>獎品名稱</label>
-                <input value="${escapeHtml(r.name || "")}" oninput="updateRewardV74('${r.id}','name',this.value)">
-              </div>
-
-              <div class="reward-admin-field">
-                <label>分類</label>
-                <select onchange="updateRewardV74('${r.id}','categoryId',this.value); renderRewards()">
-                  <option value="" ${!r.categoryId?'selected':''}>未分類</option>
-                  ${categories.map(c=>`<option value="${c.id}" ${r.categoryId===c.id?'selected':''}>${escapeHtml(c.name)}</option>`).join("")}
-                </select>
-              </div>
-
-              <div class="reward-admin-field">
-                <label>原價點數</label>
-                <input type="number" value="${Number(r.cost ?? r.price ?? 0)}" oninput="updateRewardV74('${r.id}','cost',this.value)">
-              </div>
-
-              <div class="reward-admin-field">
-                <label>庫存</label>
-                <input type="number" value="${Number(r.stock ?? 0)}" oninput="updateRewardV74('${r.id}','stock',this.value)">
-              </div>
-
-              <div class="reward-admin-field">
-                <label>食用期限／有效期限（學生商店不顯示）</label>
+                <label>食用期限／有效期限（學生看不到）</label>
                 <input type="date" value="${escapeHtml(r.expiryDate || "")}" onchange="updateRewardV74('${r.id}','expiryDate',this.value); renderRewards()">
                 ${renderRewardExpiryAdmin(r)}
               </div>
-
               <div class="reward-admin-field">
                 <label>圖片</label>
-                <input value="${escapeHtml(RewardCore.imageUrl(r))}" placeholder="圖片網址，或使用下方拍照／選圖" oninput="updateRewardImageAll('${r.id}',this.value)">
                 <div class="reward-image-actions">
                   <label class="btn gold">📷 拍照／選擇圖片<input type="file" accept="image/*" capture="environment" onchange="handleRewardImageFile('${r.id}',this)"></label>
                   <label class="btn">🖼️ 從相簿選圖<input type="file" accept="image/*" onchange="handleRewardImageFile('${r.id}',this)"></label>
                 </div>
-                <div class="reward-upload-status">手機／iPad 可直接拍照；若 ImgBB 設定可用會上傳雲端，否則先存在本機資料。</div>
+                <input value="${escapeHtml(RewardCore.imageUrl(r))}" placeholder="或貼上圖片網址" oninput="updateRewardImageAll('${r.id}',this.value)">
               </div>
-            </div>
-
-            <div class="reward-admin-actions">
-              <button class="btn red" onclick="deleteRewardV74('${r.id}')">刪除獎品</button>
-            </div>
-          </div>
-        `).join("") : `<div class="note">目前沒有獎品。</div>`}
+              <div class="reward-admin-detail-actions">
+                <button class="btn red" onclick="deleteRewardV74('${r.id}')">刪除這個獎品</button>
+              </div>
+            </div>` : ""}
+          </div>`;
+        }).join("") : `<div class="note">這個分類目前沒有獎品。按「＋ 新增獎品」開始。</div>`}
       </div>
     </section>
   `;
@@ -10441,31 +10550,46 @@ function renderRedeemAuditV75(audit){
   `;
 }
 
+let rewardLogFilter = {classId:"", q:""};
+function rewardLogFilterSet(field, value){
+  rewardLogFilter[field] = value;
+  renderRewards();
+  if(field === "q") setTimeout(()=>{ const el = document.getElementById("rewardLogSearch"); if(el){ el.focus(); el.setSelectionRange(el.value.length, el.value.length); } }, 0);
+}
 function renderRewardLogsV75(){
   RewardCore.ensure();
-  const logs = [...state.redeemLogs].sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));
   const audit = redeemDeductionAudit();
+  const q = String(rewardLogFilter.q || "").trim();
+  const inClass = rewardLogFilter.classId ? new Set(studentsByClass(rewardLogFilter.classId).map(s=>s.id)) : null;
+  const all = [...state.redeemLogs].sort((a,b)=>String(b.date||"").localeCompare(String(a.date||"")));
+  const logs = all.filter(log=>(!inClass || inClass.has(log.studentId)) && (!q || rewardLogStudentName(log.studentId).includes(q) || String(log.rewardName || "").includes(q)));
 
   return `
     ${renderRedeemAuditV75(audit)}
     <section class="card">
       <h3>📒 兌換紀錄</h3>
-      <div class="note">這裡是獎品兌換帳本。若兌換錯誤，可以按「取消兌換」，系統會移除扣點紀錄並嘗試把庫存加回。</div>
+      <div class="reward-log-filters">
+        <select aria-label="班級" onchange="rewardLogFilterSet('classId',this.value)">
+          <option value="">全部班級</option>
+          ${activeClasses().map(c=>`<option value="${c.id}" ${rewardLogFilter.classId===c.id?"selected":""}>${escapeHtml(schoolName(c.schoolId))}｜${escapeHtml(c.name)}</option>`).join("")}
+        </select>
+        <input id="rewardLogSearch" type="search" placeholder="搜尋學生或獎品" value="${escapeHtml(q)}" oninput="rewardLogFilterSet('q',this.value)">
+      </div>
+      <div class="small-muted" style="margin:6px 0 10px">${logs.length === all.length ? `共 ${all.length} 筆` : `符合 ${logs.length} 筆（共 ${all.length} 筆）`}。換錯了可以按「取消」，會加回點數和庫存。</div>
       <div class="reward-log-list">
         ${logs.length ? logs.map(log=>`
           <div class="reward-log-item">
             <div>
               <div class="reward-log-meta">${escapeHtml(rewardLogStudentName(log.studentId))} 兌換 ${escapeHtml(log.rewardName || "獎品")}</div>
               <div class="reward-log-sub">
-                ${escapeHtml(rewardLogClassNameByStudent(log.studentId))}<br>
-                ${escapeHtml(safeFormatDateTime(log.date || ""))}｜扣除 ${Number(log.cost ?? log.points ?? 0)} 點
+                ${escapeHtml(rewardLogClassNameByStudent(log.studentId))}｜${escapeHtml(safeFormatDateTime(log.date || ""))}｜扣除 ${Number(log.cost ?? log.points ?? 0)} 點
                 ${log.discountLabel ? `｜${escapeHtml(log.discountLabel)}` : ""}
                 ${audit.ids.has(log.id) ? `<span class="redeem-audit-tag">當時未扣點</span>` : ""}
               </div>
             </div>
-            <button class="btn red" onclick="RewardCore.cancelRedeem('${log.id}')">取消兌換</button>
+            <button class="reward-cancel-btn" onclick="RewardCore.cancelRedeem('${log.id}')">取消</button>
           </div>
-        `).join("") : `<div class="note">目前沒有兌換紀錄。</div>`}
+        `).join("") : `<div class="note">${all.length ? "沒有符合的紀錄。" : "目前沒有兌換紀錄。"}</div>`}
       </div>
     </section>
   `;
@@ -12580,6 +12704,13 @@ function saveTodayCourseNote(){
    - 狀態 record.mark：absent 缺考（不列入排名、分數保留但不採計）、makeup 補考（照常計分，標「補」）
    - 匯出 CSV（Excel 可開）、列印、和上一次考試比較的進步名單
    ========================================================= */
+let scoreSettingsOpen = false;
+let scoreShowSubRanks = (()=>{ try{ return localStorage.getItem("bt_score_sub_ranks") === "1"; }catch(e){ return false; } })();
+function scoreToggleSubRanks(on){
+  scoreShowSubRanks = !!on;
+  try{ localStorage.setItem("bt_score_sub_ranks", on ? "1" : "0"); }catch(e){}
+  render();
+}
 let scoreContext = {
   termId:currentAcademicTermId(),
   schoolId:null,
@@ -12802,6 +12933,7 @@ function scoreAddExam(kind){
   };
   state.scoreExams.push(exam);
   scoreContext.examId = exam.id;
+  scoreSettingsOpen = true;
   scoreSaveNow();
   render();
 }
@@ -13245,47 +13377,57 @@ function renderScoreExamCard(exam){
   const idx = exams.findIndex(e=>e.id===exam.id);
   const rows = scoreExamRows(exam);
   const w = scoreWeight(exam);
+  const sub = scoreShowSubRanks;
   const input = (r,field)=>`<input class="score-input" type="text" inputmode="decimal" autocomplete="off"
     aria-label="${escapeHtml(r.student.name)} ${scoreFieldLabel(field)}"
     data-exam="${exam.id}" data-student="${r.student.id}" data-field="${field}" value="${r.mark === "absent" ? "" : (scoreValue(exam.id,r.student.id,field) ?? "")}"
     ${r.mark === "absent" ? `disabled placeholder="缺考"` : ""}
     onfocus="scoreInputFocus(this)" oninput="scoreInput(this)" onblur="scoreInputBlur(this)" onkeydown="scoreInputKey(event,this)">`;
 
-  const markSelect = r=>`<select class="score-mark ${r.mark ? "score-mark-" + r.mark : ""}" aria-label="${escapeHtml(r.student.name)} 狀態"
+  /* 狀態平常只是一個小「⋯」，標了缺考／補考才顯示文字 */
+  const markSelect = r=>`<select class="score-mark score-mark-mini ${r.mark ? "score-mark-" + r.mark : ""}" aria-label="${escapeHtml(r.student.name)} 狀態（缺考／補考）" title="標示缺考或補考"
     onchange="scoreSetMark('${exam.id}','${r.student.id}',this.value)">
-    <option value="">—</option>${Object.entries(SCORE_MARKS).map(([id,label])=>`<option value="${id}" ${r.mark===id?"selected":""}>${label}</option>`).join("")}
+    <option value="">${r.mark ? "取消標示" : "⋯"}</option>${Object.entries(SCORE_MARKS).map(([id,label])=>`<option value="${id}" ${r.mark===id?"selected":""}>${label}</option>`).join("")}
   </select>`;
 
   return `
     <section class="card score-print-area">
       ${scorePrintTitle(exam.name)}
-      <div class="score-fields">
-        <div><label>考試名稱</label><input value="${escapeHtml(exam.name)}" onchange="scoreRenameExam('${exam.id}',this.value)"></div>
-        <div><label>紙筆占總分 %</label><input inputmode="decimal" value="${w}" onchange="scoreSetWeight('${exam.id}',this.value)"></div>
-        <div><label>第二項（這個課程單位）</label>
-          <select onchange="scoreSetSecondKind(this.value)">${Object.entries(SCORE_SECOND_KINDS).map(([id,label])=>`<option value="${id}" ${scoreSecondKind()===id?"selected":""}>${label}</option>`).join("")}</select></div>
-        <div><label>排序方式</label>${scoreSortSelect()}</div>
-        <div class="score-actions">
-          <button class="btn" ${idx<=0?"disabled":""} onclick="scoreMoveExam('${exam.id}',-1)" aria-label="往前移">◀</button>
-          <button class="btn" ${idx>=exams.length-1?"disabled":""} onclick="scoreMoveExam('${exam.id}',1)" aria-label="往後移">▶</button>
-          <button class="btn red" onclick="scoreDeleteExam('${exam.id}')">刪除這次考試</button>
-        </div>
+      <div class="score-exam-head">
+        <h3>📝 ${escapeHtml(exam.name)}</h3>
+        <div class="score-actions score-output">${scoreOutputButtons()}</div>
       </div>
-      <div class="score-actions score-output" style="margin-top:10px">${scoreOutputButtons()}</div>
-      <div class="small-muted" style="margin:10px 0">總分＝紙筆 ${w}%＋${scoreSecondShort()} ${scoreRound(100-w)}%。分數會自動儲存；沒填的不列入排名，同分同名次。「狀態」可標缺考（不列入排名）或補考（照常計分）。</div>
+      <details class="score-settings" ${scoreSettingsOpen ? "open" : ""} ontoggle="scoreSettingsOpen=this.open">
+        <summary>⚙️ 考試設定<span class="small-muted">（名稱、紙筆比例 ${w}%、第二項：${escapeHtml(scoreSecondLabel())}、順序、刪除）</span></summary>
+        <div class="score-fields">
+          <div><label>考試名稱</label><input value="${escapeHtml(exam.name)}" onchange="scoreRenameExam('${exam.id}',this.value)"></div>
+          <div><label>紙筆占總分 %</label><input inputmode="decimal" value="${w}" onchange="scoreSetWeight('${exam.id}',this.value)"></div>
+          <div><label>第二項（這個課程單位）</label>
+            <select onchange="scoreSetSecondKind(this.value)">${Object.entries(SCORE_SECOND_KINDS).map(([id,label])=>`<option value="${id}" ${scoreSecondKind()===id?"selected":""}>${label}</option>`).join("")}</select></div>
+          <div class="score-actions">
+            <button class="btn" ${idx<=0?"disabled":""} onclick="scoreMoveExam('${exam.id}',-1)" aria-label="往前移">◀ 往前</button>
+            <button class="btn" ${idx>=exams.length-1?"disabled":""} onclick="scoreMoveExam('${exam.id}',1)" aria-label="往後移">往後 ▶</button>
+            <button class="btn red" onclick="scoreDeleteExam('${exam.id}')">刪除這次考試</button>
+          </div>
+        </div>
+      </details>
+      <div class="score-view-opts">
+        <label class="score-sort">排序 ${scoreSortSelect()}</label>
+        <label class="score-sub-toggle"><input type="checkbox" ${sub ? "checked" : ""} onchange="scoreToggleSubRanks(this.checked)"> 顯示紙筆／${scoreSecondShort()}名次</label>
+      </div>
+      <div class="small-muted" style="margin:10px 0">總分＝紙筆 ${w}%＋${scoreSecondShort()} ${scoreRound(100-w)}%。分數會自動儲存；沒填的不列入排名，同分同名次。缺考或補考：按姓名旁的「⋯」標示。</div>
       <div class="score-message" id="scoreMessage" role="status"></div>
       ${rows.length ? scoreBonusBarHtml(exam,rows) : ""}
       ${rows.length ? `
-      <div class="score-scroll"><table class="score-table">
-        <thead><tr><th>座號</th><th>姓名</th><th>狀態</th><th>紙筆測驗</th><th>紙筆名次</th><th>${scoreSecondLabel()}</th><th>${scoreSecondShort()}名次</th><th>總分</th><th>總名次</th><th>發點數</th></tr></thead>
-        <tbody>${scoreSorted(rows).map(r=>`<tr>
+      <div class="score-scroll"><table class="score-table ${sub ? "" : "score-hide-sub"}">
+        <thead><tr><th>座號</th><th>姓名</th><th>紙筆測驗</th>${sub ? `<th>紙筆名次</th>` : ""}<th>${scoreSecondLabel()}</th>${sub ? `<th>${scoreSecondShort()}名次</th>` : ""}<th>總分</th><th>總名次</th><th>發點數</th></tr></thead>
+        <tbody>${scoreSorted(rows).map(r=>`<tr class="${r.mark ? "score-row-" + r.mark : ""}">
           <td>${escapeHtml(r.student.seat || "")}</td>
-          <td class="score-name">${escapeHtml(r.student.name)}</td>
-          <td>${markSelect(r)}</td>
+          <td class="score-name"><span class="score-name-wrap"><span>${escapeHtml(r.student.name)}</span>${markSelect(r)}</span></td>
           <td>${input(r,"written")}</td>
-          <td id="score_written_${r.student.id}">${scoreRankText(r.writtenRank)}</td>
+          ${sub ? `<td id="score_written_${r.student.id}">${scoreRankText(r.writtenRank)}</td>` : ""}
           <td>${input(r,"practical")}</td>
-          <td id="score_practical_${r.student.id}">${scoreRankText(r.practicalRank)}</td>
+          ${sub ? `<td id="score_practical_${r.student.id}">${scoreRankText(r.practicalRank)}</td>` : ""}
           <td id="score_sum_${r.student.id}"><b>${scoreText(r.total)}</b></td>
           <td id="score_total_${r.student.id}">${scoreRankText(r.totalRank)}</td>
           <td id="score_bonus_${r.student.id}">${scoreBonusCell(exam,r)}</td>
@@ -13362,7 +13504,35 @@ function renderScores(){
   `;
 }
 
+function isSameLocalDay(a, b = new Date()){
+  const d = new Date(a);
+  return !Number.isNaN(d.getTime()) && d.toDateString() === b.toDateString();
+}
+function examStudentStatus(st){
+  const logs = (state.examLogs || []).filter(l=>l.studentId===st.id && isSameLocalDay(l.date));
+  if(logs.some(l=>l.type==="pass")) return {cls:"pass", text:"✅ 今天升級"};
+  const next = nextLevel(st);
+  if(!next) return {cls:"max", text:"最高等級"};
+  const sum = examChecklistSummary(st.id,next.stageId,next.level,levelContent(next.stageId,next.level));
+  if(logs.some(l=>l.type==="fail")) return {cls:"fail", text:`今天未通過${sum.total ? `｜${sum.checked}/${sum.total}` : ""}`};
+  if(!sum.total) return {cls:"none", text:"未設定項目"};
+  return {cls:sum.pass ? "ready" : (sum.checked ? "doing" : ""), text:`${sum.checked}/${sum.total}`};
+}
+function examPickStudent(id){
+  examContext.studentId = id;
+  render();
+  try{ document.querySelector(".exam-main")?.scrollIntoView({block:"start", behavior:"smooth"}); }catch(e){}
+}
+function examNextStudent(){
+  const list = studentsByClass(examContext.classId);
+  const i = list.findIndex(s=>s.id===examContext.studentId);
+  if(i < 0 || i >= list.length - 1) return showToast("已經是最後一位");
+  examContext.studentId = list[i + 1].id;
+  render();
+  try{ document.querySelector(`.exam-roster-item[data-sid="${list[i + 1].id}"]`)?.scrollIntoView({block:"nearest"}); }catch(e){}
+}
 function renderExam(){
+  if(!examContext.schoolId && classContext?.schoolId){ examContext.schoolId = classContext.schoolId; examContext.classId = classContext.classId; }
   ensureExamContext();
 
   const students = studentsByClass(examContext.classId);
@@ -13373,61 +13543,66 @@ function renderExam(){
   const targetStage = next ? findById(state.levelStages,next.stageId) : null;
   const content = next ? levelContent(next.stageId,next.level) : {};
   const summary = student && next ? examChecklistSummary(student.id,next.stageId,next.level,content) : {total:0,checked:0,pass:false};
+  const fields = examCheckFields(content);
+  const showName = String(content.name || "").trim() && !fields.some(f=>f.id==="name");
+  const note = String(content.teacherNote || "").trim();
+  const idx = students.findIndex(s=>s.id===student?.id);
+  const pct = summary.total ? Math.round(summary.checked / summary.total * 100) : 0;
 
   document.getElementById("app").innerHTML = `
-    <div class="grid">
-      <section class="card col-6">
-        <h3>🎓 升級考試</h3>
-        <div class="note">學生從 0 級開始。這裡檢核「目標等級」能力內容；全部勾選後，才可通過升級。</div>
-        <div class="row">
-          <div class="f6">
-            <label>學校</label>
-            <select onchange="examContext.schoolId=this.value; examContext.classId=null; examContext.studentId=null; render()">
-              ${optionList(activeSchools(),examContext.schoolId)}
-            </select>
-          </div>
-          <div class="f6">
-            <label>課程單位</label>
-            <select onchange="examContext.classId=this.value; examContext.studentId=null; render()">
-              ${optionList(classesBySchool(examContext.schoolId),examContext.classId)}
-            </select>
-          </div>
-          <div class="f12">
-            <label>學生</label>
-            <select onchange="examContext.studentId=this.value; render()">
-              ${students.map(s=>`<option value="${s.id}" ${student?.id===s.id?"selected":""}>${escapeHtml(s.name)}（${escapeHtml(s.seat || "")}號）</option>`).join("")}
-            </select>
-          </div>
+    <div class="grid exam-page">
+      <section class="card col-4 exam-roster">
+        <h3>🧑‍🎓 學生名單</h3>
+        <div class="exam-roster-scope">
+          <select aria-label="學校" onchange="examContext.schoolId=this.value; examContext.classId=null; examContext.studentId=null; render()">
+            ${optionList(activeSchools(),examContext.schoolId)}
+          </select>
+          <select aria-label="課程單位" onchange="examContext.classId=this.value; examContext.studentId=null; render()">
+            ${optionList(classesBySchool(examContext.schoolId),examContext.classId)}
+          </select>
         </div>
-
-        ${student ? `<div class="note">
-          <b>${escapeHtml(student.name)}</b><br>
-          目前：${escapeHtml(displayLevelPlain(student))}<br>
-          本次檢核：${next ? `${escapeHtml(targetStage?.name || "")}第${next.level}${escapeHtml(targetStage?.unit || "級")}` : "已達最高等級"}<br>
-          勾選進度：${summary.checked} / ${summary.total}
-        </div>` : `<div class="note">這個課程目前沒有學生。</div>`}
-
-        <label>老師評註 / 考試紀錄</label>
-        <textarea id="examComment" placeholder="例：節奏穩定，音準可再集中。"></textarea>
-
-        <div style="margin-top:12px">
-          <button class="btn primary" ${student && next && summary.pass ? "" : "disabled"} onclick="passExam('${student?.id || ""}',document.getElementById('examComment').value)">通過升級</button>
-          <button class="btn" onclick="failExam('${student?.id || ""}',document.getElementById('examComment').value)">未通過</button>
-          <button class="btn red" onclick="downgradeStudent('${student?.id || ""}',document.getElementById('examComment').value)">降級</button>
+        <div class="exam-roster-list">
+          ${students.length ? students.map(s=>{
+            const stt = examStudentStatus(s);
+            return `<button type="button" class="exam-roster-item ${s.id===student?.id ? "active" : ""}" data-sid="${s.id}" onclick="examPickStudent('${s.id}')">
+              <span class="exam-roster-seat">${escapeHtml(s.seat || "")}</span>
+              <span class="exam-roster-name"><b>${escapeHtml(s.name)}</b><small>${escapeHtml(displayLevelPlain(s))}</small></span>
+              <span class="exam-roster-badge ${stt.cls}">${escapeHtml(stt.text)}</span>
+            </button>`;
+          }).join("") : `<div class="note">這個課程目前沒有學生。</div>`}
         </div>
-        ${student && next && !summary.pass ? `<div class="small-muted" style="margin-top:8px">請先完成右側檢核項目，才能通過升級。</div>` : ""}
       </section>
 
-      <section class="card col-6">
-        <h3>📘 目標等級能力檢核</h3>
-        ${student && next ? `
-          <div class="note">請依照目標等級內容逐項檢核。全部完成後，左側「通過升級」按鈕才會開啟。</div>
-          ${renderLevelContentChecklist(student.id,next.stageId,next.level,content)}
-        ` : `<div class="note">已達最高等級或尚未選擇學生。</div>`}
+      <section class="card col-8 exam-main">
+        ${student ? `
+          <div class="exam-head">
+            <div>
+              <div class="exam-student-name">${escapeHtml(student.name)} <small>${escapeHtml(student.seat || "")}號</small></div>
+              <div class="exam-level-line">${escapeHtml(displayLevelPlain(student))} → ${next ? `<b>${escapeHtml(targetStage?.name || "")}第${next.level}${escapeHtml(targetStage?.unit || "級")}</b>${showName ? `「${escapeHtml(content.name)}」` : ""}` : "<b>已達最高等級</b>"}</div>
+            </div>
+            <button class="btn exam-next" ${idx >= 0 && idx < students.length - 1 ? "" : "disabled"} onclick="examNextStudent()">下一位 ▶</button>
+          </div>
+          ${next ? `
+            ${summary.total ? `<div class="exam-progress" aria-label="勾選進度"><div style="width:${pct}%"></div></div>
+            <div class="small-muted exam-progress-text">已勾 ${summary.checked} / ${summary.total} 項${summary.pass ? "，可以按「通過升級」" : "，全部勾完才能按「通過升級」"}</div>` : ""}
+            ${note ? `<div class="exam-teacher-note">📝 ${escapeHtml(note)}</div>` : ""}
+            ${renderLevelContentChecklist(student.id,next.stageId,next.level,content)}
+          ` : ""}
+          <label>老師評註 / 考試紀錄</label>
+          <textarea id="examComment" placeholder="例：節奏穩定，音準可再集中。"></textarea>
+          <div class="exam-actions">
+            <button class="btn primary" ${next && summary.pass ? "" : "disabled"} onclick="passExam('${student.id}',document.getElementById('examComment').value)">✅ 通過升級</button>
+            <button class="btn" onclick="failExam('${student.id}',document.getElementById('examComment').value)">未通過</button>
+            <details class="exam-more">
+              <summary>⋯ 其他</summary>
+              <button class="btn red" onclick="downgradeStudent('${student.id}',document.getElementById('examComment').value)">降級（退回上一級）</button>
+            </details>
+          </div>
+        ` : `<div class="note">這個課程目前沒有學生。</div>`}
       </section>
 
       <section class="card col-12">
-        <h3>📒 考試紀錄</h3>
+        <h3>📒 考試紀錄${student ? `｜${escapeHtml(student.name)}` : ""}</h3>
         ${renderExamLogs(student?.id)}
       </section>
     </div>
@@ -13437,7 +13612,7 @@ function renderExam(){
 
 function renderLevelContentChecklist(studentId,stageId,level,content){
   const list = examChecklist(studentId,stageId,level);
-  const fields = examRelevantFields(content);
+  const fields = examCheckFields(content);
   if(!fields.length){
     return `<div class="note">這個目標等級尚未設定任何檢核內容。請先到「設定中心 → 分級制度 → 等級內容設定」填寫。</div>`;
   }
