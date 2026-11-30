@@ -1925,6 +1925,7 @@ body.start-class-mode #startClassInlineBtn{
 .reward-sort-wrap{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
 .reward-sort{display:flex;align-items:center;gap:6px;font-weight:800;font-size:14px;color:var(--muted);white-space:nowrap}
 .reward-sort select{width:auto !important;min-width:0;max-width:62vw;margin:0}
+.reward-sort-wrap .reward-sort-field{width:auto !important;min-width:0;margin:0}
 .reward-chip-rank{font-style:normal;font-size:12px;font-weight:800;color:var(--muted)}
 .reward-current-rank{font-size:14px;font-weight:800;color:var(--muted)}
 .reward-current .reward-next{width:auto;margin:0 0 0 auto;min-height:40px}
@@ -10337,6 +10338,18 @@ function renderRewardCategoryTabsV75(categories){
    值存在這台裝置：seat | points | latest（最近一次考試，有新考試會自動跟上）| exam:<id> | summary（學期總成績）
    沒有成績、缺考的排在最後（照座號）；同分同名次 */
 let rewardShopSort = (()=>{ try{ return localStorage.getItem("bt_reward_sort") || "seat"; }catch(e){ return "seat"; } })();
+/* 成績排序依哪一項：total 總分｜written 紙筆｜practical 第二項（術科或平時，看班級設定） */
+let rewardShopSortField = (()=>{ try{ const v = localStorage.getItem("bt_reward_sort_field"); return ["total","written","practical"].includes(v) ? v : "total"; }catch(e){ return "total"; } })();
+function rewardShopSetSortField(v){
+  rewardShopSortField = ["total","written","practical"].includes(v) ? v : "total";
+  try{ localStorage.setItem("bt_reward_sort_field", rewardShopSortField); }catch(e){}
+  rewardShopSetSort(rewardShopSort);
+}
+function rewardShopFieldName(classId,field){
+  if(field === "written") return "紙筆";
+  if(field === "practical") return findById(state.classes,classId)?.scoreSecondKind === "regular" ? "平時" : "術科";
+  return "總分";
+}
 function rewardShopSetSort(v){
   rewardShopSort = v || "seat";
   try{ localStorage.setItem("bt_reward_sort", rewardShopSort); }catch(e){}
@@ -10377,17 +10390,19 @@ function rewardShopOrderedStudents(classId){
   if(mode !== "latest" && mode !== "summary" && !mode.startsWith("exam:")) return plain;
   const {termId, exams} = rewardShopScoreScope(classId);
   if(!exams.length) return plain;
+  const f = rewardShopSortField;
   let rows, label;
   if(mode === "summary"){
     const res = rewardShopWithScoreContext(classId, termId, ()=>scoreSummaryRows());
-    rows = res.rows.map(r=>({student:r.student, score:r.total, rank:r.totalRank}));
+    rows = res.rows.map(r=>({student:r.student, score:r[f], rank:r[f+"Rank"]}));
     label = "學期總成績";
   }else{
     const exam = mode === "latest" ? exams[exams.length-1] : exams.find(e=>"exam:"+e.id === mode);
     if(!exam) return plain;
-    rows = rewardShopWithScoreContext(classId, termId, ()=>scoreExamRows(exam)).map(r=>({student:r.student, score:r.total, rank:r.totalRank}));
+    rows = rewardShopWithScoreContext(classId, termId, ()=>scoreExamRows(exam)).map(r=>({student:r.student, score:r[f], rank:r[f+"Rank"]}));
     label = exam.name;
   }
+  if(f !== "total") label += " " + rewardShopFieldName(classId, f);
   rows.forEach(r=>r.label = label);
   return rows.slice().sort((a,b)=>(a.rank ?? 9999)-(b.rank ?? 9999));
 }
@@ -10409,10 +10424,13 @@ function rewardShopSortHtml(classId){
     opts.push(["summary","成績高的先：學期總成績"]);
   }
   const cur = opts.some(o=>o[0]===rewardShopSort) ? rewardShopSort : "seat";
+  const byScore = exams.length && cur !== "seat" && cur !== "points";
   return `<label class="reward-sort">排序
     <select aria-label="學生排序" onchange="rewardShopSetSort(this.value)">
       ${opts.map(([v,t])=>`<option value="${escapeHtml(v)}" ${v===cur?"selected":""}>${escapeHtml(t)}</option>`).join("")}
-    </select></label>${exams.length ? "" : `<span class="small-muted">這個班還沒有考試成績，登記後就能依成績排序。</span>`}`;
+    </select></label>${byScore ? `<select class="reward-sort-field" aria-label="依哪一項成績" onchange="rewardShopSetSortField(this.value)">
+      ${["total","written","practical"].map(v=>`<option value="${v}" ${v===rewardShopSortField?"selected":""}>${rewardShopFieldName(classId,v)}</option>`).join("")}
+    </select>` : ""}${exams.length ? "" : `<span class="small-muted">這個班還沒有考試成績，登記後就能依成績排序。</span>`}`;
 }
 
 function renderRewardShopV75(rewards,categories){

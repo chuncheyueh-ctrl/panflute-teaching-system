@@ -60,6 +60,23 @@ ok("第一次期中考：100、80、70、60",r4.a.slice(0,4).join()===[st[0],st[
 ok("學期總成績：兩次平均 90、82.5、80，缺考那位不列入",r4.sum.slice(0,3).join()===[st[0],st[2],st[3]].join()&&/🥇 1｜90 分/.test(r4.sumTxt)&&r4.sum[3]===st[1],r4);
 ok("點數多的先：最多點的在最前，不顯示名次",r4.pts[0]===st[st.length-1]&&!r4.ptsHasRank,r4);
 
+// 4b. 指定某次考試的單一項目：紙筆、術科（班級設定為平時成績時顯示「平時」）
+const fsel=v=>`(()=>{const s=document.querySelector('.reward-sort-field');s.value="${v}";s.dispatchEvent(new Event("change",{bubbles:true}))})();${W}300${E}`;
+const r4b=JSON.parse(await d.ev(`const cid=RewardCore.selectedClassId();const st=studentsByClass(cid);
+[50,90,70,80].forEach((p,i)=>{state.scoreRecords.find(r=>r.examId==="exA"&&r.studentId===st[i].id).practical=p;});saveState();
+${pick(`"exam:exA"`)}const fieldOpts=[...document.querySelectorAll('.reward-sort-field option')].map(o=>o.textContent);
+${fsel("written")}const w=${chips};const wCur=document.querySelector(".reward-current").innerText.replace(/\\s+/g," ");const wChip=document.querySelector(".reward-student-chip").innerText.replace(/\\s+/g," ");
+${fsel("practical")}const p=${chips};const pSel=RewardCore.selectedStudentId();const saved=localStorage.getItem("bt_reward_sort_field");
+findById(state.classes,cid).scoreSecondKind="regular";renderRewards();${W}200${E}const regular=[...document.querySelectorAll('.reward-sort-field option')].map(o=>o.textContent);const rCur=document.querySelector(".reward-current").innerText.replace(/\\s+/g," ");
+delete findById(state.classes,cid).scoreSecondKind;${pick(`"seat"`)}const hidden=!document.querySelector('.reward-sort-field');
+rewardShopSetSortField("total");${W}200${E}
+return JSON.stringify({fieldOpts,w,wCur,wChip,p,pSel,saved,regular,rCur,hidden})`));
+ok("成績排序時多一個「總分／紙筆／術科」選單",r4b.fieldOpts.join("|")==="總分|紙筆|術科",r4b);
+ok("第一次期中考＋紙筆：100、80、70、60，上方寫「第一次期中考 紙筆 第 1 名（100 分）」",r4b.w.join()===[st[0],st[3],st[2],st[1]].join()&&/第一次期中考 紙筆 第 1 名（100 分）/.test(r4b.wCur)&&/🥇 1｜100 分/.test(r4b.wChip),r4b);
+ok("第一次期中考＋術科：90、80、70、50，自動選第一名，記住選擇",r4b.p.join()===[st[1],st[3],st[2],st[0]].join()&&r4b.pSel===st[1]&&r4b.saved==="practical",r4b);
+ok("第二項是平時成績的班顯示「平時」",r4b.regular.join("|")==="總分|紙筆|平時"&&/第一次期中考 平時 第 1 名（90 分）/.test(r4b.rCur),r4b);
+ok("照座號排序時不顯示項目選單",r4b.hidden,r4b);
+
 // 5. 重新整理後還記得；換班時選該班排序後第一位
 await d.ev(`${pick(`"latest"`)}`);
 await d.go();
