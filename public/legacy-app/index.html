@@ -8356,7 +8356,7 @@ function storageProtectHtml(){
   const tip = isAppleMobile() && !app ? `
       <div class="note storage-tip">📱 建議把這個網頁「加入主畫面」，之後從主畫面的圖示打開，iPad 比較不會清掉資料。<br>
       做法：Safari 按「分享」→「加入主畫面」。<br>
-      注意：主畫面的 App 和 Safari 分頁的資料是分開的。加入前，先在這裡「上傳雲端」；從主畫面打開後登入，再「讀取雲端」。</div>` : "";
+      注意：主畫面的 App 和 Safari 分頁的資料是分開的。加入前，先在這裡「上傳雲端」；從主畫面打開後，再按「讀取雲端」。</div>` : "";
   return `
       <div class="note storage-status">
         保留資料：${escapeHtml(pText)}<br>
