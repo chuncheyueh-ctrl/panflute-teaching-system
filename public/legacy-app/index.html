@@ -1910,6 +1910,18 @@ body.start-class-mode #startClassInlineBtn{
 .lesson-images-card{margin:0 0 16px;min-height:0 !important;height:auto !important;display:block !important;border:2px solid var(--gold) !important;border-left-width:8px !important;background:linear-gradient(135deg,var(--gold-light),var(--card) 60%) !important}
 .lesson-image-count{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;background:var(--gold);color:#3b2f10;font-size:13px;font-weight:900;vertical-align:middle}
 .lesson-images-card .lesson-image-empty{margin-top:8px}
+.lesson-image-last{margin-top:14px;padding-top:12px;border-top:1px dashed var(--gold)}
+.lesson-image-last-head{font-weight:900;color:var(--text)}
+.last-lesson-reminder{border:2px solid var(--gold) !important;border-left-width:8px !important;background:linear-gradient(135deg,var(--gold-light),var(--card) 70%) !important;display:flex;flex-direction:column;gap:10px}
+.llr-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:18px;font-weight:900;color:var(--text)}
+.llr-ok{width:auto !important;margin:0 !important}
+.llr-row{display:flex;flex-direction:column;gap:6px}
+.llr-row b{color:var(--text)}
+.llr-thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.llr-thumb{width:96px;height:72px;padding:0 !important;margin:0 !important;min-height:0 !important;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;box-shadow:none !important}
+.llr-thumb img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.llr-caps{font-size:13px;color:var(--muted);font-weight:700}
+.llr-text{white-space:pre-wrap;color:var(--text);line-height:1.5}
 .lesson-images-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .lesson-images-head h3{margin:0}
 .lesson-image-add{width:auto !important;margin:0 !important;cursor:pointer;display:inline-flex;align-items:center}
@@ -12034,6 +12046,7 @@ function renderClassroom(){
         </div>
       </section>
 
+      ${lastLessonReminderHtml()}
       <section class="card col-12">
         <div class="tabs classroom-tabs">
           <button class="${classroomTab==='rollcall'?'active':''}" onclick="classroomTab='rollcall'; render()">點名操作</button>
@@ -13276,8 +13289,61 @@ function lessonImagesHtml(){
           <button type="button" class="lesson-image-del" aria-label="刪除這張" onclick="deleteLessonImage('${x.id}')">✕</button>
         </div>
       </div>`).join("")}</div>` : `<div class="note lesson-image-empty">這堂課還沒有照片。</div>`}
-    ${earlier.length ? `<details class="lesson-image-earlier"><summary>這個班之前的學習單與照片（${earlier.length}）</summary>
-      <div class="lesson-image-grid small">${earlier.map(x=>lessonImageThumb(x,true)).join("")}</div></details>` : ""}`;
+    ${(()=>{
+      if(!earlier.length) return "";
+      const lastDate = earlier[0].date;
+      const last = earlier.filter(x=>x.date===lastDate).sort((a,b)=>String(a.at).localeCompare(String(b.at)));
+      const older = earlier.filter(x=>x.date!==lastDate);
+      return `<div class="lesson-image-last"><div class="lesson-image-last-head">🔔 上次上課（${escapeHtml(shortDateLabel(lastDate))}）發的學習單與照片（${last.length}）</div>
+        <div class="lesson-image-grid small">${last.map(x=>lessonImageThumb(x,false)).join("")}</div></div>
+        ${older.length ? `<details class="lesson-image-earlier"><summary>更早的學習單與照片（${older.length}）</summary>
+        <div class="lesson-image-grid small">${older.map(x=>lessonImageThumb(x,true)).join("")}</div></details>` : ""}`;
+    })()}`;
+}
+/* 上次上課提醒（2026-12-01）：同一班「這堂課之前最近一次上課」的學習單、回家功課、提醒事項，
+   一進上課介面就顯示在最上方，不用自己去點。每堂課按「知道了」後當天不再顯示。 */
+function shortDateLabel(d){
+  const iso = iso8601Date(d);
+  const days = Math.round((new Date(iso8601Date(classContext.date)) - new Date(iso)) / 864e5);
+  return `${Number(iso.slice(5,7))}/${Number(iso.slice(8,10))}${days > 0 ? `，${days} 天前` : ""}`;
+}
+function lastLessonInfo(cid, date){
+  if(!cid) return null;
+  date = iso8601Date(date);
+  const imgs = lessonImagesList().filter(x=>x.classId===cid && x.date < date);
+  const recs = ensureArray(state.lessonRecords).filter(r=>r && r.classId===cid && r.date && iso8601Date(r.date) < date
+    && (String(r.todayFlow?.homework||"").trim() || String(r.todayFlow?.reminder||"").trim()));
+  const dates = [...imgs.map(x=>x.date), ...recs.map(r=>iso8601Date(r.date))].sort();
+  if(!dates.length) return null;
+  const last = dates[dates.length-1];
+  const rec = recs.filter(r=>iso8601Date(r.date)===last).pop();
+  return {
+    date:last,
+    images:imgs.filter(x=>x.date===last).sort((a,b)=>String(a.at).localeCompare(String(b.at))),
+    homework:String(rec?.todayFlow?.homework||"").trim(),
+    reminder:String(rec?.todayFlow?.reminder||"").trim()
+  };
+}
+function lastLessonSeenKey(){ return `bt_last_lesson_seen_${classContext.classId}_${iso8601Date(classContext.date)}`; }
+function dismissLastLessonReminder(){
+  try{ localStorage.setItem(lastLessonSeenKey(), "1"); }catch(e){}
+  document.getElementById("lastLessonReminder")?.remove();
+}
+function lastLessonReminderHtml(){
+  const info = lastLessonInfo(classContext.classId, classContext.date);
+  if(!info) return "";
+  try{ if(localStorage.getItem(lastLessonSeenKey())==="1") return ""; }catch(e){}
+  const parts = [];
+  if(info.images.length) parts.push(`<div class="llr-row"><b>📎 發了 ${info.images.length} 張學習單／照片</b>
+    <div class="llr-thumbs">${info.images.map(x=>`<button type="button" class="llr-thumb" onclick="openLessonImage('${x.id}')" title="${escapeHtml(x.caption||"")}"><img src="${escapeHtml(x.url)}" alt="${escapeHtml(x.caption||"學習單")}" loading="lazy"></button>`).join("")}</div>
+    ${info.images.some(x=>x.caption) ? `<div class="llr-caps">${info.images.filter(x=>x.caption).map(x=>escapeHtml(x.caption)).join("、")}</div>` : ""}</div>`);
+  if(info.homework) parts.push(`<div class="llr-row"><b>🏠 回家功課</b><div class="llr-text">${escapeHtml(info.homework)}</div></div>`);
+  if(info.reminder) parts.push(`<div class="llr-row"><b>📝 提醒事項</b><div class="llr-text">${escapeHtml(info.reminder)}</div></div>`);
+  return `<section class="card col-12 last-lesson-reminder" id="lastLessonReminder" role="note">
+    <div class="llr-head"><span>🔔 上次上課（${escapeHtml(shortDateLabel(info.date))}）記得檢查</span>
+      <button type="button" class="btn llr-ok" onclick="dismissLastLessonReminder()">知道了</button></div>
+    ${parts.join("")}
+  </section>`;
 }
 function iso8601Date(d){
   const m = String(d || "").match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);

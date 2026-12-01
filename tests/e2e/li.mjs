@@ -41,16 +41,35 @@ ok("點縮圖放大，上方寫班級、日期、說明；可以關閉",r3.img&&
 await d.ev(`document.getElementById("lessonImagesCard").scrollIntoView({block:"start"})`);
 await d.shot("li-today");
 
-// 4. 換到下一堂課：這堂沒有照片，下面看得到之前的（日期＋說明）
-const r4=JSON.parse(await d.ev(`document.activeElement?.blur();const x=new Date(today()+"T00:00:00");x.setDate(x.getDate()+7);const nd=x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
-const di=document.querySelector('#app input[type=date]');di.value=nd;di.dispatchEvent(new Event("change",{bubbles:true}));${W}500${E}
-const det=document.querySelector(".lesson-image-earlier");const sum=det?.querySelector("summary").innerText;det.open=true;${W}100${E}
-return JSON.stringify({t:${card},sum,cap:[...det.querySelectorAll("figcaption")].map(f=>f.innerText).join("|")})`));
-const md=JSON.parse(await d.ev(`return JSON.stringify(today().slice(5).replace("-","/"))`));
-ok("下一堂課：這堂沒有照片，「這個班之前的學習單與照片（2）」",/這堂課還沒有照片/.test(r4.t)&&/這個班之前的學習單與照片（2）/.test(r4.sum),r4);
-ok("之前的照片標日期和說明",r4.cap.includes(md+" 節奏學習單 第3張"),{r4,md});
-await d.ev(`document.querySelector(".lesson-image-earlier").scrollIntoView({block:"start"})`);
-await d.shot("li-earlier");
+// 4. 下個禮拜：上方自動出現「上次上課」提醒（學習單縮圖＋回家功課），學習單卡片也直接展開上次的，不用點
+const setDate=off=>`{const x=new Date(today()+"T00:00:00");x.setDate(x.getDate()+${off});const nd=x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
+const di=document.querySelector('#app input[type=date]');di.value=nd;di.dispatchEvent(new Event("change",{bubbles:true}));}${W}500${E}`;
+const banner=`(document.getElementById("lastLessonReminder")?.innerText||"").replace(/\\s+/g," ")`;
+const r4=JSON.parse(await d.ev(`document.activeElement?.blur();const noneToday=!document.getElementById("lastLessonReminder");
+const rec=lessonRecord();rec.todayFlow=rec.todayFlow||{};rec.todayFlow.homework="長音4拍每天3次";rec.todayFlow.reminder="";saveState();
+${setDate(7)}
+const last=document.querySelector("#lessonImagesCard .lesson-image-last");const b=document.getElementById("lastLessonReminder");
+const tabs=document.querySelector(".classroom-tabs");scrollTo(0,0);const br=b?.getBoundingClientRect();
+return JSON.stringify({noneToday,t:${card},lastHead:last?.querySelector(".lesson-image-last-head")?.innerText||"",lastN:last?.querySelectorAll(".lesson-image").length||0,lastShown:!!last&&last.offsetHeight>0&&!last.closest("details"),
+cap:[...(last?.querySelectorAll("figcaption")||[])].map(f=>f.innerText).join("|"),old:!!document.querySelector(".lesson-image-earlier"),
+b:${banner},bThumbs:b?.querySelectorAll(".llr-thumb").length||0,before:!!(b&&tabs&&(b.compareDocumentPosition(tabs)&Node.DOCUMENT_POSITION_FOLLOWING)),seen:!!br&&br.top>=0&&br.top<innerHeight-100})`));
+ok("這堂課（第一次發）不會出現「上次上課」提醒",r4.noneToday,r4);
+ok("下個禮拜：上方自動出現「🔔 上次上課（7 天前）」，有 2 張學習單縮圖和回家功課",/上次上課（\d+\/\d+，7 天前）/.test(r4.b)&&/發了 2 張學習單/.test(r4.b)&&r4.bThumbs===2&&/長音4拍每天3次/.test(r4.b)&&/節奏學習單 第3張/.test(r4.b)&&!/提醒事項/.test(r4.b),r4);
+ok("提醒在分頁上方、一進來就看得到",r4.before&&r4.seen,r4);
+ok("學習單卡片直接展開「上次上課發的學習單（2）」，不用點；這堂課本身還沒有照片",r4.lastShown&&r4.lastN===2&&/上次上課（\d+\/\d+，7 天前）發的學習單與照片（2）/.test(r4.lastHead)&&/這堂課還沒有照片/.test(r4.t)&&!r4.old,r4);
+ok("上次的學習單有說明",r4.cap.includes("節奏學習單 第3張"),r4);
+await d.ev(`scrollTo(0,0)`);
+await d.shot("li-remind");
+
+const r4b=JSON.parse(await d.ev(`classroomTab="rollcall";render();${W}300${E}const onRoll=!!document.getElementById("lastLessonReminder");
+document.querySelector("#lastLessonReminder .llr-thumb").click();${W}200${E}const viewer=!!document.getElementById("lessonImageViewer");closeLessonImage();
+document.querySelector("#lastLessonReminder .llr-ok").click();${W}100${E}const gone=!document.getElementById("lastLessonReminder");
+render();${W}300${E}const stayGone=!document.getElementById("lastLessonReminder");
+${setDate(14)}const again=${banner};classroomTab="notes";render();${W}300${E}
+return JSON.stringify({onRoll,viewer,gone,stayGone,again})`));
+ok("點名操作分頁也看得到提醒；點縮圖可以放大",r4b.onRoll&&r4b.viewer,r4b);
+ok("按「知道了」就收起來，重畫也不會再出現",r4b.gone&&r4b.stayGone,r4b);
+ok("再下一堂（沒發新學習單）：還是提醒最近一次發的（14 天前）",/14 天前/.test(r4b.again)&&/發了 2 張學習單/.test(r4b.again),r4b);
 
 // 5. 上傳雲端 → 另一台讀取後看得到
 await d.ev(`const di=document.querySelector('#app input[type=date]');di.value=today();di.dispatchEvent(new Event("change",{bubbles:true}));${W}400${E}await firebaseUploadAll(true,true);${W}400${E}`);
