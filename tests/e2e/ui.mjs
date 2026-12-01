@@ -1,0 +1,95 @@
+import {start,device} from "./lib.mjs"; const done=await start(); setTimeout(()=>{console.log("TIMEOUT");done(1)},150000);
+let fail=0;const ok=(n,c,x="")=>{console.log(c?"PASS":"FAIL",n,c?"":JSON.stringify(x));if(!c)fail++};
+/* 2026-12 介面整理：
+   - iPad 直立：選單收成上方一排可左右滑，第一個畫面就看得到篩選列；同步列在下方
+   - 電腦／iPad 橫放：同步列不蓋住頁面標題；左側選單可收合（重新整理後記得）
+   - 篩選列下拉選單不再被縮成一半寬（橫放、直立都檢查）
+   - 點名「精簡」版面：一個畫面看得到更多學生；按鈕照常能用；記得選擇
+   - 設定中心分頁分成常用／進階；課程紀錄標題不再寫左上右上
+   - 深色切換在同步列裡；深色時「尚未點名」看得到字
+   - 開始上課模式直立時不會跑出選單 */
+const W=`await new Promise(r=>setTimeout(r,`, E=`));`;
+const prep=`hideDeviceLockWarning?.();localStorage.setItem("bt_backup_file_snooze_until",String(Date.now()+864e6));`;
+const overlap=(a,b)=>`(()=>{const x=${a}.getBoundingClientRect(),y=${b}.getBoundingClientRect();return !(x.right<=y.left||y.right<=x.left||x.bottom<=y.top||y.bottom<=x.top)})()`;
+const selFill=`[...document.querySelectorAll("#app .card .row > .f3 > select, #app .card .row > .f3 > input[type=date]")].map(s=>Math.round(s.getBoundingClientRect().width/s.parentElement.getBoundingClientRect().width*100))`;
+
+// 1. iPad 直立
+const p=await device("new.html",{w:820,h:1180});
+const r1=JSON.parse(await p.ev(`${prep}${W}300${E}scrollTo(0,0);const sb=document.querySelector(".sidebar"),nav=document.querySelector(".nav"),sync=document.getElementById("syncStatusBar");
+const firstSel=document.querySelector("#app select").getBoundingClientRect();
+return JSON.stringify({sideH:Math.round(sb.getBoundingClientRect().height),navScroll:nav.scrollWidth>nav.clientWidth,navOverflow:getComputedStyle(nav).overflowX,selTop:Math.round(firstSel.top),
+syncBottom:Math.round(innerHeight-sync.getBoundingClientRect().bottom),wide:document.documentElement.scrollWidth>innerWidth+1,fill:${selFill}})`));
+ok("直立：選單只佔上方一小條（< 130px），可以左右滑",r1.sideH<130&&r1.navOverflow==="auto",r1);
+ok("直立：第一個畫面就看得到篩選列",r1.selTop<400,r1);
+ok("直立：同步列在畫面下方；畫面不超出寬度",r1.syncBottom>=0&&r1.syncBottom<40&&!r1.wide,r1);
+ok("直立：篩選欄位填滿自己的格子（兩個一排）",r1.fill.length===4&&r1.fill.every(v=>v>=95),r1);
+const r1b=JSON.parse(await p.ev(`const nav=document.querySelector(".nav");const b=document.querySelector('.nav button[data-page="guide"]');nav.scrollLeft=nav.scrollWidth;${W}100${E}b.click();${W}400${E}
+return JSON.stringify({page:currentPage,title:document.getElementById("pageTitle").innerText,sticky:getComputedStyle(document.querySelector(".sidebar")).position})`));
+ok("直立：滑到最右邊點「教學手冊」能切頁；選單黏在上方",r1b.page==="guide"&&/教學手冊/.test(r1b.title)&&r1b.sticky==="sticky",r1b);
+const r1c=JSON.parse(await p.ev(`document.querySelector('.nav button[data-page="classroom"]').click();${W}300${E}enterStartClassMode();${W}1200${E}hideDeviceLockWarning?.();
+const r=JSON.stringify({side:getComputedStyle(document.querySelector(".sidebar")).display});exitStartClassMode();${W}400${E}return r`));
+ok("直立：開始上課模式不會跑出選單",r1c.side==="none",r1c);
+await p.ev(`scrollTo(0,0)`);await p.shot("ui-portrait");
+
+// 2. iPad 橫放
+const d=await device("new.html",{w:1180,h:820});
+const r2=JSON.parse(await d.ev(`${prep}${W}300${E}scrollTo(0,0);const sync=document.getElementById("syncStatusBar");
+return JSON.stringify({h1:${overlap(`document.getElementById("pageTitle")`,"sync")},badge:getComputedStyle(document.querySelector(".topbar .badge")).display,theme:getComputedStyle(document.getElementById("themeToggleBtn")||document.body).display,
+inSync:!!sync.querySelector(".sync-theme"),fill:${selFill},filterHit:${overlap(`document.querySelector("#app .card")`,"sync")}})`));
+ok("橫放：同步列不蓋住標題，也不蓋住篩選列",!r2.h1&&!r2.filterHit,r2);
+ok("橫放：拿掉「資料在本機」標籤和浮動的深色按鈕，深色切換在同步列裡",r2.badge==="none"&&r2.theme==="none"&&r2.inSync,r2);
+ok("橫放：篩選欄位填滿自己的格子（以前只有一半寬）",r2.fill.length===4&&r2.fill.every(v=>v>=95),r2);
+// 待上傳時同步列變長，標題仍然不被蓋住
+const r2b=JSON.parse(await d.ev(`addPoints(state.students[0].id,1,"測試");${W}300${E}const sync=document.getElementById("syncStatusBar");return JSON.stringify({dirty:syncStatus.dirty,h1:${overlap(`document.getElementById("pageTitle")`,"sync")}})`));
+ok("有變更待上傳（同步列變長）時，標題仍不被蓋住",r2b.dirty&&!r2b.h1,r2b);
+
+// 3. 左側選單收合，重新整理後記得
+const r3=JSON.parse(await d.ev(`const before=document.querySelector(".main").getBoundingClientRect().width;document.getElementById("sidebarCollapseBtn").click();${W}300${E}
+const sb=document.querySelector(".sidebar");return JSON.stringify({w:Math.round(sb.getBoundingClientRect().width),gain:Math.round(document.querySelector(".main").getBoundingClientRect().width-before),txt:getComputedStyle(document.querySelector(".nav .nav-txt")).display,saved:localStorage.getItem("bt_sidebar_collapsed")})`));
+ok("收合選單：只剩圖示，內容區變寬",r3.w<=90&&r3.gain>150&&r3.txt==="none"&&r3.saved==="1",r3);
+await d.ev(`document.querySelector('.nav button[data-page="stats"]').click();${W}300${E}`);
+const r3b=JSON.parse(await d.ev(`return JSON.stringify({page:currentPage})`));
+ok("收合時點圖示一樣能切頁",r3b.page==="stats",r3b);
+await d.go();
+const r3c=JSON.parse(await d.ev(`${prep}return JSON.stringify({c:document.body.classList.contains("sidebar-collapsed"),btn:document.getElementById("sidebarCollapseBtn").textContent})`));
+ok("重新整理後還是收合",r3c.c&&r3c.btn==="»",r3c);
+await d.ev(`document.getElementById("sidebarCollapseBtn").click();${W}200${E}`);
+
+// 4. 點名精簡版面
+const r4=JSON.parse(await d.ev(`document.querySelector('.nav button[data-page="classroom"]').click();${W}300${E}classroomTab="rollcall";
+const base=state.students[0];for(let i=0;i<20;i++){const id=makeId();state.students.push({...base,id,name:"精簡測試"+i,seat:String(i+10)});state.enrollments.push({id:makeId(),studentId:id,classId:classContext.classId});}saveState();render();${W}400${E}
+const h=()=>Math.round(document.querySelectorAll("#studentCards .rc-card")[1].getBoundingClientRect().height);const normal=h();
+[...document.querySelectorAll(".rc-view-switch button")].find(b=>/精簡/.test(b.innerText)).click();${W}400${E}const compact=h();
+const sid=document.querySelectorAll("#studentCards .rc-card")[0];const before=Number(state.points[state.students[0].id]||0);
+sid.querySelector(".rc-btn.rc-present").click();${W}300${E}
+const card0=document.querySelectorAll("#studentCards .rc-card")[0];
+return JSON.stringify({normal,compact,cls:document.getElementById("studentCards").className,saved:localStorage.getItem("bt_rollcall_compact"),on:!!card0.querySelector(".rc-btn.rc-present.on"),
+forgotTitle:card0.querySelector(".forgot-btn").title,labelHidden:getComputedStyle(card0.querySelector(".forgot-label")).display})`));
+ok("精簡版面：每位學生的卡片高度少一半以上",r4.compact*2<=r4.normal&&r4.cls==="rc-compact",r4);
+ok("精簡版面：出席按鈕照常能用；忘帶只顯示圖示（名字在提示文字）",r4.on&&r4.labelHidden==="none"&&/沒帶資料夾/.test(r4.forgotTitle),r4);
+const r4b=JSON.parse(await d.ev(`const g=document.querySelector("#studentCards .rc-card .growth-box");g.open=true;${W}200${E}const w=g.getBoundingClientRect().width,cw=g.closest(".rc-card").getBoundingClientRect().width;g.open=false;
+classroomTab="notes";render();${W}300${E}classroomTab="rollcall";render();${W}300${E}return JSON.stringify({wide:w/cw,still:document.getElementById("studentCards").className})`));
+ok("精簡版面：打開成長日誌會佔滿整張卡片；換頁回來還是精簡",r4b.wide>0.9&&r4b.still==="rc-compact",r4b);
+await d.ev(`scrollTo(0,document.getElementById("studentCards").getBoundingClientRect().top+scrollY-20)`);await d.shot("ui-compact");
+
+// 5. 設定分頁分組、課程紀錄標題
+const r5=JSON.parse(await d.ev(`document.querySelector('.nav button[data-page="settings"]').click();${W}300${E}
+const groups=[...document.querySelectorAll(".settings-tabs")].map(g=>g.innerText.replace(/\\s+/g," ").trim());
+[...document.querySelectorAll(".settings-tabs button")].find(b=>b.innerText==="能力欄位").click();${W}300${E}
+const r={groups,tab:settingsTab,active:document.querySelector(".settings-tabs button.active")?.innerText};
+document.querySelector('.nav button[data-page="classroom"]').click();${W}300${E}classroomTab="notes";render();${W}600${E}
+r.heads=[...document.querySelectorAll(".lesson-core-card > h3")].map(h=>h.innerText);r.flowEditors=document.querySelectorAll("#lessonTodayFlowCard .v940-today-editor, #lessonTodayFlowCard #lessonTodayFlowCore").length;return JSON.stringify(r)`));
+ok("設定中心：分成「常用」「進階」兩排，12 個分頁都在",r5.groups.length===2&&/^常用 學生 課程/.test(r5.groups[0])&&/^進階 分級制度/.test(r5.groups[1])&&(r5.groups.join(" ").match(/ /g)||[]).length>=12,r5);
+ok("設定中心：點進階分頁能切換",r5.tab==="fields"&&r5.active==="能力欄位",r5);
+ok("課程紀錄四張卡片標題不再寫左上／右上",r5.heads.join("|")==="📌 本週主線|⏱ 今天課堂流程|📚 固定課綱|🌟 成長亮點",r5);
+
+// 6. 深色切換
+const r6=JSON.parse(await d.ev(`classroomTab="rollcall";render();${W}300${E}document.querySelector("#syncStatusBar .sync-theme").click();${W}300${E}
+const pill=[...document.querySelectorAll(".rc-tags .status-pill")].find(x=>x.className.trim()==="status-pill");const cs=getComputedStyle(pill);
+const lum=c=>{const [r,g,b]=c.match(/\\d+/g).map(Number);return (0.299*r+0.587*g+0.114*b)};
+const r={dark:document.body.classList.contains("dark-mode"),icon:document.querySelector("#syncStatusBar .sync-theme").innerText,contrast:Math.abs(lum(cs.color)-lum(cs.backgroundColor))};
+document.querySelector("#syncStatusBar .sync-theme").click();${W}200${E}r.back=!document.body.classList.contains("dark-mode");return JSON.stringify(r)`));
+ok("同步列的🌙切換深色，圖示變☀️；再按一次回淺色",r6.dark&&r6.icon==="☀️"&&r6.back,r6);
+ok("深色時「尚未點名」看得到字",r6.contrast>100,r6);
+
+console.log("errs",p.errs,d.errs,"fails",fail);done(fail||p.errs.length||d.errs.length?1:0);

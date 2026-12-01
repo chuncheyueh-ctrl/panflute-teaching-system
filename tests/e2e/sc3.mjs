@@ -35,6 +35,7 @@ ok(n+" ⋯ 打開面板",await ev(`[...document.querySelectorAll("[data-v1529-ca
 await ev(`v1529ClearSelection();st106SetMode("xp");return 1`);
 ok(n+" XP 模式點小卡開面板（不加點）",await ev(`const p0=st106Points("${sid}");[...document.querySelectorAll("[data-v1529-card]")].find(e=>e.dataset.studentId==="${sid}").click();await new Promise(r=>setTimeout(r,300));return !!document.querySelector(".v1529-sheet")&&st106Points("${sid}")===p0`));
 await ev(`exitStartClassMode();await new Promise(r=>setTimeout(r,300));return 1`);
-ok(n+" 退出後可捲動、再進來面板是關的",await ev(`const a=getComputedStyle(document.body).overflow!=="hidden"&&getComputedStyle(document.getElementById("themeToggleBtn")).display!=="none";enterStartClassMode();await new Promise(r=>setTimeout(r,500));return a&&!document.querySelector(".v1529-sheet")`));
+/* 深色切換 2026-12 起在同步列裡（原本是浮動按鈕）：退出後要看得到 */
+ok(n+" 退出後可捲動、深色切換看得到、再進來面板是關的",await ev(`const a=getComputedStyle(document.body).overflow!=="hidden"&&(()=>{const t=document.querySelector("#syncStatusBar .sync-theme");if(!t)return false;const r=t.getBoundingClientRect();return getComputedStyle(t).display!=="none"&&getComputedStyle(document.getElementById("syncStatusBar")).display!=="none"&&r.width>0&&r.bottom>0&&r.top<innerHeight})();enterStartClassMode();await new Promise(r=>setTimeout(r,500));return a&&!document.querySelector(".v1529-sheet")`));
 console.log("errs",d.errs);await d.close();}
 console.log("fails",fail);done(0);

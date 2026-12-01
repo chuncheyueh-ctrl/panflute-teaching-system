@@ -6520,16 +6520,17 @@ body.st124-typing .st106-panel{
     <div class="logo" id="logoTitle">🎵 教學管理系統</div>
     <button id="startClassSidebarBtn" class="btn gold" style="margin-bottom:10px;width:100%" onclick="enterStartClassMode()">🎺 開始上課</button><div class="version">V15.39.1 Fixed Curriculum Clean Rebind</div>
     <div class="nav">
-      <button data-page="classroom" class="active">🎒 上課介面</button>
-      <button data-page="performance">🎭 演出中心</button>
-      <button data-page="exam">🎓 升級考試</button>
-      <button data-page="scores">📝 考試成績</button>
-      <button data-page="rewards">🎁 獎品兌換</button>
-      <button data-page="stats">📊 統計排行</button>
-      <button data-page="history">📚 紀錄查詢</button>
-      <button data-page="settings">⚙️ 設定中心</button>
-      <button data-page="guide">📖 教學手冊</button>
+      <button data-page="classroom" class="active" title="上課介面"><span class="nav-ico">🎒</span> <span class="nav-txt">上課介面</span></button>
+      <button data-page="performance" title="演出中心"><span class="nav-ico">🎭</span> <span class="nav-txt">演出中心</span></button>
+      <button data-page="exam" title="升級考試"><span class="nav-ico">🎓</span> <span class="nav-txt">升級考試</span></button>
+      <button data-page="scores" title="考試成績"><span class="nav-ico">📝</span> <span class="nav-txt">考試成績</span></button>
+      <button data-page="rewards" title="獎品兌換"><span class="nav-ico">🎁</span> <span class="nav-txt">獎品兌換</span></button>
+      <button data-page="stats" title="統計排行"><span class="nav-ico">📊</span> <span class="nav-txt">統計排行</span></button>
+      <button data-page="history" title="紀錄查詢"><span class="nav-ico">📚</span> <span class="nav-txt">紀錄查詢</span></button>
+      <button data-page="settings" title="設定中心"><span class="nav-ico">⚙️</span> <span class="nav-txt">設定中心</span></button>
+      <button data-page="guide" title="教學手冊"><span class="nav-ico">📖</span> <span class="nav-txt">教學手冊</span></button>
     </div>
+    <button type="button" id="sidebarCollapseBtn" class="sidebar-collapse" onclick="toggleSidebarCollapsed()" aria-label="收合選單" title="收合選單">«</button>
   </aside>
   <main class="main">
     <div class="topbar">
@@ -7572,6 +7573,19 @@ function applyThemeMode(){
   const mode = localStorage.getItem("battle_theme_mode") || "light";
   document.body.classList.toggle("dark-mode", mode === "dark");
   renderThemeToggle();
+  try{ if(document.getElementById("syncStatusBar")) renderSyncStatus(); }catch(e){}
+}
+/* 2026-12：左側選單收合（電腦／iPad 橫放）；記在這台裝置 */
+function sidebarCollapsed(){ try{ return localStorage.getItem("bt_sidebar_collapsed") === "1"; }catch(e){ return false; } }
+function applySidebarCollapsed(){
+  const on = sidebarCollapsed();
+  document.body.classList.toggle("sidebar-collapsed", on);
+  const b = document.getElementById("sidebarCollapseBtn");
+  if(b){ b.textContent = on ? "»" : "«"; b.title = on ? "展開選單" : "收合選單"; b.setAttribute("aria-label", b.title); }
+}
+function toggleSidebarCollapsed(){
+  try{ localStorage.setItem("bt_sidebar_collapsed", sidebarCollapsed() ? "0" : "1"); }catch(e){}
+  applySidebarCollapsed();
 }
 
 /* UI MODULE: Theme Toggle */
@@ -8365,9 +8379,13 @@ function renderSyncStatus(){
         : `<button onclick="guardedFirebaseUpload()">⬆️ 上傳雲端</button>
       <button onclick="firebaseDownloadAll()">⬇️ 讀取雲端</button>`}
       <button onclick="checkFirebaseFreshness(true)">檢查</button>
+      <button class="sync-theme" onclick="toggleThemeMode()" title="${themeIsDark() ? "切換成淺色" : "切換成深色"}" aria-label="${themeIsDark() ? "切換成淺色" : "切換成深色"}">${themeIsDark() ? "☀️" : "🌙"}</button>
     </span>
   `;
+  /* 頁面標題右邊留出同步列的位置，避免被蓋住 */
+  try{ document.documentElement.style.setProperty("--sync-w", el.offsetWidth + "px"); }catch(e){}
 }
+function themeIsDark(){ try{ return (localStorage.getItem("battle_theme_mode") || "light") === "dark"; }catch(e){ return false; } }
 
 window.addEventListener("beforeunload", function(e){
   if(syncStatus.dirty){
@@ -12134,7 +12152,7 @@ function forgotButtonsHtml(studentId){
           const on = !!forgotTodayLog(studentId, it.id);
           const pts = forgotPointFor(it.id);
           const n = c[it.id];
-          return `<button type="button" class="rc-btn forgot-btn ${on?"on":""} ${n>=th?"often":""}" data-forgot-item="${it.id}" aria-pressed="${on}" title="${escapeHtml(it.name)}${pts ? `，扣 ${pts} 點` : ""}｜本學期 ${n} 次" onclick="event.stopPropagation();forgotToggle('${studentId}','${it.id}')">${it.icon} ${it.label || it.name}<span class="forgot-count" aria-label="本學期 ${n} 次">${n}</span></button>`;
+          return `<button type="button" class="rc-btn forgot-btn ${on?"on":""} ${n>=th?"often":""}" data-forgot-item="${it.id}" aria-pressed="${on}" title="${escapeHtml(it.name)}${pts ? `，扣 ${pts} 點` : ""}｜本學期 ${n} 次" onclick="event.stopPropagation();forgotToggle('${studentId}','${it.id}')">${it.icon} <span class="forgot-label">${it.label || it.name}</span><span class="forgot-count" aria-label="本學期 ${n} 次">${n}</span></button>`;
         }).join("")}
       </div>
     </div>
@@ -12353,6 +12371,12 @@ function forgotStatsCopy(){
   try{ navigator.clipboard.writeText(text).then(()=>showToast("已複製表格"), fallback); }catch(e){ fallback(); }
 }
 
+/* 2026-12：點名「精簡」版面：照片縮小、按鈕排成一列，一個畫面看得到更多學生；記在這台裝置 */
+function rollcallCompact(){ try{ return localStorage.getItem("bt_rollcall_compact") === "1"; }catch(e){ return false; } }
+function setRollcallCompact(on){
+  try{ localStorage.setItem("bt_rollcall_compact", on ? "1" : "0"); }catch(e){}
+  const y = window.scrollY; render(); requestAnimationFrame(()=>window.scrollTo(0,y));
+}
 function renderClassroomRollcall(students){
   const container = document.getElementById("classroomBody");
   if(!students.length){
@@ -12365,9 +12389,15 @@ function renderClassroomRollcall(students){
   for(const a of state.attendance){
     if(a.classId === classContext.classId && a.date === classContext.date && !todayStatus.has(a.studentId)) todayStatus.set(a.studentId, a.status || "");
   }
+  const compact = rollcallCompact();
   container.innerHTML = `
+    <div class="rc-view-switch" role="group" aria-label="點名版面">
+      <span>版面</span>
+      <button type="button" class="${compact ? "" : "active"}" aria-pressed="${!compact}" onclick="setRollcallCompact(false)">一般</button>
+      <button type="button" class="${compact ? "active" : ""}" aria-pressed="${compact}" onclick="setRollcallCompact(true)">精簡（一次看更多人）</button>
+    </div>
     ${forgotFrequentStripHtml(students)}
-    <section id="studentCards">
+    <section id="studentCards" class="${compact ? "rc-compact" : ""}">
       ${students.map(student => {
         const status = todayStatus.get(student.id) || "";
         const point = Number(state.points[student.id] || 0);
@@ -13126,26 +13156,26 @@ function renderClassroomNotes(note, previousNotes){
     <div class="adventure-board">
       <!-- 左上：本週主線 -->
       <section class="story-card lesson-core-card" id="lessonWeeklyPlanCard">
-        <h3>📌 左上（本週主線）</h3>
+        <h3>📌 本週主線</h3>
         <div id="lessonWeeklyPlanCore"></div>
       </section>
 
       <!-- 右上：今天課堂流程 -->
       <section class="story-card lesson-core-card" id="lessonTodayFlowCard">
-        <h3>⏱ 右上（今天課堂流程）</h3>
+        <h3 data-today-head>⏱ 今天課堂流程</h3>
         <div class="note">本堂課唯一執行資料：任務、時間、實際完成勾選、提醒事項、回家功課與補充。</div>
         <div id="lessonTodayFlowCore"></div>
       </section>
 
       <!-- 左下：固定課綱 -->
       <section class="story-card lesson-core-card" id="lessonFixedCurriculumCard">
-        <h3>📚 左下（固定課綱）</h3>
+        <h3>📚 固定課綱</h3>
         <div id="lessonFixedCurriculumCore"></div>
       </section>
 
       <!-- 右下：成長亮點 -->
       <section class="story-card lesson-core-card" id="lessonGrowthHighlightsCard">
-        <h3>🌟 右下（成長亮點）</h3>
+        <h3>🌟 成長亮點</h3>
         <div id="lessonGrowthHighlightsCore"></div>
       </section>
 
@@ -15320,22 +15350,10 @@ function productManualHtml(){
 
 function renderSettings(){
   document.getElementById("app").innerHTML = `
-    <div class="tabs">
-      ${[
-        ["basic","系統/點數"],
-        ["schools","學校"],
-        ["terms","學年/學期"],
-        ["classes","課程"],
-        ["students","學生"],
-        ["levels","分級制度"],
-        ["fields","能力欄位"],
-        ["growth","成長設定"],
-        ["curriculum","課綱母版"],
-        ["modeTemplates","模式模板"],
-        ["schedule","課表"],
-        ["backup","備份"]
-      ].map(([id,name])=>`<button class="${settingsTab===id ? "active" : ""}" onclick="settingsTab='${id}'; render()">${name}</button>`).join("")}
-    </div>
+    ${[
+      ["常用",[["students","學生"],["classes","課程"],["schools","學校"],["terms","學年/學期"],["schedule","課表"],["basic","系統/點數"],["backup","備份"]]],
+      ["進階",[["levels","分級制度"],["fields","能力欄位"],["growth","成長設定"],["curriculum","課綱母版"],["modeTemplates","模式模板"]]]
+    ].map(([group,tabs],i)=>`<div class="tabs settings-tabs ${i ? "settings-tabs-adv" : ""}"><span class="settings-tabs-label">${group}</span>${tabs.map(([id,name])=>`<button class="${settingsTab===id ? "active" : ""}" onclick="settingsTab='${id}'; render()">${name}</button>`).join("")}</div>`).join("")}
     <div id="settingsBody"></div>
   `;
 
@@ -17520,7 +17538,7 @@ function v941FindTodayPanel(){
 
   let h = headings.find(x => {
     const t = (x.textContent || "").trim();
-    return t.includes("右上") && t.includes("今天課堂");
+    return (x.hasAttribute("data-today-head") || t.includes("右上")) && t.includes("今天課堂");
   });
 
   if(!h){
@@ -17596,7 +17614,7 @@ function v942UpdatePreview(){const start=document.getElementById("v940StartTime"
 function v942AddRow(title="新任務",minutes=5,done=false){const wrap=document.getElementById("v940TaskEditor");if(!wrap)return;const esc=typeof sc939Esc==="function"?sc939Esc:(v=>String(v??""));const div=document.createElement("div");div.className="v942-flow-row";div.innerHTML=`<div class="v942-done-wrap"><input class="v942-done" type="checkbox" ${done?"checked":""} onchange="v942UpdatePreview()"></div><div><input class="v942-title" value="${esc(title)}" placeholder="任務名稱，例如：習作" oninput="v942UpdatePreview()"><div class="v942-time-preview v940-time-preview"></div></div><input class="v942-min v940-min" type="number" min="1" value="${Number(minutes)||5}" placeholder="分鐘" oninput="v942UpdatePreview()"><button type="button" class="v940-del" onclick="this.closest('.v942-flow-row').remove();v942UpdatePreview()">×</button>`;wrap.appendChild(div);v942UpdatePreview()}
 function v942RenderMergedEditor(){const lesson=v942Lesson();const total=lesson.tasks.reduce((s,t)=>s+(Number(t.minutes)||0),0);const esc=typeof sc939Esc==="function"?sc939Esc:(v=>String(v??""));return `<div class="v940-today-editor v942-merged"><div class="v940-editor-head"><div><div class="v940-editor-title">⏱ 今天課堂流程</div><div class="v940-editor-hint">流程、分鐘數、實際完成勾選都在這裡；開始上課會直接讀取這一套資料。</div></div><button type="button" class="v940-mini-btn" onclick="v942ResetFromWeekly()">從本週主線重建</button></div><div class="v940-time-row"><div><label>上課開始時間</label><input id="v940StartTime" type="time" value="${esc(lesson.startTime||"10:30")}" oninput="v942UpdatePreview()"></div><div><label>總分鐘</label><input id="v940TotalReadonly" value="${total}" readonly></div></div><div class="v940-total"><span>任務／完成／分鐘</span><span id="v940Total">總計 ${total} 分鐘</span></div><div id="v940TaskEditor" class="v940-task-editor"></div><button type="button" class="v940-add" onclick="v942AddRow()">＋ 新增課堂任務</button><div class="v942-textareas"><div><label>提醒事項</label><textarea id="v942Reminder" placeholder="例如：下次先檢查高音 Sol、某某學生要看指法。">${esc(lesson.reminder||"")}</textarea></div><div><label>回家功課</label><textarea id="v942Homework" placeholder="例如：長音4拍每天3次、練習第8-16小節。">${esc(lesson.homework||"")}</textarea></div><div><label>今日課堂補充</label><textarea id="v942Note" placeholder="例如：學生對節奏反應很好，但小組同步還不穩。">${esc(lesson.note||"")}</textarea></div></div><button type="button" class="v940-save" onclick="v942SaveLesson()">儲存今天課堂流程</button></div>`}
 function v942ResetFromWeekly(){const lesson=v942Lesson();const defaults=(typeof v940DefaultTasks==="function"?v940DefaultTasks():v942DefaultLesson().tasks);lesson.tasks=defaults.map(t=>({title:t.title,minutes:Number(t.minutes)||5,done:false}));try{saveState()}catch(e){}try{render()}catch(e){}}
-function v942FindTodayPanel(){const heads=[...document.querySelectorAll("h1,h2,h3,h4,.card-title,.section-title,b,strong")];let h=heads.find(x=>{const t=(x.textContent||"").trim();return (t.includes("右上")&&t.includes("今天課堂"))||t==="今天課堂"||t.includes("今天課堂")});return h?.closest(".card,.panel,section,.course-card,.settings-card,.content-card,div")||null}
+function v942FindTodayPanel(){const heads=[...document.querySelectorAll("h1,h2,h3,h4,.card-title,.section-title,b,strong")];let h=heads.find(x=>x.hasAttribute("data-today-head"))||heads.find(x=>{const t=(x.textContent||"").trim();return (t.includes("右上")&&t.includes("今天課堂"))||t==="今天課堂"||t.includes("今天課堂")});return h?.closest(".card,.panel,section,.course-card,.settings-card,.content-card,div")||null}
 const __v942Render=typeof render==="function"?render:null;if(__v942Render){render=function(){const result=__v942Render.apply(this,arguments);setTimeout(v942MountMergedEditor,0);return result}}
 
 function sc939RenderFlow(){const ranges=sc939Ranges();const now=v942NowMin();const total=ranges.reduce((s,r)=>s+r.minutes,0);const lesson=v942Lesson();const checkedCount=lesson.tasks.filter(t=>t.done).length;const rate=lesson.tasks.length?Math.round(checkedCount/lesson.tasks.length*100):0;return `<h3>本堂流程</h3><div class="sc939-time-row"><div><label>上課開始時間</label><input type="time" value="${sc939Esc(sc939StartTime())}" onchange="sc939SetStartTime(this.value)"></div><div><label>總分鐘</label><input value="${total}" readonly></div></div><div class="sc939-hint">時間軸是提醒進度；每個任務左側勾選才是真實完成紀錄。</div><div class="sc939-progress-title"><span>現在：${sc939Esc(sc939ActiveName())}</span><span>${sc939Progress()}%</span></div><div class="sc939-progress"><div class="sc939-progress-fill" style="width:${sc939Progress()}%"></div></div><div class="sc939-flow">${ranges.map(r=>{const task=lesson.tasks[r.idx]||{};const timeDone=now>=r.end;const active=now>=r.start&&now<r.end;const cls=`${active?"active":""} ${timeDone?"done-time":""} ${task.done?"checked":""}`;return `<div class="v942-start-flow-card ${cls}"><input class="v942-start-check" type="checkbox" ${task.done?"checked":""} onchange="sc939ToggleTask(${r.idx},this.checked);renderStartClassMode()"><div><div class="v942-start-title">${sc939Esc(r.title)} <span class="sc939-badge">${r.minutes} 分鐘</span></div><div class="v942-start-meta">${sc939MinToTime(r.start)} - ${sc939MinToTime(r.end)}｜${task.done?"已完成":"未完成"}</div></div></div>`}).join("")}</div><div class="v942-completion">本堂完成率：${checkedCount}/${lesson.tasks.length}（${rate}%）</div>`}
@@ -33507,5 +33525,115 @@ ST160_StateGuard.install();
 
 
 <script>BTMainStore.start();</script>
+<style id="ui-shell-2026-12">
+/* =========================================================
+   2026-12 介面整理（放在最後，蓋過前面各版本的樣式）
+   1. iPad 直立／窄螢幕：選單收成上方一排可左右滑的按鈕
+   2. 電腦／iPad 橫放：左側選單可收合成只剩圖示
+   3. 同步列不蓋住頁面標題；深色切換併進同步列；拿掉「資料在本機」標籤
+   4. 篩選列的下拉選單不再被縮成一半寬
+   5. 點名精簡版面、設定分頁分組、檔案按鈕樣式、版本字樣縮小
+   ========================================================= */
+#themeToggleBtn{display:none !important}
+body.quick-mode .sidebar{display:none !important}
+/* 深色模式：「尚未點名」標籤原本是淺底淺字看不到 */
+body.dark-mode .status-pill:not(.status-present):not(.status-absent):not(.status-late):not(.status-leave){background:#3a3f37 !important;color:#e6ece5 !important}
+body.dark-mode .rc-compact .rc-card > .growth-box:not([open]) > summary::before{color:#9fe0c0}
+.topbar .badge{display:none !important}
+.sync-status .sync-theme{min-width:34px;padding:5px 8px !important}
+.sidebar .version{font-size:11px !important;opacity:.6 !important;font-weight:700 !important;margin-bottom:18px !important}
+.nav button .nav-ico{display:inline-block;width:1.4em;text-align:center}
+.sidebar-collapse{display:block;width:auto !important;margin:14px 0 0 auto !important;padding:6px 12px !important;border-radius:999px !important;border:0 !important;background:rgba(255,255,255,.35) !important;color:#fff !important;font-size:18px !important;font-weight:900 !important;line-height:1 !important;box-shadow:none !important;min-height:0 !important}
+.sidebar-collapse:hover{background:rgba(255,255,255,.55) !important}
+
+/* 檔案選擇按鈕（學生照片等）跟其他按鈕一樣 */
+input[type=file]::file-selector-button{border:1.5px solid var(--line);background:#fff8dc;color:#6b4a1d;border-radius:999px;padding:6px 14px;margin-right:10px;font-weight:900;font-family:inherit;cursor:pointer}
+body.dark-mode input[type=file]::file-selector-button{background:#3a3320;color:#f3dc9a;border-color:#6a5a2a}
+
+/* 篩選列：平板寬度時舊規則把欄位限制在 50%（但這裡是 12 欄格線），改回填滿自己的格子 */
+@media (min-width:768px){
+  .row .f2,.row .f3,.row .f4{max-width:none !important}
+}
+
+/* 設定中心分頁：常用／進階兩組 */
+.settings-tabs{align-items:center;margin-bottom:8px !important}
+.settings-tabs-label{font-size:12px;font-weight:900;color:var(--muted);padding:0 4px 0 2px;flex:0 0 auto}
+.settings-tabs-adv button{font-size:13px !important;padding-top:6px !important;padding-bottom:6px !important}
+.settings-tabs-adv{margin-bottom:16px !important}
+
+/* 點名版面切換 */
+.rc-view-switch{display:flex;align-items:center;gap:6px;justify-content:flex-end;margin:0 0 10px;font-size:13px;font-weight:900;color:var(--muted)}
+.rc-view-switch button{width:auto !important;margin:0 !important;min-height:34px !important;padding:4px 12px !important;border-radius:999px !important;border:1.5px solid var(--line) !important;background:#fff !important;color:var(--muted) !important;font-size:13px !important;font-weight:900 !important;box-shadow:none !important}
+.rc-view-switch button.active{background:var(--mint) !important;border-color:var(--mint) !important;color:#fff !important}
+body.dark-mode .rc-view-switch button:not(.active){background:#262b25 !important;color:#e6ece5 !important;border-color:#45503f !important}
+
+/* 點名精簡版面：照片 56px、名字旁邊就是按鈕，一個畫面約 8～10 位 */
+.rc-compact .student-card.rc-card{grid-template-columns:minmax(170px,210px) 1fr auto !important;gap:6px 12px !important;padding:8px 12px !important;margin-bottom:8px !important;align-items:center !important}
+.rc-compact .rc-who{gap:10px}
+.rc-compact .rc-who .student-avatar{width:56px !important;height:56px !important;flex:0 0 56px !important;border-radius:16px !important;font-size:26px !important;border-width:2px !important}
+.rc-compact .rc-card .student-name{font-size:19px}
+.rc-compact .rc-card .student-meta{display:none}
+.rc-compact .rc-tags{margin-top:2px;gap:4px}
+.rc-compact .rc-tags .status-pill,.rc-compact .rc-points{font-size:12px !important;padding:2px 8px !important}
+.rc-compact .rc-actions{flex-direction:row;flex-wrap:wrap;gap:6px 12px;align-items:center}
+.rc-compact .rc-btns{gap:5px}
+.rc-compact .rc-group{align-items:center}
+.rc-compact .rc-label{display:none}
+.rc-compact .forgot-label{display:none}
+.rc-compact .rc-btn{min-height:38px !important;padding:0 10px !important}
+/* 成長日誌：收起時放在右邊只剩一顆小按鈕，打開時佔滿整張卡片 */
+.rc-compact .rc-card > .growth-box:not([open]){grid-column:3 !important;grid-row:1;padding:0 !important;border:0 !important;margin:0 !important}
+.rc-compact .rc-card > .growth-box:not([open]) > summary{font-size:0 !important;padding:6px 10px !important;border-radius:999px;background:rgba(127,200,169,.18);list-style:none;opacity:1;min-height:0 !important}
+.rc-compact .rc-card > .growth-box:not([open]) > summary::-webkit-details-marker{display:none}
+.rc-compact .rc-card > .growth-box:not([open]) > summary::before{content:"🌱 成長";font-size:13px;font-weight:900;color:#2f755e}
+@media (max-width:700px){
+  .rc-compact .student-card.rc-card{grid-template-columns:1fr auto !important}
+  .rc-compact .rc-actions{grid-column:1 / -1}
+  .rc-compact .rc-card > .growth-box:not([open]){grid-column:2 !important}
+}
+
+/* 寬螢幕：同步列固定在右上，頁面標題那一行讓出位置 */
+@media (min-width:1001px){
+  .topbar{padding-right:calc(var(--sync-w, 440px) + 4px);min-height:52px}
+  body.sidebar-collapsed .sidebar{width:84px !important;min-width:84px !important;padding:22px 10px !important}
+  body.sidebar-collapsed .sidebar .logo{font-size:0 !important;text-align:center;margin-bottom:10px !important}
+  body.sidebar-collapsed .sidebar .logo::before{content:"🎵";font-size:26px}
+  body.sidebar-collapsed .sidebar .version{display:none !important}
+  body.sidebar-collapsed #startClassSidebarBtn{font-size:0 !important;padding:0 !important;width:100% !important;min-height:46px !important;display:flex !important;align-items:center;justify-content:center;border-radius:16px !important}
+  body.sidebar-collapsed #startClassSidebarBtn::before{content:"🎺";font-size:20px}
+  body.sidebar-collapsed .nav button{padding:12px 0 !important;text-align:center !important}
+  body.sidebar-collapsed .nav button .nav-ico{font-size:20px;width:auto}
+  body.sidebar-collapsed .nav button .nav-txt{display:none}
+  body.sidebar-collapsed .sidebar-collapse{margin:14px auto 0 !important}
+}
+
+/* iPad 直立／窄螢幕：選單變成上方一排，可以左右滑；同步列移到下方 */
+@media (max-width:1000px){
+  .sidebar{position:sticky !important;top:0;z-index:60;display:grid !important;grid-template-columns:1fr auto;align-items:center;gap:8px 12px;padding:10px 14px 8px !important;min-height:0 !important}
+  .sidebar .logo{font-size:19px !important;margin:0 !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sidebar .version,.sidebar-collapse{display:none !important}
+  #startClassSidebarBtn{width:auto !important;margin:0 !important;padding:8px 14px !important;min-height:0 !important}
+  .nav{grid-column:1 / -1;display:flex;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -14px;padding:2px 14px 4px}
+  .nav::-webkit-scrollbar{display:none}
+  .nav button{flex:0 0 auto;width:auto !important;margin:0 !important;padding:9px 14px !important;border-radius:999px !important;white-space:nowrap;font-size:14px !important;min-height:40px}
+  .main{padding-bottom:96px !important}
+  .sync-status{left:12px !important;right:12px !important;top:auto !important;bottom:12px !important;justify-content:center;flex-wrap:wrap}
+  /* 兩欄：篩選列、表單在直立時兩個一排，不要每個都佔滿一整行 */
+  .row .f2,.row .f3,.row .f4{grid-column:span 6 !important}
+}
+@media (max-width:600px){
+  .row .f2,.row .f3,.row .f4{grid-column:span 12 !important}
+}
+</style>
+<script>
+/* 主程式要等資料載入後才執行，這裡先直接套用收合設定，畫面一打開就是對的 */
+try{
+  if(localStorage.getItem("bt_sidebar_collapsed") === "1"){
+    document.body.classList.add("sidebar-collapsed");
+    const b = document.getElementById("sidebarCollapseBtn");
+    if(b){ b.textContent = "»"; b.title = "展開選單"; b.setAttribute("aria-label","展開選單"); }
+  }
+}catch(e){}
+</script>
 </body>
 </html>
