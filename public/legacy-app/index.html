@@ -1906,6 +1906,13 @@ body.start-class-mode #startClassInlineBtn{
 .reward-admin-grid{display:grid;grid-template-columns:320px 1fr;gap:16px;}
 /* 獎品兌換（2026-11-30 整理） */
 .reward-tabs-card{padding-top:14px;padding-bottom:14px}
+.orphan-card{border:1px solid #ffd08a}
+.orphan-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.orphan-head h3{margin:0}.orphan-head .btn{width:auto}
+.orphan-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.orphan-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:800}
+.orphan-chip small{color:var(--muted);font-weight:700}
+.orphan-chip button{width:26px;height:26px;min-height:0;padding:0;margin:0;border:none;border-radius:50%;background:rgba(0,0,0,.06);color:var(--muted);box-shadow:none;font-size:12px}
 .reward-tabs-card .tabs{margin:0}
 .reward-shop-head,.reward-admin-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .reward-shop-head h3,.reward-admin-head h3{margin:0}
@@ -9230,6 +9237,65 @@ function latestActivities(limit=100){
 function activeStudents(){
   return state.students.filter(s => s.active !== false);
 }
+/* 還在名單上的學生：沒停用，而且至少在一個「啟用中的學校」的「啟用中的班級」裡。
+   刪掉或停用畢業班之後，那些學生就不會再出現在統計、排行 */
+function rosterStudents(){
+  const liveSchools = new Set(state.schools.filter(s=>s.active !== false).map(s=>s.id));
+  const liveClasses = new Set(state.classes.filter(c=>c.active !== false && liveSchools.has(c.schoolId)).map(c=>c.id));
+  const ids = new Set(state.enrollments.filter(e=>liveClasses.has(e.classId)).map(e=>e.studentId));
+  return activeStudents().filter(s=>ids.has(s.id));
+}
+/* 沒有班級的學生：班級被刪掉後留下來的（停用的班級還在，不算） */
+function orphanStudents(){
+  const classIds = new Set(state.classes.map(c=>c.id));
+  const has = new Set(state.enrollments.filter(e=>classIds.has(e.classId)).map(e=>e.studentId));
+  return state.students.filter(s=>!has.has(s.id));
+}
+/* 刪掉這些班級後，會變成沒有班級的學生 */
+function studentsOrphanedBy(classIds){
+  const gone = new Set(classIds);
+  const keep = new Set(state.classes.filter(c=>!gone.has(c.id)).map(c=>c.id));
+  const inGone = new Set(state.enrollments.filter(e=>gone.has(e.classId)).map(e=>e.studentId));
+  const elsewhere = new Set(state.enrollments.filter(e=>keep.has(e.classId)).map(e=>e.studentId));
+  return state.students.filter(s=>inGone.has(s.id) && !elsewhere.has(s.id));
+}
+/* 永久刪除學生：學生本身、點數，以及所有帶 studentId 的紀錄（點名、點數、成長、忘帶、兌換、考試、成績、演出名單…） */
+function purgeStudents(ids){
+  const del = new Set(ids);
+  if(!del.size) return;
+  Object.keys(state).forEach(k=>{
+    if(k === "lessonRecords" || k === "backupMeta") return;
+    const v = state[k];
+    if(Array.isArray(v) && v.some(x=>x && typeof x === "object" && "studentId" in x)) state[k] = v.filter(x=>!(x && del.has(x.studentId)));
+  });
+  state.students = state.students.filter(s=>!del.has(s.id));
+  if(state.points) del.forEach(id=>delete state.points[id]);
+  ensureArray(state.performances).forEach(p=>ensureArray(p.songs).forEach(song=>ensureArray(song.assignments).forEach(a=>{
+    if(Array.isArray(a.studentIds)) a.studentIds = a.studentIds.filter(id=>!del.has(id));
+    if(a.studentParts) del.forEach(id=>delete a.studentParts[id]);
+  })));
+  if(examContext?.studentId && del.has(examContext.studentId)) examContext.studentId = null;
+  if(historyContext?.studentId && del.has(historyContext.studentId)) historyContext.studentId = null;
+  if(typeof rewardRedeemContext === "object" && del.has(rewardRedeemContext.studentId)) rewardRedeemContext.studentId = "";
+}
+function namesPreview(list, n=8){
+  const names = list.map(s=>s.name || "未命名");
+  return names.slice(0,n).join("、") + (names.length > n ? ` 等 ${names.length} 人` : "");
+}
+/* 刪除班級／學校後，問要不要連沒有班級的學生一起刪 */
+function askPurgeOrphans(orphans){
+  if(!orphans.length) return false;
+  return confirm(`有 ${orphans.length} 位學生不在其他班級：${namesPreview(orphans)}\n\n要一起刪除這些學生嗎？他們的點數、點名、考試、兌換等紀錄也會一起刪除，統計裡就不會再出現。\n\n按「確定」：一起刪除（例如畢業班）\n按「取消」：只刪班級，學生先留著（之後可以在「設定 → 學生」找到「沒有班級的學生」）`);
+}
+function deleteOrphanStudents(ids){
+  const list = ids ? state.students.filter(s=>ids.includes(s.id)) : orphanStudents();
+  if(!list.length) return;
+  if(!confirm(`永久刪除 ${list.length} 位沒有班級的學生：${namesPreview(list)}？\n\n他們的點數、點名、考試、兌換等紀錄會一起刪除，不能復原。`)) return;
+  purgeStudents(list.map(s=>s.id));
+  saveState(); try{ markDirty("刪除學生"); }catch(e){}
+  showToast?.(`已刪除 ${list.length} 位學生`);
+  render();
+}
 
 function attendanceRateForStudent(studentId, termId=null, classId=null){
   const records = state.attendance.filter(a =>
@@ -14446,7 +14512,7 @@ var statsClassId = window.statsClassId || "";
 var statsSchoolId = window.statsSchoolId || "";
 var statsClassId = window.statsClassId || "";
 function statsFilteredStudents(){
-  let students = activeStudents();
+  let students = rosterStudents();
 
   if(statsScope === "school"){
     if(!statsSchoolId) statsSchoolId = activeSchools()[0]?.id || "";
@@ -15212,13 +15278,12 @@ function deleteSchoolForever(id){
   if(!school) return;
   const relatedClasses = state.classes.filter(c => c.schoolId === id);
   const hasStudents = relatedClasses.some(c => state.enrollments.some(e => e.classId === c.id));
-  let msg = "確定要永久刪除「" + school.name + "」嗎？\\n\\n這會一併刪除該學校底下的課程與課程歸屬。";
-  if(hasStudents){
-    msg += "\\n\\n注意：已有學生加入此學校課程，刪除後學生本身與點數會保留，但會從這些課程名單移除。";
-  }
+  let msg = "確定要永久刪除「" + school.name + "」嗎？\n\n這會一併刪除該學校底下的課程與課程歸屬。";
   if(!confirm(msg)) return;
 
   const classIds = relatedClasses.map(c => c.id);
+  const orphans = studentsOrphanedBy(classIds);
+  const purge = askPurgeOrphans(orphans);
   state.schools = state.schools.filter(s => s.id !== id);
   state.classes = state.classes.filter(c => c.schoolId !== id);
   state.enrollments = state.enrollments.filter(e => !classIds.includes(e.classId));
@@ -15229,8 +15294,10 @@ function deleteSchoolForever(id){
   if(examContext.schoolId === id){ examContext.schoolId = null; examContext.classId = null; examContext.studentId = null; }
   if(historyContext.schoolId === id){ historyContext.schoolId = null; historyContext.classId = null; historyContext.studentId = null; }
   if(rewardContext.schoolId === id){ rewardContext.schoolId = null; rewardContext.classId = null; rewardContext.studentId = null; }
+  if(purge) purgeStudents(orphans.map(s=>s.id));
 
   saveState();
+  try{ markDirty("刪除學校"); }catch(e){}
   render();
 }
 
@@ -15404,11 +15471,13 @@ function deleteClassForever(id){
   const cls = findById(state.classes,id);
   if(!cls) return;
   const hasStudents = state.enrollments.some(e => e.classId === id);
-  let msg = "確定要永久刪除「" + cls.name + "」嗎？\\n\\n這會刪除該課程、課程歸屬、該課程點名與課程紀錄。";
+  let msg = "確定要永久刪除「" + cls.name + "」嗎？\n\n這會刪除該課程、課程歸屬、該課程點名與課程紀錄。";
   if(hasStudents){
-    msg += "\\n\\n注意：學生本身與點數會保留，但會從這個課程名單移除。";
+    msg += "\n\n學生在其他班級的資料不受影響。";
   }
   if(!confirm(msg)) return;
+  const orphans = studentsOrphanedBy([id]);
+  const purge = askPurgeOrphans(orphans);
 
   state.classes = state.classes.filter(c => c.id !== id);
   state.enrollments = state.enrollments.filter(e => e.classId !== id);
@@ -15419,8 +15488,11 @@ function deleteClassForever(id){
   if(examContext.classId === id){ examContext.classId = null; examContext.studentId = null; }
   if(historyContext.classId === id){ historyContext.classId = null; historyContext.studentId = null; }
   if(rewardContext.classId === id){ rewardContext.classId = null; rewardContext.studentId = null; }
+  if(purge) purgeStudents(orphans.map(s=>s.id));
 
   saveState();
+  try{ markDirty("刪除課程"); }catch(e){}
+  if(purge) showToast?.(`已刪除「${cls.name}」和 ${orphans.length} 位學生`);
   render();
 }
 
@@ -15444,7 +15516,13 @@ function renderStudentSettings(){
     return state.enrollments.some(e => e.studentId === s.id && e.classId === selectedClassId);
   });
 
+  const orphans = orphanStudents();
   document.getElementById("settingsBody").innerHTML = `
+    ${orphans.length ? `<section class="card orphan-card">
+      <div class="orphan-head"><h3>🧹 沒有班級的學生（${orphans.length}）</h3><button class="btn red" onclick="deleteOrphanStudents()">全部刪除</button></div>
+      <div class="small-muted">這些學生原本的班級已經刪除（例如畢業班），所以不會出現在任何班級和統計裡，但點數和紀錄還留著。不需要的話可以刪除。</div>
+      <div class="orphan-list">${orphans.map(s=>`<span class="orphan-chip" data-sid="${s.id}">${escapeHtml(s.name || "未命名")}<small>${Number(state.points?.[s.id]) || 0} 點</small><button type="button" aria-label="刪除 ${escapeHtml(s.name || "")}" onclick="deleteOrphanStudents(['${s.id}'])">✕</button></span>`).join("")}</div>
+    </section>` : ""}
     <section class="card">
       <h3>👦 學生設定</h3>
       <div class="row">
@@ -15565,13 +15643,9 @@ function addStudent(){
 }
 
 function deleteStudent(id){
-  if(!confirm("確定刪除此學生？")) return;
-  state.students = state.students.filter(s=>s.id!==id);
-  state.enrollments = state.enrollments.filter(e=>e.studentId!==id);
-  state.attendance = state.attendance.filter(a=>a.studentId!==id);
-  state.examLogs = state.examLogs.filter(l=>l.studentId!==id);
-  state.scoreRecords = ensureArray(state.scoreRecords).filter(r=>r.studentId!==id);
-  delete state.points[id];
+  const st = findById(state.students,id);
+  if(!confirm(`確定刪除「${st?.name || "這位學生"}」？\n點數、點名、考試、兌換等紀錄會一起刪除。`)) return;
+  purgeStudents([id]);
   saveState();
   render();
 }
