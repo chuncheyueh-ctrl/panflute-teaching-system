@@ -33722,6 +33722,36 @@ body.dark-mode .rc-view-switch button:not(.active){background:#262b25 !important
 @media (max-width:600px){
   .row .f2,.row .f3,.row .f4,.row .f5{grid-column:span 12 !important}
 }
+
+/* 開始上課直立（≤900px 單欄，學生名單在上）：上次上課提醒移到最上面，不要被長名單擠到下面 */
+@media (max-width:900px){
+  body.v1529-clean-compact .v1529-left{display:contents !important}
+  body.v1529-clean-compact .v1529-left > .last-lesson-reminder{order:0;margin:0}
+  body.v1529-clean-compact .v1529-main{order:1}
+  body.v1529-clean-compact .v1529-left > .v1529-panel{order:2}
+}
+
+/* 深色模式補漏（2026-12）：欄位標題看不到、同步列和幾個區塊還是亮色 */
+body.dark-mode label:not(.btn){color:#cfc6b4 !important}
+body.dark-mode .sync-status:not(.urgent){background:rgba(36,40,32,.96) !important;border-color:#4a4335 !important;color:#f3ead7;box-shadow:0 8px 24px rgba(0,0,0,.35) !important}
+body.dark-mode .student-avatar,
+body.dark-mode .v1529-avatar,
+body.dark-mode .st106-photo{background:#33382e !important;border-color:#4a4335 !important}
+body.dark-mode .summary-chip{background:#3a3320 !important;color:#f3dc9a !important;border-color:#5a4c25 !important}
+body.dark-mode table td{background:#2a2e26 !important;color:#f3ead7 !important;border-color:#4a4335 !important}
+body.dark-mode table th{background:#242820 !important;color:#cfc6b4 !important;border-color:#4a4335 !important}
+body.dark-mode .st120-task-attr-picker,
+body.dark-mode .st106-attendance{background:#2a2e26 !important;border-color:#4a4335 !important}
+body.dark-mode .st120-task-attr-title{color:#f3ead7 !important}
+body.dark-mode.v1529-clean-compact .v1529-stats b{background:#33382e !important;color:#f3ead7 !important}
+body.dark-mode .v1529-sub,
+body.dark-mode .v1529-hint{color:#a9c9b8 !important}
+body.dark-mode .st108-copilot-text,
+body.dark-mode .st106-level,
+body.dark-mode .st140-chip.praise{color:#8fd6b0 !important}
+body.dark-mode .st106-badge.next{color:#d8d0bf !important;background:#3a3f37 !important}
+body.dark-mode .growth-box > summary{color:#b7c7bd !important}
+body.dark-mode input[type=checkbox]{accent-color:#6fc3a5;color-scheme:dark}
 </style>
 <script>
 /* 主程式要等資料載入後才執行，這裡先直接套用收合設定，畫面一打開就是對的 */

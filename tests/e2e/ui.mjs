@@ -119,4 +119,37 @@ ok("開始上課：右上角是🌙圓鈕（沒有「深色」兩個字），按
 ok("開始上課：完成率旁寫「沒做完、下次接著做：N 項」",/沒做完、下次接著做：\d+ 項/.test(r9.comp)&&!/保留至下次：/.test(r9.comp),r9);
 await d.ev(`exitStartClassMode();${W}300${E}`);
 
+// 10. 深色模式：每一頁都沒有大塊亮底，字都看得到（掃描畫面上所有元素）
+const scan=`(()=>{const lum=c=>{const m=c.match(/[\\d.]+/g);if(!m)return null;const [r,g,b,a]=m.map(Number);if(a!==undefined&&a<0.5)return null;return 0.299*r+0.587*g+0.114*b};
+const bgOf=e=>{for(let x=e;x;x=x.parentElement){const cs=getComputedStyle(x);if(cs.backgroundImage!=="none")return null;const l=lum(cs.backgroundColor);if(l!==null)return l;}return 0};
+const out={bright:[],dim:[]};
+for(const e of document.querySelectorAll("body *")){const r=e.getBoundingClientRect();if(r.width<20||r.height<14||r.bottom<0||r.top>innerHeight)continue;const cs=getComputedStyle(e);if(cs.visibility==="hidden"||cs.display==="none"||e.closest(".bt-toast"))continue;
+const k=e.tagName+"."+[...e.classList].join(".");
+const l=lum(cs.backgroundColor);if(l!==null&&l>185&&r.width*r.height>600&&!/^(IMG|CANVAS)$/.test(e.tagName)&&!e.classList.contains("badge")&&![...e.classList].some(c=>/^status-/.test(c)))out.bright.push(k);
+if([...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())){const t=lum(cs.color);const b=bgOf(e);if(t!==null&&b!==null&&Math.abs(t-b)*(parseFloat(cs.opacity)||1)<70)out.dim.push(k+" '"+e.textContent.trim().slice(0,12)+"'");}}
+return out})()`;
+await d.ev(`if(!document.body.classList.contains("dark-mode"))document.querySelector("#syncStatusBar .sync-theme").click();${W}300${E}`);
+const darkRes={};
+for(const [n,js] of [["上課介面-點名",`document.querySelector('.nav button[data-page="classroom"]').click();${W}300${E}classroomTab="rollcall";render();`],["上課介面-課程紀錄",`classroomTab="notes";render();`],["上課介面-出席表",`classroomTab="attendance";render();${W}200${E}generateWeeklyClassDates(classContext.termId,classContext.classId,today(),4);`],
+  ...["performance","exam","scores","rewards","stats","history","settings","guide"].map(pg=>[pg,`document.querySelector('.nav button[data-page="${pg}"]').click();`]),
+  ["開始上課",`document.querySelector('.nav button[data-page="classroom"]').click();${W}300${E}enterStartClassMode();${W}600${E}`],["開始上課-下方",`scrollTo(0,700);`],["開始上課-學生面板",`scrollTo(0,0);v1529SelectStudent(state.students[0].id);${W}400${E}`]]){
+  const r=JSON.parse(await d.ev(`${js}${W}500${E}${n.startsWith("開始上課-下方")?"":"scrollTo(0,0);"}return JSON.stringify(${scan})`));
+  if(r.bright.length||r.dim.length)darkRes[n]=r;
+}
+/* 出席狀態（綠/黃/紅）、到課人數徽章是刻意的強調色，字是深色、看得清楚，不算；提示泡泡在淡入淡出，不算 */
+ok("深色模式：每一頁（含開始上課、學生面板、出席表）沒有大塊亮底、沒有看不清楚的字",Object.keys(darkRes).length===0,darkRes);
+await d.shot("ui-dark-start");
+await d.ev(`exitStartClassMode();${W}300${E}document.querySelector('.nav button[data-page="settings"]').click();${W}400${E}scrollTo(0,0)`);await d.shot("ui-dark-settings");
+await d.ev(`document.querySelector("#syncStatusBar .sync-theme").click();${W}200${E}`);
+
+// 11. iPad 直立的開始上課：上次上課提醒在最上面（學生名單上方），學生很多也看得到
+const r11=JSON.parse(await p.ev(`const cid=classContext.classId;const x=new Date(today()+"T00:00:00");x.setDate(x.getDate()-7);const pd=x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
+state.lessonImages=[{id:"ui_i1",classId:cid,date:pd,url:"data:image/gif;base64,R0lGODlhAQABAAAAACw=",caption:"節奏學習單",at:"1"}];
+const base=state.students[0];for(let i=0;i<24;i++){const id=makeId();state.students.push({...base,id,name:"直立測試"+i,seat:String(i+30)});state.enrollments.push({id:makeId(),studentId:id,classId:cid});}saveState();
+enterStartClassMode();${W}900${E}scrollTo(0,0);const rem=document.getElementById("lastLessonReminder"),main=document.querySelector(".v1529-main"),flow=document.querySelector(".v1529-panel");
+const rr=rem?.getBoundingClientRect();return JSON.stringify({has:!!rem,top:Math.round(rr?.top??-1),bottom:Math.round(rr?.bottom??-1),mainTop:Math.round(main.getBoundingClientRect().top),flowTop:Math.round(flow.getBoundingClientRect().top),wide:document.documentElement.scrollWidth>innerWidth+1})`));
+ok("iPad 直立開始上課：上次上課提醒在學生名單上方、一進來就看得到（25 位學生也一樣）",r11.has&&r11.bottom<r11.mainTop+4&&r11.bottom<1180&&r11.mainTop<r11.flowTop&&!r11.wide,r11);
+await p.shot("ui-P-start-remind");
+await p.ev(`exitStartClassMode();${W}300${E}`);
+
 console.log("errs",p.errs,d.errs,"fails",fail);done(fail||p.errs.length||d.errs.length?1:0);
