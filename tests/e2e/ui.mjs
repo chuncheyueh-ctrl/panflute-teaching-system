@@ -92,4 +92,31 @@ document.querySelector("#syncStatusBar .sync-theme").click();${W}200${E}r.back=!
 ok("同步列的🌙切換深色，圖示變☀️；再按一次回淺色",r6.dark&&r6.icon==="☀️"&&r6.back,r6);
 ok("深色時「尚未點名」看得到字",r6.contrast>100,r6);
 
+// 7. 統計排行「選擇班級」不再被擠成一個字（f5 以前沒有寬度）；橫放、直立都檢查
+const statsSel=`document.querySelector('.nav button[data-page="stats"]').click();${W}400${E}scrollTo(0,0);
+const ss=[...document.querySelectorAll("#app .card .row > div")].map(c=>{const s=c.querySelector("select");return {label:c.querySelector("label")?.innerText,w:Math.round(s.getBoundingClientRect().width),fill:Math.round(s.getBoundingClientRect().width/c.getBoundingClientRect().width*100),lh:Math.round(c.querySelector("label").getBoundingClientRect().height)}});return JSON.stringify(ss)`;
+const s7L=JSON.parse(await d.ev(statsSel)), s7P=JSON.parse(await p.ev(statsSel));
+const clsSel=a=>a.find(x=>/班級/.test(x.label));
+ok("統計排行：「選擇班級」下拉選單夠寬（橫放、直立），標題不換行",[s7L,s7P].every(a=>a.length===3&&clsSel(a).w>=180&&clsSel(a).fill>=95&&clsSel(a).lh<24),{s7L,s7P});
+await d.shot("ui-stats");
+
+// 8. 教學手冊：「XP 修正原則」卡片裡不再卡著另一張卡片；進階教學法獨立一區
+const r8=JSON.parse(await d.ev(`document.querySelector('.nav button[data-page="guide"]').click();${W}400${E}
+const xp=[...document.querySelectorAll(".magic-card")].find(c=>/XP 修正原則/.test(c.querySelector("h3")?.innerText||""));const adv=document.querySelector(".guide-advanced");
+return JSON.stringify({xpH:Math.round(xp.getBoundingClientRect().height),xpTitle:xp.querySelector("h3").innerText,nested:!!xp.querySelector(".card,.note"),xpText:xp.innerText,
+advInCard:!!adv?.closest(".magic-card"),advNotes:adv?.querySelectorAll(".note").length,noteW:Math.round(adv?.querySelector(".note").getBoundingClientRect().width||0),backup:document.getElementById("app").innerText.includes("每個月下載一份備份檔")})`));
+ok("教學手冊：「XP 修正原則」只剩自己的內容，卡片不再被撐長",r8.xpTitle==="🛠 XP 修正原則"&&!r8.nested&&/誤按/.test(r8.xpText)&&r8.xpH<320,r8);
+ok("教學手冊：「課程紀錄進階教學法」獨立一區，6 項排成多欄",!r8.advInCard&&r8.advNotes===6&&r8.noteW>=240,r8);
+ok("教學手冊：備份說明是現在的做法（每月下載備份檔）",r8.backup,r8);
+
+// 9. 開始上課：深色切換改成圖示圓鈕（不再是一顆「🌙 深色」）；「沒做完、下次接著做」
+const r9=JSON.parse(await d.ev(`document.querySelector('.nav button[data-page="classroom"]').click();${W}300${E}enterStartClassMode();${W}900${E}
+const t=document.querySelector(".v1529-head-actions .v1529-theme");const vis=()=>[...t.children].filter(x=>getComputedStyle(x).display!=="none").map(x=>x.innerText).join("");
+const r={has:!!t,word:[...document.querySelectorAll("#app button")].some(b=>/深色/.test(b.innerText)),icon1:vis(),w:Math.round(t.getBoundingClientRect().width),comp:(document.querySelector(".st106-completion")?.innerText||"")};
+t.click();${W}300${E}r.dark=document.body.classList.contains("dark-mode");r.icon2=vis();t.click();${W}200${E}r.back=!document.body.classList.contains("dark-mode");
+return JSON.stringify(r)`));
+ok("開始上課：右上角是🌙圓鈕（沒有「深色」兩個字），按了變深色、圖示變☀️，再按回來",r9.has&&!r9.word&&r9.icon1==="🌙"&&r9.w<=48&&r9.dark&&r9.icon2==="☀️"&&r9.back,r9);
+ok("開始上課：完成率旁寫「沒做完、下次接著做：N 項」",/沒做完、下次接著做：\d+ 項/.test(r9.comp)&&!/保留至下次：/.test(r9.comp),r9);
+await d.ev(`exitStartClassMode();${W}300${E}`);
+
 console.log("errs",p.errs,d.errs,"fails",fail);done(fail||p.errs.length||d.errs.length?1:0);

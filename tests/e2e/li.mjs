@@ -77,10 +77,16 @@ const r4c=JSON.parse(await d.ev(`classroomTab="notes";state.lessonReminderDone=[
 const sid=studentsByClass(classContext.classId)[0].id;state.attendance.push({id:"att_t7",studentId:sid,classId:classContext.classId,date:d7,status:"present"});render();${W}300${E}
 const skip=!document.getElementById("lastLessonReminder");const card7=(document.querySelector("#lessonImagesCard .lesson-image-last-head")?.innerText||"");
 state.attendance=state.attendance.filter(a=>a.id!=="att_t7");render();${W}300${E}const back=${banner};
-${setDate(7)}const at7=${banner};document.querySelector("#lastLessonReminder .llr-ok").click();${W}100${E}
-return JSON.stringify({skip,card7,back,at7,done:state.lessonReminderDone.length})`));
+${setDate(7)}const at7=${banner};
+enterStartClassMode();${W}900${E}const sb=document.querySelector(".v1529-left #lastLessonReminder");const st=(sb?.innerText||"").replace(/\\s+/g," ");
+const stFirst=document.querySelector(".v1529-left")?.firstElementChild?.id;const stThumbs=sb?.querySelectorAll(".llr-thumb").length||0;
+sb?.querySelector(".llr-ok").click();${W}100${E}const stGone=!document.getElementById("lastLessonReminder");renderStartClassMode();${W}300${E}const stStay=!document.getElementById("lastLessonReminder");
+exitStartClassMode();${W}400${E}classroomTab="notes";render();${W}300${E}const clsGone=!document.getElementById("lastLessonReminder");
+return JSON.stringify({skip,card7,back,at7,st,stFirst,stThumbs,stGone,stStay,clsGone,done:state.lessonReminderDone.length})`));
 ok("沒按、中間上了一堂（有點名、沒發新學習單）：不再提醒更早那份",r4c.skip,r4c);
 ok("學習單卡片下方還是安靜地顯示最近一次發的（14 天前）",/14 天前/.test(r4c.card7),r4c);
+ok("直接按「開始上課」：左邊最上面也有上次上課提醒（學習單縮圖、回家功課）",r4c.stFirst==="lastLessonReminder"&&r4c.stThumbs===2&&/7 天前/.test(r4c.st)&&/長音4拍每天3次/.test(r4c.st),r4c);
+ok("在開始上課按「已檢查」：收起來，回到上課介面也不會再跳",r4c.stGone&&r4c.stStay&&r4c.clsGone&&r4c.done===1,r4c);
 ok("中間那堂沒上課（沒點名）：還是提醒上一堂發的",/14 天前/.test(r4c.back)&&/發了 2 張學習單/.test(r4c.back),r4c);
 
 // 5. 上傳雲端 → 另一台讀取後看得到

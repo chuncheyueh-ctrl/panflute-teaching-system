@@ -1922,6 +1922,13 @@ body.start-class-mode #startClassInlineBtn{
 .llr-thumb img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
 .llr-caps{font-size:13px;color:var(--muted);font-weight:700}
 .llr-text{white-space:pre-wrap;color:var(--text);line-height:1.5}
+.last-lesson-reminder.llr-compact{border-radius:22px;padding:14px 16px;margin:0 0 14px;gap:8px}
+.llr-compact .llr-head{font-size:16px}
+.llr-compact .llr-thumb{width:72px;height:54px}
+.v1529-theme{width:44px;height:44px;min-height:0 !important;margin:0 !important;padding:0 !important;border-radius:50% !important;border:1px solid var(--line) !important;background:var(--card) !important;font-size:20px;line-height:1;cursor:pointer;box-shadow:none !important}
+.v1529-theme .theme-ico-dark{display:none}
+body.dark-mode .v1529-theme .theme-ico-light{display:none}
+body.dark-mode .v1529-theme .theme-ico-dark{display:inline}
 .lesson-images-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .lesson-images-head h3{margin:0}
 .lesson-image-add{width:auto !important;margin:0 !important;cursor:pointer;display:inline-flex;align-items:center}
@@ -13345,7 +13352,7 @@ function dismissLastLessonReminder(){
   }
   document.getElementById("lastLessonReminder")?.remove();
 }
-function lastLessonReminderHtml(){
+function lastLessonReminderHtml(compact){
   const info = lastLessonInfo(classContext.classId, classContext.date);
   if(!info || lessonReminderDone(classContext.classId, info.date)) return "";
   const parts = [];
@@ -13354,7 +13361,7 @@ function lastLessonReminderHtml(){
     ${info.images.some(x=>x.caption) ? `<div class="llr-caps">${info.images.filter(x=>x.caption).map(x=>escapeHtml(x.caption)).join("、")}</div>` : ""}</div>`);
   if(info.homework) parts.push(`<div class="llr-row"><b>🏠 回家功課</b><div class="llr-text">${escapeHtml(info.homework)}</div></div>`);
   if(info.reminder) parts.push(`<div class="llr-row"><b>📝 提醒事項</b><div class="llr-text">${escapeHtml(info.reminder)}</div></div>`);
-  return `<section class="card col-12 last-lesson-reminder" id="lastLessonReminder" role="note">
+  return `<section class="${compact ? "llr-compact" : "card col-12"} last-lesson-reminder" id="lastLessonReminder" role="note">
     <div class="llr-head"><span>🔔 上次上課（${escapeHtml(shortDateLabel(info.date))}）記得檢查</span>
       <button type="button" class="btn llr-ok" onclick="dismissLastLessonReminder()" title="按了之後這一堂的提醒就不再出現（兩台裝置都會收起來）">✓ 已檢查</button></div>
     ${parts.join("")}
@@ -15154,8 +15161,16 @@ function renderGuide(){
         <p>老師快速記錄氣息、音色、節奏、視譜、合奏、幫助同學等進步，讓學生知道「我今天哪裡變好了」。</p>
       </section>
       <section class="magic-card">
-        <h3>🛠 XP 修正原則
-<div class="card">
+        <h3>🛠 XP 修正原則</h3>
+        <p>誤按時使用「修正 -5 / -10」或刪除該筆紀錄。建議只把負 XP 用於誤按修正，不用來懲罰學生。</p>
+      </section>
+      <section class="magic-card">
+        <h3>☁️ 雲端與備份</h3>
+        <p>平常用同步列的「上傳雲端／讀取雲端」就好。每個月下載一份備份檔存到電腦或隨身碟（系統會提醒），萬一雲端出問題也救得回來。Google Sheet 是額外的保險，可用可不用。</p>
+      </section>
+    </div>
+
+<section class="card guide-advanced">
 <h3>🧭 課程紀錄進階教學法</h3>
 
 <div class="note">
@@ -15234,15 +15249,7 @@ function renderGuide(){
 這會讓學生更有參與感，也能讓老師回頭看時像閱讀一整年的冒險故事。
 </div>
 
-</div>
-</h3>
-        <p>誤按時使用「修正 -5 / -10」或刪除該筆紀錄。建議只把負 XP 用於誤按修正，不用來懲罰學生。</p>
-      </section>
-      <section class="magic-card">
-        <h3>🔥 Firebase 使用習慣</h3>
-        <p>平常使用 Firebase 上傳/讀取；Google Sheet 每週備份一次即可。Firebase 是主同步，Google Sheet 是保險。</p>
-      </section>
-    </div>
+</section>
 
     <section class="card">
       <h3>40 分鐘課堂流程範例</h3>
@@ -19601,7 +19608,7 @@ function st108RenderFlow(){
     <div class="st106-flow">
       ${ranges.map(r=>st106TaskCard(r,tasks,now,nextIdx,activeOverdueIdx)).join("")}
     </div>
-    <div class="st106-completion">本堂完成率：${summary.done}/${summary.total}（${summary.rate}%）｜保留至下次：${summary.carry}</div>
+    <div class="st106-completion">本堂完成率：${summary.done}/${summary.total}（${summary.rate}%）｜沒做完、下次接著做：${summary.carry} 項</div>
   `;
 }
 
@@ -21068,7 +21075,7 @@ const ST121_ClassFlowCore = {
         }).join("")}
       </div>
       <div class="st106-completion">
-        本堂完成率：${ctx.summary.done}/${ctx.summary.total}（${ctx.summary.rate}%）｜保留至下次：${ctx.summary.carry}
+        本堂完成率：${ctx.summary.done}/${ctx.summary.total}（${ctx.summary.rate}%）｜沒做完、下次接著做：${ctx.summary.carry} 項
       </div>
     `;
   },
@@ -21323,7 +21330,7 @@ const ST124_LeftFlow = {
       <div class="st106-flow">
         ${ctx.ranges.map(r=>this.renderTaskCard(r,ctx)).join("")}
       </div>
-      <div class="st106-completion">本堂完成率：${ctx.summary.done}/${ctx.summary.total}（${ctx.summary.rate}%）｜保留至下次：${ctx.summary.carry}</div>
+      <div class="st106-completion">本堂完成率：${ctx.summary.done}/${ctx.summary.total}（${ctx.summary.rate}%）｜沒做完、下次接著做：${ctx.summary.carry} 項</div>
     `;
   },
   render(){
@@ -21366,7 +21373,7 @@ const ST124_LeftFlow = {
 
     const completion = document.querySelector(".st106-completion");
     if(completion){
-      completion.textContent = `本堂完成率：${ctx.summary.done}/${ctx.summary.total}（${ctx.summary.rate}%）｜保留至下次：${ctx.summary.carry}`;
+      completion.textContent = `本堂完成率：${ctx.summary.done}/${ctx.summary.total}（${ctx.summary.rate}%）｜沒做完、下次接著做：${ctx.summary.carry} 項`;
     }
 
     ctx.ranges.forEach(r=>{
@@ -21619,7 +21626,7 @@ if(window.ST124_LeftFlow && !window.__ST1251_INSTALLED__){
 
     const completion = document.querySelector(".st106-completion");
     if(completion){
-      completion.textContent = `本堂完成率：${ctx.summary.done}/${ctx.summary.total}（${ctx.summary.rate}%）｜保留至下次：${ctx.summary.carry}`;
+      completion.textContent = `本堂完成率：${ctx.summary.done}/${ctx.summary.total}（${ctx.summary.rate}%）｜沒做完、下次接著做：${ctx.summary.carry} 項`;
     }
 
     ctx.ranges.forEach(r=>{
@@ -21753,7 +21760,7 @@ if(window.ST124_LeftFlow && !window.__ST1252_INSTALLED__){
 
     const completion = document.querySelector(".st106-completion");
     if(completion){
-      completion.textContent = `本堂完成率：${ctx.summary.done}/${ctx.summary.total}（${ctx.summary.rate}%）｜保留至下次：${ctx.summary.carry}`;
+      completion.textContent = `本堂完成率：${ctx.summary.done}/${ctx.summary.total}（${ctx.summary.rate}%）｜沒做完、下次接著做：${ctx.summary.carry} 項`;
     }
 
     ctx.ranges.forEach(r=>{
@@ -21996,7 +22003,7 @@ const ST130_TaskEngine = {
 
 const ST133_TaskSummary = {
   renderCompletion(summary){
-    return `<div class="st106-completion">本堂完成率：${summary.done}/${summary.total}（${summary.rate}%）｜保留至下次：${summary.carry}</div>`;
+    return `<div class="st106-completion">本堂完成率：${summary.done}/${summary.total}（${summary.rate}%）｜沒做完、下次接著做：${summary.carry} 項</div>`;
   },
   ensureTempoStore(){
     if(!Array.isArray(state.classTempoNotes)) state.classTempoNotes = [];
@@ -22189,7 +22196,7 @@ const ST132_TaskAnimation = {
     if(fill) fill.style.width = `${ctx.progress}%`;
     const completion = document.querySelector(".st106-completion");
     if(completion){
-      completion.textContent = `本堂完成率：${ctx.summary.done}/${ctx.summary.total}（${ctx.summary.rate}%）｜保留至下次：${ctx.summary.carry}`;
+      completion.textContent = `本堂完成率：${ctx.summary.done}/${ctx.summary.total}（${ctx.summary.rate}%）｜沒做完、下次接著做：${ctx.summary.carry} 項`;
     }
     ctx.ranges.forEach(r=>{
       const card = document.querySelector(`[data-st130-task="${r.idx}"]`);
@@ -22651,7 +22658,7 @@ if(window.ST132_TaskAnimation && window.ST130_TaskEngine && !window.__ST135_ANIM
 
     const completion = document.querySelector(".st106-completion");
     if(completion){
-      completion.textContent = `本堂完成率：${ctx.summary.done}/${ctx.summary.total}（${ctx.summary.rate}%）｜保留至下次：${ctx.summary.carry}`;
+      completion.textContent = `本堂完成率：${ctx.summary.done}/${ctx.summary.total}（${ctx.summary.rate}%）｜沒做完、下次接著做：${ctx.summary.carry} 項`;
     }
 
     ctx.ranges.forEach(r=>{
@@ -31391,7 +31398,7 @@ ST160_StateGuard.install();
             <div class="v1529-sub">${esc(s?.name || '未指定學校')}｜${esc(c?.name || '未指定課程')}｜${esc(date)}</div>
           </div>
           <div class="v1529-head-actions">
-            <button class="btn" onclick="toggleThemeMode()">🌙 深色</button>
+            <button type="button" class="sync-theme v1529-theme" onclick="toggleThemeMode()" title="深色／淺色" aria-label="切換深色／淺色"><span class="theme-ico-light">🌙</span><span class="theme-ico-dark">☀️</span></button>
             <button class="btn red" onclick="exitStartClassMode()">退出</button>
           </div>
         </div>
@@ -31399,6 +31406,7 @@ ST160_StateGuard.install();
         ${phaseBannerHtml(phaseInfo)}
         <div class="v1529-layout">
           <aside class="v1529-left">
+            ${typeof lastLessonReminderHtml === 'function' ? lastLessonReminderHtml(true) : ''}
             <section class="v1529-panel">
               ${phaseInfo.phase === 'offday' ? pausedFlowHtml() : (typeof st106Flow === 'function' ? st106Flow() : '')}
               ${typeof st106Notes === 'function' ? st106Notes() : ''}
@@ -33637,8 +33645,13 @@ body.dark-mode input[type=file]::file-selector-button{background:#3a3320;color:#
 
 /* 篩選列：平板寬度時舊規則把欄位限制在 50%（但這裡是 12 欄格線），改回填滿自己的格子 */
 @media (min-width:768px){
-  .row .f2,.row .f3,.row .f4{max-width:none !important}
+  .row .f2,.row .f3,.row .f4,.row .f5{max-width:none !important}
 }
+/* f5 以前沒有定義寬度，只佔 1 格（統計排行的「選擇班級」被擠成一個字）；4+3+5、5+5+2 剛好一排 */
+.row > .f5{grid-column:span 5}
+.guide-advanced{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;align-items:start}
+.guide-advanced > h3{grid-column:1/-1;margin-bottom:0}
+.guide-advanced > .note{margin:0}
 
 /* 設定中心分頁：常用／進階兩組 */
 .settings-tabs{align-items:center;margin-bottom:8px !important}
@@ -33704,10 +33717,10 @@ body.dark-mode .rc-view-switch button:not(.active){background:#262b25 !important
   .main{padding-bottom:96px !important}
   .sync-status{left:12px !important;right:12px !important;top:auto !important;bottom:12px !important;justify-content:center;flex-wrap:wrap}
   /* 兩欄：篩選列、表單在直立時兩個一排，不要每個都佔滿一整行 */
-  .row .f2,.row .f3,.row .f4{grid-column:span 6 !important}
+  .row .f2,.row .f3,.row .f4,.row .f5{grid-column:span 6 !important}
 }
 @media (max-width:600px){
-  .row .f2,.row .f3,.row .f4{grid-column:span 12 !important}
+  .row .f2,.row .f3,.row .f4,.row .f5{grid-column:span 12 !important}
 }
 </style>
 <script>
