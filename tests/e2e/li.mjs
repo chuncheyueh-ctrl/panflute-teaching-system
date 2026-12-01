@@ -17,14 +17,16 @@ const d=await device("new.html",{w:1180,h:820});
 // 1. 課程紀錄頁有「學習單與照片」
 const r1=JSON.parse(await d.ev(`hideDeviceLockWarning?.();localStorage.setItem("bt_backup_file_snooze_until",String(Date.now()+864e6));${stub}
 await firebaseUploadAll(true,true);${W}300${E}classContext.date=today();${notes}
-return JSON.stringify({t:${card},four:document.querySelectorAll(".lesson-core-card").length,accept:document.querySelector("#lessonImagesCard input[type=file]")?.accept})`));
-ok("課程紀錄下方有「學習單與照片」，原本四格還在",/學習單與照片/.test(r1.t)&&/這堂課還沒有照片/.test(r1.t)&&r1.four===4&&r1.accept==="image/*,application/pdf,.pdf"&&/拍照／選圖片／PDF/.test(r1.t),r1);
+return JSON.stringify({t:${card},four:document.querySelectorAll(".lesson-core-card").length,accept:document.querySelector("#lessonImagesCard input[type=file]")?.accept,
+ top:(()=>{const c=document.getElementById("lessonImagesCard");const first=document.querySelector(".lesson-core-card");return !!(c&&first&&(c.compareDocumentPosition(first)&Node.DOCUMENT_POSITION_FOLLOWING))})(),
+ seen:(()=>{scrollTo(0,0);const r=document.getElementById("lessonImagesCard").getBoundingClientRect();return r.top>=0&&r.top<innerHeight-80})(),h:document.getElementById("lessonImagesCard").offsetHeight})`));
+ok("課程紀錄最上方有「學習單與照片」（在四格前面、一進來就看得到；沒照片時不佔大位置），原本四格還在",r1.top&&r1.seen&&r1.h<200&&/學習單與照片/.test(r1.t)&&/這堂課還沒有照片/.test(r1.t)&&r1.four===4&&r1.accept==="image/*,application/pdf,.pdf"&&/拍照／選圖片／PDF/.test(r1.t),r1);
 
 // 2. 選 3 張，其中 1 張失敗：成功的加進來，失敗的說是哪張；游標停在最後一張的說明
 const r2=JSON.parse(await d.ev(`__alerts.length=0;await addLessonImages([${file("a.png")},${file("bad.png")},${file("b.png")}]);${W}200${E}
 const imgs=lessonImagesFor(classContext.classId,today());const caps=document.querySelectorAll("#lessonImagesCard .lesson-image-caption");
-return JSON.stringify({n:imgs.length,max:__uploads.map(u=>u.max),alert:__alerts.join("|"),focus:document.activeElement===caps[caps.length-1],thumbs:document.querySelectorAll("#lessonImagesCard .lesson-image-grid .lesson-image").length,dirty:syncStatus.dirty,bar:(document.querySelector(".sync-status,#syncStatusBar,.sync-bar")?.innerText||document.body.innerText).includes("學生照片"),date:imgs[0]?.date,cls:imgs[0]?.classId===classContext.classId})`));
-ok("成功的 2 張加入這堂課，用 1600px 上傳",r2.n===2&&r2.thumbs===2&&r2.max.every(m=>m===1600)&&r2.cls,r2);
+return JSON.stringify({head:document.querySelector("#lessonImagesCard h3")?.innerText||"",n:imgs.length,max:__uploads.map(u=>u.max),alert:__alerts.join("|"),focus:document.activeElement===caps[caps.length-1],thumbs:document.querySelectorAll("#lessonImagesCard .lesson-image-grid .lesson-image").length,dirty:syncStatus.dirty,bar:(document.querySelector(".sync-status,#syncStatusBar,.sync-bar")?.innerText||document.body.innerText).includes("學生照片"),date:imgs[0]?.date,cls:imgs[0]?.classId===classContext.classId})`));
+ok("成功的 2 張加入這堂課，用 1600px 上傳；標題顯示「今天 2 張」",/今天 2 張/.test(r2.head)&&r2.n===2&&r2.thumbs===2&&r2.max.every(m=>m===1600)&&r2.cls,r2);
 ok("失敗的那張會說「bad.png」沒有上傳成功",/1 個沒有上傳成功：bad\.png/.test(r2.alert),r2);
 ok("加入後游標停在說明欄；算成要上傳的修改",r2.focus&&r2.dirty,r2);
 ok("同步列寫「課堂照片」，不是「學生照片」",!r2.bar,r2);

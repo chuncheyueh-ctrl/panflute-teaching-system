@@ -1907,7 +1907,9 @@ body.start-class-mode #startClassInlineBtn{
 /* 獎品兌換（2026-11-30 整理） */
 .reward-tabs-card{padding-top:14px;padding-bottom:14px}
 .orphan-card{border:1px solid #ffd08a}
-.lesson-images-card{margin-top:16px}
+.lesson-images-card{margin:0 0 16px;min-height:0 !important;height:auto !important;display:block !important;border:2px solid var(--gold) !important;border-left-width:8px !important;background:linear-gradient(135deg,var(--gold-light),var(--card) 60%) !important}
+.lesson-image-count{display:inline-block;margin-left:8px;padding:2px 10px;border-radius:999px;background:var(--gold);color:#3b2f10;font-size:13px;font-weight:900;vertical-align:middle}
+.lesson-images-card .lesson-image-empty{margin-top:8px}
 .lesson-images-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 .lesson-images-head h3{margin:0}
 .lesson-image-add{width:auto !important;margin:0 !important;cursor:pointer;display:inline-flex;align-items:center}
@@ -13153,6 +13155,7 @@ function renderClassroomNotes(note, previousNotes){
 
   document.getElementById("classroomBody").innerHTML = `
     <div id="lessonSyncStatus" class="lesson-sync-status" role="status"></div>
+    <section class="story-card lesson-images-card" id="lessonImagesCard">${lessonImagesHtml()}</section>
     <div class="adventure-board">
       <!-- 左上：本週主線 -->
       <section class="story-card lesson-core-card" id="lessonWeeklyPlanCard">
@@ -13180,7 +13183,6 @@ function renderClassroomNotes(note, previousNotes){
       </section>
 
     </div>
-    <section class="story-card lesson-images-card" id="lessonImagesCard">${lessonImagesHtml()}</section>
   `;
   window.lessonMountAll?.();
 }
@@ -13259,7 +13261,7 @@ function lessonImagesHtml(){
   const earlier = lessonImagesList().filter(x=>x.classId===cid && x.date!==date).sort((a,b)=>String(b.date).localeCompare(String(a.date)) || String(b.at).localeCompare(String(a.at)));
   return `
     <div class="lesson-images-head">
-      <h3>📎 學習單與照片</h3>
+      <h3>📎 學習單與照片${mine.length ? `<span class="lesson-image-count">今天 ${mine.length} 張</span>` : ""}</h3>
       <label class="btn primary lesson-image-add ${lessonImageUploading ? "is-busy" : ""}">
         ${lessonImageConverting ? "PDF 轉換中…" : lessonImageUploading ? `上傳中…（${lessonImageUploading}）` : "＋ 拍照／選圖片／PDF"}
         <input type="file" accept="image/*,application/pdf,.pdf" multiple hidden onchange="addLessonImages(this.files); this.value=''">
