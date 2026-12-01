@@ -1,0 +1,77 @@
+import {start,device} from "./lib.mjs"; const done=await start(); setTimeout(()=>{console.log("TIMEOUT");done(1)},150000);
+let fail=0;const ok=(n,c,x="")=>{console.log(c?"PASS":"FAIL",n,c?"":JSON.stringify(x));if(!c)fail++};
+/* 課程紀錄：學習單與照片
+   - 每堂課（班級＋日期）可以拍照／選圖片，加說明；點縮圖放大
+   - 換一天：看得到「這個班之前的學習單與照片」（日期＋說明）
+   - 上傳雲端後另一台看得到；刪除前先問；沒網路不上傳；上傳失敗會說哪張
+   - 不連外部圖床：測試把 uploadImageToImgBB 換成假的 */
+const W=`await new Promise(r=>setTimeout(r,`, E=`));`;
+const PNG="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+const stub=`window.__uploads=[];window.uploadImageToImgBB=async(f,max,q)=>{__uploads.push({name:f.name,max});${W}50${E}if(/bad/.test(f.name))throw new Error("壞掉");return "${PNG}#"+f.name;};`;
+const file=n=>`new File([new Uint8Array([137,80,78,71])],"${n}",{type:"image/png"})`;
+const notes=`document.querySelector('.nav button[data-page="classroom"]').click();${W}300${E}classroomTab="notes";render();${W}500${E}`;
+const card=`(document.getElementById("lessonImagesCard")?.innerText||"").replace(/\\s+/g," ")`;
+const d=await device("new.html",{w:1180,h:820});
+
+// 1. 課程紀錄頁有「學習單與照片」
+const r1=JSON.parse(await d.ev(`hideDeviceLockWarning?.();localStorage.setItem("bt_backup_file_snooze_until",String(Date.now()+864e6));${stub}
+await firebaseUploadAll(true,true);${W}300${E}classContext.date=today();${notes}
+return JSON.stringify({t:${card},four:document.querySelectorAll(".lesson-core-card").length,accept:document.querySelector("#lessonImagesCard input[type=file]")?.accept})`));
+ok("課程紀錄下方有「學習單與照片」，原本四格還在",/學習單與照片/.test(r1.t)&&/這堂課還沒有照片/.test(r1.t)&&r1.four===4&&r1.accept==="image/*",r1);
+
+// 2. 選 3 張，其中 1 張失敗：成功的加進來，失敗的說是哪張；游標停在最後一張的說明
+const r2=JSON.parse(await d.ev(`__alerts.length=0;await addLessonImages([${file("a.png")},${file("bad.png")},${file("b.png")}]);${W}200${E}
+const imgs=lessonImagesFor(classContext.classId,today());const caps=document.querySelectorAll("#lessonImagesCard .lesson-image-caption");
+return JSON.stringify({n:imgs.length,max:__uploads.map(u=>u.max),alert:__alerts.join("|"),focus:document.activeElement===caps[caps.length-1],thumbs:document.querySelectorAll("#lessonImagesCard .lesson-image-grid .lesson-image").length,dirty:syncStatus.dirty,bar:(document.querySelector(".sync-status,#syncStatusBar,.sync-bar")?.innerText||document.body.innerText).includes("學生照片"),date:imgs[0]?.date,cls:imgs[0]?.classId===classContext.classId})`));
+ok("成功的 2 張加入這堂課，用 1600px 上傳",r2.n===2&&r2.thumbs===2&&r2.max.every(m=>m===1600)&&r2.cls,r2);
+ok("失敗的那張會說「bad.png」沒有上傳成功",/1 張沒有上傳成功：bad\.png/.test(r2.alert),r2);
+ok("加入後游標停在說明欄；算成要上傳的修改",r2.focus&&r2.dirty,r2);
+ok("同步列寫「課堂照片」，不是「學生照片」",!r2.bar,r2);
+
+// 3. 寫說明、點縮圖放大
+const r3=JSON.parse(await d.ev(`const caps=document.querySelectorAll("#lessonImagesCard .lesson-image-caption");caps[0].value="節奏學習單 第3張";caps[0].dispatchEvent(new Event("input",{bubbles:true}));${W}700${E}
+document.querySelector("#lessonImagesCard .lesson-image-open").click();${W}200${E}const v=document.getElementById("lessonImageViewer");
+const r={cap:lessonImagesFor(classContext.classId,today())[0].caption,viewer:v?.innerText.replace(/\\s+/g," ")||"",img:!!v?.querySelector("img")};
+[...v.querySelectorAll("button")].find(b=>/關閉/.test(b.innerText)).click();${W}100${E}r.closed=!document.getElementById("lessonImageViewer");return JSON.stringify(r)`));
+ok("寫說明會存起來",r3.cap==="節奏學習單 第3張",r3);
+ok("點縮圖放大，上方寫班級、日期、說明；可以關閉",r3.img&&/節奏學習單 第3張/.test(r3.viewer)&&r3.closed,r3);
+await d.ev(`document.getElementById("lessonImagesCard").scrollIntoView({block:"start"})`);
+await d.shot("li-today");
+
+// 4. 換到下一堂課：這堂沒有照片，下面看得到之前的（日期＋說明）
+const r4=JSON.parse(await d.ev(`document.activeElement?.blur();const x=new Date(today()+"T00:00:00");x.setDate(x.getDate()+7);const nd=x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
+const di=document.querySelector('#app input[type=date]');di.value=nd;di.dispatchEvent(new Event("change",{bubbles:true}));${W}500${E}
+const det=document.querySelector(".lesson-image-earlier");const sum=det?.querySelector("summary").innerText;det.open=true;${W}100${E}
+return JSON.stringify({t:${card},sum,cap:[...det.querySelectorAll("figcaption")].map(f=>f.innerText).join("|")})`));
+const md=JSON.parse(await d.ev(`return JSON.stringify(today().slice(5).replace("-","/"))`));
+ok("下一堂課：這堂沒有照片，「這個班之前的學習單與照片（2）」",/這堂課還沒有照片/.test(r4.t)&&/這個班之前的學習單與照片（2）/.test(r4.sum),r4);
+ok("之前的照片標日期和說明",r4.cap.includes(md+" 節奏學習單 第3張"),{r4,md});
+await d.ev(`document.querySelector(".lesson-image-earlier").scrollIntoView({block:"start"})`);
+await d.shot("li-earlier");
+
+// 5. 上傳雲端 → 另一台讀取後看得到
+await d.ev(`const di=document.querySelector('#app input[type=date]');di.value=today();di.dispatchEvent(new Event("change",{bubbles:true}));${W}400${E}await firebaseUploadAll(true,true);${W}400${E}`);
+const p=await device("new.html",{w:820,h:1180});
+const r5=JSON.parse(await p.ev(`hideDeviceLockWarning?.();${W}500${E}await firebaseDownloadAll();${W}800${E}classContext.date=today();${notes}
+return JSON.stringify({n:document.querySelectorAll("#lessonImagesCard .lesson-image-grid .lesson-image").length,cap:[...document.querySelectorAll("#lessonImagesCard .lesson-image-caption")].map(i=>i.value),wide:document.documentElement.scrollWidth>innerWidth+1})`));
+ok("另一台（iPad）讀取雲端後看得到照片和說明",r5.n===2&&r5.cap.includes("節奏學習單 第3張"),r5);
+ok("iPad 直立不超出畫面",!r5.wide,r5);
+await p.ev(`document.getElementById("lessonImagesCard").scrollIntoView({block:"start"})`);
+await p.shot("li-ipad");
+
+// 6. 刪除先問；沒網路不上傳
+const r6=JSON.parse(await d.ev(`__confirms.length=0;window.__confirmAnswer=false;document.querySelector("#lessonImagesCard .lesson-image-del").click();${W}200${E}const kept=lessonImagesFor(classContext.classId,today()).length;
+window.__confirmAnswer=true;document.querySelector("#lessonImagesCard .lesson-image-del").click();${W}200${E}const after=lessonImagesFor(classContext.classId,today()).length;
+__alerts.length=0;__uploads.length=0;Object.defineProperty(navigator,"onLine",{configurable:true,get:()=>false});await addLessonImages([${file("c.png")}]);
+Object.defineProperty(navigator,"onLine",{configurable:true,get:()=>true});
+return JSON.stringify({c:__confirms,kept,after,offline:__alerts.join("|"),calls:__uploads.length})`));
+ok("刪除前先問（寫出說明），取消不刪、確定才刪",r6.c.length===2&&/刪除這張照片「節奏學習單 第3張」/.test(r6.c[0])&&r6.kept===2&&r6.after===1,r6);
+ok("沒網路：提醒要連上網路，不嘗試上傳",/沒有網路/.test(r6.offline)&&r6.calls===0,r6);
+
+// 7. 刪除班級：那班的照片紀錄一起刪
+const r7=JSON.parse(await d.ev(`const sch=findById(state.classes,classContext.classId).schoolId;const cid=makeId();state.classes.push({id:cid,schoolId:sch,name:"照片測試班",order:9,active:true});
+state.lessonImages.push({id:"x1",classId:cid,schoolId:sch,date:today(),url:"${PNG}",caption:"",at:new Date().toISOString()});saveState();
+window.__confirmAnswer=true;deleteClassForever(cid);${W}200${E}return JSON.stringify({left:state.lessonImages.filter(x=>x.classId===cid).length,others:state.lessonImages.length})`));
+ok("刪除班級時，那班的照片紀錄一起刪，其他班不受影響",r7.left===0&&r7.others===1,r7);
+
+console.log("errs",d.errs,p.errs,"fails",fail);done(fail||d.errs.length||p.errs.length?1:0);
