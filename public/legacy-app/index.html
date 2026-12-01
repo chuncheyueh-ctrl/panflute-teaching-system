@@ -2315,6 +2315,91 @@ body.dark-mode .perf-v8-warning{background:#342917;color:#ffe09a}
 body.dark-mode .perf-v82-assignment-compact,body.dark-mode .perf-v82-export-card{background:#242820!important}
 body.dark-mode .perf-v82-batch-panel{background:#1f251f!important}
 @media(max-width:720px){.perf-v82-assignment-compact summary{align-items:flex-start;flex-direction:column}}
+/* 演出中心（2026-12-01 整理） */
+.perf-home-head,.perf-section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.perf-home-head h2,.perf-section-head h3{margin:0}
+.perf-home-head .btn,.perf-section-head .btn{width:auto}
+.perf-event-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.perf-event{display:flex;align-items:center;gap:14px;border:1px solid var(--line);border-radius:18px;padding:12px 14px;background:var(--card);cursor:pointer;transition:box-shadow .15s}
+.perf-event:hover{box-shadow:0 6px 18px rgba(0,0,0,.06)}
+.perf-event-date{display:flex;flex-direction:column;align-items:center;min-width:76px;padding:6px 8px;border-radius:14px;background:rgba(127,200,169,.16)}
+.perf-event-date b{font-size:20px}
+.perf-event-date span{font-size:12px;font-weight:800;color:var(--muted);white-space:nowrap}
+.perf-event-main{flex:1;min-width:0}
+.perf-event-title{font-size:18px;font-weight:900}
+.perf-event-meta{font-size:13px;font-weight:800;color:var(--muted);margin-top:2px}
+.perf-event-warn{font-size:13px;font-weight:800;color:#8a5a00;margin-top:4px}
+.perf-event-go{font-size:28px;color:var(--muted);font-weight:300}
+.perf-past{margin-top:14px}
+.perf-past summary{cursor:pointer;font-weight:900;color:var(--muted)}
+.perf-ws-head h2{margin:8px 0 2px}
+.perf-back{width:auto !important}
+.perf-tabs{margin:12px 0 0 !important}
+.perf-tabs button{width:auto}
+.perf-overview{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:16px;align-items:start}
+.perf-overview > .card{margin:0}
+.perf-info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
+.perf-field{display:block;margin:6px 0}
+.perf-field > span{display:block;font-size:13px;font-weight:900;color:var(--muted);margin-bottom:4px}
+.perf-field input,.perf-field select,.perf-field textarea{margin:0;width:100%}
+.perf-more{margin-top:12px}
+.perf-more summary{cursor:pointer;color:var(--muted);font-weight:800;font-size:14px}
+.perf-more .btn{width:auto;margin-top:8px}
+.perf-ov-songs{display:flex;flex-direction:column;gap:6px}
+.perf-ov-song{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card);color:var(--text)}
+.perf-ov-song b{flex:1}
+.perf-ov-task{display:flex;align-items:center;gap:8px;padding:6px 0;font-weight:800}
+.perf-ov-task input{width:22px;height:22px;flex:0 0 auto;margin:0}
+.perf-inline-btn{width:auto;margin-left:8px}
+.perf-song{border:1px solid var(--line);border-radius:18px;margin:10px 0;background:var(--card);overflow:hidden}
+.perf-song > summary{cursor:pointer;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;font-weight:900;list-style:none}
+.perf-song > summary::-webkit-details-marker{display:none}
+.perf-song > summary::before{content:"▸";color:var(--muted);transition:transform .15s}
+.perf-song[open] > summary::before{transform:rotate(90deg)}
+.perf-song[open] > summary{border-bottom:1px solid var(--line);background:rgba(127,200,169,.1)}
+.perf-song-title{font-size:17px}
+.perf-song-meta{font-size:13px;color:var(--muted);font-weight:800}
+.perf-song-body{padding:12px 16px 14px}
+.perf-song-top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end}
+.perf-seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.perf-seg button{width:auto;border:none;border-radius:0;margin:0;padding:8px 14px;background:transparent;color:var(--text);box-shadow:none;min-height:42px}
+.perf-seg button + button{border-left:1px solid var(--line)}
+.perf-seg button.active{background:var(--mint-dark);color:#fff}
+.perf-parts{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.perf-part-chip{display:inline-flex;align-items:center;gap:4px;padding:5px 6px 5px 12px;border-radius:999px;background:#d9f7df;color:#1e5e2d;font-weight:900;font-size:14px}
+.perf-part-chip button{width:24px;height:24px;min-height:0;padding:0;margin:0;border:none;border-radius:50%;background:rgba(0,0,0,.08);color:inherit;font-size:12px;box-shadow:none}
+.perf-parts .perf-part-input{width:150px !important;margin:0;min-height:38px}
+.btn.perf-mini{width:auto;margin:0;padding:6px 12px;min-height:36px;font-size:13px}
+.perf-mini-select{width:auto !important;margin:0;min-height:36px;font-size:13px}
+.perf-mini-x{color:var(--muted)}
+.perf-group{border:1px solid var(--line);border-radius:14px;margin:8px 0;overflow:hidden}
+.perf-group-head{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;padding:8px 12px;background:rgba(127,200,169,.08)}
+.perf-group-tools{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.perf-roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:0 12px;padding:4px 12px 8px}
+.perf-roster-row{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.perf-roster-row label{display:flex;align-items:center;gap:8px;flex:1;min-width:0;font-weight:800;cursor:pointer;margin:0}
+.perf-roster-row label input{width:22px;height:22px;flex:0 0 auto;margin:0}
+.perf-roster-row label small{color:var(--muted)}
+.perf-roster-row:not(.on) label span{color:var(--muted)}
+.perf-part-select{width:auto !important;min-width:96px;max-width:46%;margin:0;min-height:36px;font-size:14px}
+.perf-part-select:disabled{opacity:.4}
+.perf-gone{color:#b45309 !important}
+.perf-add-group{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.perf-add-group select{width:auto !important;flex:1;min-width:200px;margin:0}
+.perf-add-group .btn{width:auto;margin:0}
+.perf-notes{margin:10px 0 0}
+.perf-notes summary{cursor:pointer;font-weight:900;color:var(--muted)}
+.perf-song-foot{display:flex;justify-content:flex-end;margin-top:10px}
+.perf-task{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.perf-task input[type=checkbox]{width:22px;height:22px;margin:0}
+.perf-task input:not([type]){margin:0}
+.perf-task.done input:not([type]){text-decoration:line-through;color:var(--muted)}
+.perf-flow{display:grid;grid-template-columns:110px minmax(0,1fr) minmax(0,1.4fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.perf-flow input{margin:0}
+.perf-x{width:36px !important;height:36px;min-height:0 !important;padding:0 !important;margin:0 !important;border-radius:50% !important;border:none;background:rgba(0,0,0,.05) !important;color:var(--muted) !important;box-shadow:none !important}
+body.dark-mode .perf-part-chip{background:#244a2e;color:#d9f7df}
+@media(max-width:900px){.perf-overview{grid-template-columns:1fr}.perf-flow{grid-template-columns:90px minmax(0,1fr) auto}.perf-flow input:nth-of-type(3){grid-column:2/3}}
+@media(max-width:600px){.perf-info-grid{grid-template-columns:1fr}.perf-song-top{grid-template-columns:1fr}.perf-event-date{min-width:64px}}
 
 
 /* =========================================================
@@ -7050,11 +7135,12 @@ function serializeStateForSave(){
   try{ noteStateBody(stateFingerprint()); }catch(e){ console.warn(e); }
   return raw;
 }
-/* 比對用的內容：不含同步紀錄（backupMeta）、__ 內部欄位、課程紀錄（lessonRecords 有自己的即時同步），
+/* 比對用的內容：不含同步紀錄（backupMeta）、__ 內部欄位、課程紀錄（lessonRecords 有自己的即時同步）、
+   目前打開哪一場演出（currentPerformanceId，只是畫面狀態），
    也不管空白值（""、[]、{}）：雲端存檔會把空白丟掉，讀取後各頁面又會補回來，這不算使用者修改 */
 function stateFingerprint(){
   let s = JSON.stringify(state, function(k, v){
-    if(this === state && (k === "backupMeta" || k === "lessonRecords" || k.startsWith("__"))) return undefined;
+    if(this === state && (k === "backupMeta" || k === "lessonRecords" || k === "currentPerformanceId" || k.startsWith("__"))) return undefined;
     if(v === "" || v === null) return undefined;
     if(Array.isArray(v)){ if(!v.length) return undefined; }
     else if(v && typeof v === "object"){ for(const _ in v) return v; return undefined; }
@@ -10725,12 +10811,10 @@ const PerformanceCore = {
       if(!Array.isArray(p.songs)) p.songs = [];
       if(!Array.isArray(p.tasks)) p.tasks = [];
       if(!Array.isArray(p.flow)) p.flow = [];
-      if(!p.status) p.status = "籌備中";
+      /* 狀態沒填就當「籌備中」「待加強」顯示，不寫回資料（只是打開看不算修改） */
       p.songs.forEach(song=>{
         if(!song.id) song.id = makeId();
         if(!Array.isArray(song.assignments)) song.assignments = [];
-        if(!song.status) song.status = "待加強";
-        if(song.issue === undefined) song.issue = "";
         song.assignments.forEach(a=>{
           if(!a.id) a.id = makeId();
           if(!Array.isArray(a.studentIds)) a.studentIds = [];
@@ -10752,6 +10836,7 @@ const PerformanceCore = {
     return `已過 ${Math.abs(diff)} 天`;
   },
   statusClass(status){
+    status = status || "待加強";
     if(status === "完成") return "perf-v8-green";
     if(status === "練習中") return "perf-v8-yellow";
     if(status === "待加強") return "perf-v8-red";
@@ -10787,7 +10872,11 @@ const PerformanceCore = {
       Object.entries(partCounter).forEach(([part,count])=>{
         if(count <= 1) warnings.push(`《${song.title || "未命名曲目"}》${part} 只有 ${count} 人`);
       });
-      if(!(song.assignments || []).some(a=>(a.studentIds || []).length)) warnings.push(`《${song.title || "未命名曲目"}》尚未配置學生`);
+      if(!(song.assignments || []).some(a=>(a.studentIds || []).length)) warnings.push(`《${song.title || "未命名曲目"}》還沒有學生`);
+      else if(this.songParts(song).length){
+        let none = 0; (song.assignments || []).forEach(a=>(a.studentIds || []).forEach(id=>{ if(this.studentPart(a,id)==="未指定聲部") none++; }));
+        if(none) warnings.push(`《${song.title || "未命名曲目"}》有 ${none} 人還沒選聲部`);
+      }
     });
     return warnings;
   },
@@ -10803,10 +10892,10 @@ const PerformanceCore = {
     state.performances.unshift(item);
     state.currentPerformanceId = item.id;
     performanceViewMode = "detail";
-    performanceDetailTab = "info";
+    performanceDetailTab = "overview";
     saveState(); markDirty?.("新增演出"); renderPerformanceCenter();
   },
-  select(id){ state.currentPerformanceId = id; performanceViewMode = "detail"; performanceDetailTab = "dashboard"; saveState(); renderPerformanceCenter(); },
+  select(id){ state.currentPerformanceId = id; performanceViewMode = "detail"; performanceDetailTab = "overview"; saveState(); renderPerformanceCenter(); window.scrollTo(0,0); },
   saveField(field,value){ const p=this.current(); if(!p) return; p[field]=value; saveState(); markDirty?.("演出資料"); },
   deleteCurrent(){
     const p=this.current(); if(!p) return;
@@ -10815,9 +10904,13 @@ const PerformanceCore = {
     state.currentPerformanceId = state.performances[0]?.id || "";
     performanceViewMode = "overview"; saveState(); markDirty?.("刪除演出"); renderPerformanceCenter();
   },
-  addSong(){ const p=this.current(); if(!p) return; p.songs.push({id:makeId(), title:"新曲目", status:"待加強", issue:"", rehearsalFocus:"", assignments:[]}); saveState(); markDirty?.("新增演出曲目"); renderPerformanceCenter(); },
+  addSong(){ const p=this.current(); if(!p) return; const song={id:makeId(), title:"新曲目", status:"待加強", issue:"", rehearsalFocus:"", parts:[], assignments:[]}; p.songs.push(song); saveState(); markDirty?.("新增演出曲目");
+    perfOpenOnce.add("song-"+song.id); renderPerformanceCenter();
+    setTimeout(()=>{ const el=document.querySelector(`.perf-song[data-song="${song.id}"]`); el?.scrollIntoView({block:"start"}); const inp=el?.querySelector(".perf-song-name input"); inp?.focus(); inp?.select(); },40); },
   updateSong(songId,field,value,rerender=false){ const song=this.current()?.songs.find(s=>s.id===songId); if(!song) return; song[field]=value; saveState(); markDirty?.("曲目資料"); if(rerender) renderPerformanceCenter(); },
-  deleteSong(songId){ const p=this.current(); if(!p) return; p.songs=p.songs.filter(s=>s.id!==songId); saveState(); markDirty?.("刪除曲目"); renderPerformanceCenter(); },
+  deleteSong(songId){ const p=this.current(); if(!p) return; const song=p.songs.find(s=>s.id===songId); const n=this.songStudentCount(song);
+    if(!confirm(`刪除曲目「${song?.title || "未命名曲目"}」？${n ? `這首曲子的 ${n} 位學生名單也會一起刪除。` : ""}`)) return;
+    p.songs=p.songs.filter(s=>s.id!==songId); saveState(); markDirty?.("刪除曲目"); renderPerformanceCenter(); },
   addAssignment(songId){
     const song=this.current()?.songs.find(s=>s.id===songId); if(!song) return;
     const firstSchool = activeSchools()[0]?.id || "";
@@ -10836,20 +10929,120 @@ const PerformanceCore = {
   toggleStudent(songId,assignmentId,studentId,checked){
     const song=this.current()?.songs.find(s=>s.id===songId);
     const a=song?.assignments.find(x=>x.id===assignmentId); if(!a) return;
-    if(!Array.isArray(a.studentIds)) a.studentIds=[]; if(!a.studentParts) a.studentParts={};
-    if(checked){ if(!a.studentIds.includes(studentId)) a.studentIds.push(studentId); if(!a.studentParts[studentId]) a.studentParts[studentId]=a.part||""; }
+    if(!Array.isArray(a.studentIds)) a.studentIds=[]; this.settle(song,a);
+    if(checked){ if(!a.studentIds.includes(studentId)) a.studentIds.push(studentId); if(!String(a.studentParts[studentId]||"").trim()) a.studentParts[studentId]=String(a.part||"").trim() || this.defaultPart(song); }
     else{ a.studentIds=a.studentIds.filter(id=>id!==studentId); delete a.studentParts[studentId]; }
     saveState(); markDirty?.("修改演出學生"); renderPerformanceCenter();
   },
   deleteAssignment(songId,assignmentId){
     const song=this.current()?.songs.find(s=>s.id===songId); if(!song) return;
+    const a=song.assignments.find(x=>x.id===assignmentId); const cls=findById(state.classes,a?.classId);
+    if(!confirm(`從《${song.title || "未命名曲目"}》移除「${cls?.name || "這個班"}」？${(a?.studentIds||[]).length ? `已勾選的 ${(a.studentIds||[]).length} 位學生和聲部會一起移除。` : ""}`)) return;
     song.assignments=song.assignments.filter(a=>a.id!==assignmentId); saveState(); markDirty?.("刪除曲目配置"); renderPerformanceCenter();
   },
-  studentPart(a,studentId){ if(!a.studentParts) a.studentParts={}; return a.studentParts[studentId] || a.part || "未指定聲部"; },
+  studentPart(a,studentId){
+    if(!a.studentParts) a.studentParts={};
+    const own = String(a.studentParts[studentId] || "").trim();
+    return own || (a.partFilled ? "" : String(a.part || "").trim()) || "未指定聲部";
+  },
+  song(songId){ return this.current()?.songs.find(s=>s.id===songId); },
+  group(songId,assignmentId){ return this.song(songId)?.assignments.find(x=>x.id===assignmentId); },
+  /* 聲部清單：舊資料沒有 song.parts，就從打過的聲部整理出來（去掉前後空白、重複）；
+     只在畫面上算，不寫回資料（只是打開看不算修改），真的改了聲部或名單才存 */
+  songParts(song){
+    if(Array.isArray(song?.parts)) return song.parts.map(x=>String(x||"").trim()).filter(Boolean);
+    const seen = [];
+    (song?.assignments||[]).forEach(a=>[a.part, ...(a.studentIds||[]).map(id=>a.studentParts?.[id])].forEach(x=>{
+      const v = String(x || "").trim();
+      if(v && v !== "未指定聲部" && !seen.includes(v)) seen.push(v);
+    }));
+    return seen;
+  },
+  /* 要修改之前才把舊資料落地：聲部清單存進 song.parts；組的預設聲部填進每個人（之後「未選聲部」才選得起來） */
+  settle(song,a){
+    if(song && !Array.isArray(song.parts)) song.parts = this.songParts(song);
+    const groups = a ? [a] : (song?.assignments||[]);
+    groups.forEach(g=>{
+      if(g.partFilled) return;
+      if(!g.studentParts) g.studentParts = {};
+      const def = String(g.part || "").trim();
+      (g.studentIds||[]).forEach(id=>{ if(!String(g.studentParts[id] || "").trim() && def) g.studentParts[id] = def; });
+      g.partFilled = true;
+    });
+  },
+  songStudentCount(song){ const ids=new Set(); (song?.assignments||[]).forEach(a=>(a.studentIds||[]).forEach(id=>ids.add(id))); return ids.size; },
+  songPartCount(song){
+    const out = {}; let none = 0;
+    (song?.assignments||[]).forEach(a=>(a.studentIds||[]).forEach(id=>{ const v=this.studentPart(a,id); if(v==="未指定聲部") none++; else out[v]=(out[v]||0)+1; }));
+    if(none && Object.keys(out).length) out["未選聲部"] = none;
+    return out;
+  },
+  defaultPart(song){ const parts=this.songParts(song); return parts.length===1 ? parts[0] : ""; },
+  addParts(songId,list){
+    const song=this.song(songId); if(!song) return;
+    this.settle(song);
+    let added=0;
+    list.map(x=>String(x||"").normalize("NFKC").trim()).filter(Boolean).forEach(x=>{ if(!song.parts.includes(x)){ song.parts.push(x); added++; } });
+    if(!added) return;
+    saveState(); markDirty?.("演出聲部"); renderPerformanceCenter();
+    setTimeout(()=>document.querySelector(`.perf-song[data-song="${songId}"] .perf-part-input`)?.focus(),30);
+  },
+  addPart(songId,value){ this.addParts(songId,[value]); },
+  removePart(songId,part){
+    const song=this.song(songId); if(!song) return;
+    let used=0; (song.assignments||[]).forEach(a=>(a.studentIds||[]).forEach(id=>{ if(this.studentPart(a,id)===part) used++; }));
+    if(used && !confirm(`有 ${used} 位學生是「${part}」。刪除這個聲部後，他們會變成「未選聲部」。確定刪除？`)) return;
+    this.settle(song);
+    song.parts=(song.parts||[]).filter(x=>x!==part);
+    (song.assignments||[]).forEach(a=>{
+      Object.keys(a.studentParts||{}).forEach(id=>{ if(String(a.studentParts[id]).trim()===part) a.studentParts[id]=""; });
+      if(String(a.part||"").trim()===part) a.part="";
+    });
+    saveState(); markDirty?.("刪除演出聲部"); renderPerformanceCenter();
+  },
+  setStudentPart(songId,assignmentId,studentId,value){
+    const a=this.group(songId,assignmentId); if(!a) return;
+    this.settle(this.song(songId),a);
+    a.studentParts[studentId]=value;
+    saveState(); markDirty?.("修改學生聲部"); renderPerformanceCenter();
+  },
+  setGroupPart(songId,assignmentId,value){
+    const a=this.group(songId,assignmentId); if(!a) return;
+    this.settle(this.song(songId),a);
+    (a.studentIds||[]).forEach(id=>a.studentParts[id]=value);
+    a.part=value;
+    saveState(); markDirty?.("修改學生聲部"); renderPerformanceCenter();
+  },
+  selectAll(songId,assignmentId,on){
+    const song=this.song(songId); const a=this.group(songId,assignmentId); if(!a) return;
+    this.settle(song,a);
+    if(on){
+      const def = String(a.part||"").trim() || this.defaultPart(song);
+      studentsByClass(a.classId).forEach(st=>{ if(!a.studentIds.includes(st.id)) a.studentIds.push(st.id); if(!String(a.studentParts[st.id]||"").trim()) a.studentParts[st.id]=def; });
+    }else{
+      a.studentIds=[]; a.studentParts={};
+    }
+    a.partFilled=true;
+    saveState(); markDirty?.("修改演出學生"); renderPerformanceCenter();
+  },
+  addGroup(songId,value){
+    const song=this.song(songId); if(!song) return;
+    if(!value) return showToast?.("請先選擇要加入的班級");
+    const used=new Set((song.assignments||[]).map(a=>a.classId));
+    const classes = value.startsWith("school:") ? activeClasses().filter(c=>c.schoolId===value.slice(7) && !used.has(c.id)) : activeClasses().filter(c=>c.id===value.slice(6) && !used.has(c.id));
+    this.settle(song);
+    const def=this.defaultPart(song);
+    classes.forEach(cls=>{
+      const students=studentsByClass(cls.id);
+      song.assignments.push({id:makeId(), schoolId:cls.schoolId, classId:cls.id, part:def, partFilled:true,
+        studentIds:students.map(st=>st.id), studentParts:Object.fromEntries(students.map(st=>[st.id,def]))});
+    });
+    saveState(); markDirty?.("加入演出班級"); renderPerformanceCenter();
+  },
   updateStudentPart(songId,assignmentId,studentId,value){
     const song=this.current()?.songs.find(s=>s.id===songId);
     const a=song?.assignments.find(x=>x.id===assignmentId); if(!a) return;
-    if(!a.studentParts) a.studentParts={}; a.studentParts[studentId]=value; saveState(); markDirty?.("修改學生聲部");
+    this.settle(song,a); a.studentParts[studentId]=value; saveState(); markDirty?.("修改學生聲部");
   },
   selectedStudents(a){ return studentsByClass(a.classId).filter(st=>a.studentIds?.includes(st.id)); },
   groupedSong(song){
@@ -10870,10 +11063,10 @@ const PerformanceCore = {
   },
   addTask(){ const p=this.current(); if(!p) return; if(!Array.isArray(p.tasks)) p.tasks=[]; p.tasks.push({id:makeId(), text:"新任務", done:false}); saveState(); markDirty?.("新增演出任務"); renderPerformanceCenter(); },
   updateTask(taskId,field,value){ const task=this.current()?.tasks.find(t=>t.id===taskId); if(!task) return; task[field]=value; saveState(); markDirty?.("修改演出任務"); },
-  deleteTask(taskId){ const p=this.current(); if(!p) return; p.tasks=p.tasks.filter(t=>t.id!==taskId); saveState(); markDirty?.("刪除演出任務"); renderPerformanceCenter(); },
+  deleteTask(taskId){ const p=this.current(); if(!p) return; const t=p.tasks.find(x=>x.id===taskId); if(!confirm(`刪除任務「${t?.text || "未命名任務"}」？`)) return; p.tasks=p.tasks.filter(t=>t.id!==taskId); saveState(); markDirty?.("刪除演出任務"); renderPerformanceCenter(); },
   addFlow(){ const p=this.current(); if(!p) return; if(!Array.isArray(p.flow)) p.flow=[]; p.flow.push({id:makeId(), time:"", title:"新流程", note:""}); saveState(); markDirty?.("新增演出流程"); renderPerformanceCenter(); },
   updateFlow(flowId,field,value){ const item=this.current()?.flow.find(f=>f.id===flowId); if(!item) return; item[field]=value; saveState(); markDirty?.("修改演出流程"); },
-  deleteFlow(flowId){ const p=this.current(); if(!p) return; p.flow=p.flow.filter(f=>f.id!==flowId); saveState(); markDirty?.("刪除演出流程"); renderPerformanceCenter(); }
+  deleteFlow(flowId){ const p=this.current(); if(!p) return; const f=p.flow.find(x=>x.id===flowId); if(!confirm(`刪除流程「${f?.title || "未命名流程"}」？`)) return; p.flow=p.flow.filter(f=>f.id!==flowId); saveState(); markDirty?.("刪除演出流程"); renderPerformanceCenter(); }
 };
 
 
@@ -10921,7 +11114,8 @@ function perfV82DownloadCsv(filename, rows){
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
-  URL.revokeObjectURL(url);
+  setTimeout(()=>URL.revokeObjectURL(url), 30000);
+  showToast?.(`已下載「${filename}」`);
 }
 function perfV82RowsBySong(p){
   const rows = [["演出","日期","曲目","學校","課程/班級","學生","聲部/樂器"]];
@@ -10956,163 +11150,247 @@ function perfV82ExportCsv(type){
   if(type === "student") return perfV82DownloadCsv(`${safeName}_學生個人名單.csv`, perfV82RowsByStudent(p));
 }
 
+/* =========================================================
+   演出中心（2026-12-01 整理）
+   ---------------------------------------------------------
+   - 首頁：依日期排，即將到來在上、已結束收起；整張卡片點了就進去
+   - 工作台 4 個分頁：總覽（資訊＋提醒）／曲目與名單／任務與流程／匯出
+   - 曲目平常一行，點開才編輯；每首曲子先設定聲部，學生聲部用下拉選
+   - 名單一個表：每位學生一個勾選框＋聲部；全選、全部設為；勾選時不會收起來
+   - 資料格式不變（assignments / studentParts），新增 song.parts 聲部清單
+   ========================================================= */
+const PERF_TABS = [["overview","📋 總覽"],["songs","🎼 曲目與名單"],["todo","✅ 任務與流程"],["export","📤 匯出"]];
+function perfTabId(){
+  const t = performanceDetailTab;
+  if(t === "dashboard" || t === "info") return "overview";
+  if(t === "tasks" || t === "flow") return "todo";
+  return PERF_TABS.some(x=>x[0]===t) ? t : "overview";
+}
+function perfGoTab(t){ performanceDetailTab = t; renderPerformanceCenter(); window.scrollTo(0,0); }
+
+/* 重畫時保留展開狀態與捲動位置（勾學生不會收起來） */
 function renderPerformanceCenter(){
   PerformanceCore.ensure();
+  const app = document.getElementById("app");
+  const keepOpen = new Set([...(app?.querySelectorAll("details[data-keep]") || [])].filter(d=>d.open).map(d=>d.dataset.keep));
+  const keepClosed = new Set([...(app?.querySelectorAll("details[data-keep]") || [])].filter(d=>!d.open).map(d=>d.dataset.keep));
+  const y = window.scrollY;
+  const sameView = app?.dataset.perfView === `${performanceViewMode}:${state.currentPerformanceId}:${perfTabId()}`;
   if(performanceViewMode === "detail" && PerformanceCore.current()) renderPerformanceWorkspace();
   else renderPerformanceHome();
+  if(!app) return;
+  app.querySelectorAll("details[data-keep]").forEach(d=>{
+    if(keepOpen.has(d.dataset.keep) || perfOpenOnce.has(d.dataset.keep)) d.open = true;
+    else if(keepClosed.has(d.dataset.keep)) d.open = false;
+  });
+  perfOpenOnce.clear();
+  app.dataset.perfView = `${performanceViewMode}:${state.currentPerformanceId}:${perfTabId()}`;
+  if(sameView) window.scrollTo(0,y);
+}
+const perfOpenOnce = new Set();
+
+function perfEventCard(e){
+  const warnings = PerformanceCore.warningList(e);
+  const left = PerformanceCore.daysLeft(e.date);
+  return `
+    <div class="perf-event" role="button" tabindex="0" data-pid="${e.id}" onclick="PerformanceCore.select('${e.id}')" onkeydown="if(event.key==='Enter')PerformanceCore.select('${e.id}')">
+      <div class="perf-event-date"><b>${escapeHtml(e.date ? e.date.slice(5).replace("-","/") : "未定")}</b><span>${escapeHtml(left || "")}</span></div>
+      <div class="perf-event-main">
+        <div class="perf-event-title">${escapeHtml(e.title || "未命名演出")}</div>
+        <div class="small-muted">${escapeHtml(e.location || "地點未設定")}${e.gatherTime ? `｜集合 ${escapeHtml(e.gatherTime)}` : ""}</div>
+        <div class="perf-event-meta">曲目 ${e.songs?.length || 0}｜學生 ${PerformanceCore.studentCount(e)}｜完成度 ${PerformanceCore.songCompletion(e)}%</div>
+        ${warnings.length ? `<div class="perf-event-warn">⚠️ ${warnings.slice(0,2).map(escapeHtml).join("　")}${warnings.length > 2 ? `　…還有 ${warnings.length-2} 項` : ""}</div>` : ""}
+      </div>
+      <span class="perf-event-go">›</span>
+    </div>`;
 }
 
 function renderPerformanceHome(){
-  const events = [...(state.performances || [])].sort((a,b)=>String(a.date||"").localeCompare(String(b.date||"")));
-  const upcoming = events.filter(e=>!e.date || e.date >= today()).length;
-  const songCount = events.reduce((sum,e)=>sum+(e.songs?.length||0),0);
-  const warningCount = events.reduce((sum,e)=>sum+PerformanceCore.warningList(e).length,0);
+  const events = [...(state.performances || [])];
+  const t = today();
+  const upcoming = events.filter(e=>!e.date || e.date >= t).sort((a,b)=>String(a.date||"9999").localeCompare(String(b.date||"9999")));
+  const past = events.filter(e=>e.date && e.date < t).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
   document.getElementById("app").innerHTML = `
-    <section class="card">
-      <h2>🎭 演出工作台</h2>
-      <div class="note">v8.0：演出中心已整理為演出工作台。首頁看總覽，點進去才編輯與配置。</div>
-      <button class="btn gold" onclick="PerformanceCore.create()">＋ 新增演出</button>
-    </section>
-    <div class="perf-v8-dashboard">
-      <div class="perf-v8-stat"><b>近期演出</b><div class="num">${upcoming}</div></div>
-      <div class="perf-v8-stat"><b>總曲目</b><div class="num">${songCount}</div></div>
-      <div class="perf-v8-stat"><b>待處理提醒</b><div class="num">${warningCount}</div></div>
-    </div>
-    <section class="card">
-      <h3>📅 演出總覽</h3>
-      <div class="perf-v8-event-list">
-        ${events.length ? events.map(e=>{
-          const warnings = PerformanceCore.warningList(e);
-          return `
-            <div class="perf-v8-event-card">
-              <h3>${escapeHtml(e.title || "未命名演出")}</h3>
-              <div class="note">${escapeHtml(e.date || "未設定日期")}｜${escapeHtml(PerformanceCore.daysLeft(e.date))}<br>地點：${escapeHtml(e.location || "未設定")}<br>集合：${escapeHtml(e.gatherTime || "未設定")}</div>
-              <div><span class="perf-v8-pill perf-v8-blue">曲目 ${e.songs?.length || 0}</span><span class="perf-v8-pill perf-v8-green">完成度 ${PerformanceCore.songCompletion(e)}%</span><span class="perf-v8-pill perf-v8-yellow">學生 ${PerformanceCore.studentCount(e)}</span><span class="perf-v8-pill perf-v8-red">提醒 ${warnings.length}</span></div>
-              ${warnings.length ? `<div class="perf-v8-warning">${warnings.slice(0,3).map(escapeHtml).join("<br>")}</div>` : ""}
-              <button class="btn primary" onclick="PerformanceCore.select('${e.id}')">打開工作台</button>
-            </div>`;
-        }).join("") : `<div class="note">尚未建立演出。</div>`}
-      </div>
+    <section class="card perf-home">
+      <div class="perf-home-head"><h2>🎭 演出</h2><button class="btn gold" onclick="PerformanceCore.create()">＋ 新增演出</button></div>
+      ${upcoming.length ? `<div class="perf-event-list">${upcoming.map(perfEventCard).join("")}</div>` : `<div class="note">${past.length ? "目前沒有即將到來的演出。" : "還沒有演出。按「＋ 新增演出」開始。"}</div>`}
+      ${past.length ? `<details class="perf-past" data-keep="past"><summary>已結束的演出（${past.length}）</summary><div class="perf-event-list">${past.map(perfEventCard).join("")}</div></details>` : ""}
     </section>`;
 }
 
 function renderPerformanceWorkspace(){
   const p = PerformanceCore.current();
   if(!p) return renderPerformanceHome();
+  const tab = perfTabId();
   document.getElementById("app").innerHTML = `
-    <section class="card">
-      <button class="btn" onclick="performanceViewMode='overview'; renderPerformanceCenter()">← 回演出總覽</button>
+    <section class="card perf-ws-head">
+      <button class="btn perf-back" onclick="performanceViewMode='overview'; renderPerformanceCenter(); window.scrollTo(0,0)">← 全部演出</button>
       <h2>🎭 ${escapeHtml(p.title || "未命名演出")}</h2>
-      <div class="note">${escapeHtml(p.date || "未設定日期")}｜${escapeHtml(PerformanceCore.daysLeft(p.date))}｜${escapeHtml(p.location || "未設定地點")}</div>
-      <div class="perf-v8-dashboard">
-        <div class="perf-v8-stat"><b>曲目完成度</b><div class="num">${PerformanceCore.songCompletion(p)}%</div></div>
-        <div class="perf-v8-stat"><b>演出學生</b><div class="num">${PerformanceCore.studentCount(p)}</div></div>
-        <div class="perf-v8-stat"><b>未完成任務</b><div class="num">${PerformanceCore.undoneTaskCount(p)}</div></div>
-      </div>
-      <div class="perf-v8-tabs">
-        ${[["dashboard","儀表板"],["info","演出資訊"],["songs","曲目配置"],["tasks","排練任務"],["flow","演出流程"],["export","匯出"]].map(([id,name])=>`<button class="${performanceDetailTab===id?'active':''}" onclick="performanceDetailTab='${id}'; renderPerformanceCenter()">${name}</button>`).join("")}
+      <div class="small-muted">${escapeHtml(p.date || "日期未設定")}${PerformanceCore.daysLeft(p.date) ? `｜${escapeHtml(PerformanceCore.daysLeft(p.date))}` : ""}｜${escapeHtml(p.location || "地點未設定")}</div>
+      <div class="tabs perf-tabs">
+        ${PERF_TABS.map(([id,name])=>`<button class="${tab===id?'active':''}" data-tab="${id}" onclick="perfGoTab('${id}')">${name}</button>`).join("")}
       </div>
     </section>
-    ${performanceDetailTab === "dashboard" ? renderPerformanceDashboardV8(p) : ""}
-    ${performanceDetailTab === "info" ? renderPerformanceInfoV8(p) : ""}
-    ${performanceDetailTab === "songs" ? renderPerformanceSongsV8(p) : ""}
-    ${performanceDetailTab === "tasks" ? renderPerformanceTasksV8(p) : ""}
-    ${performanceDetailTab === "flow" ? renderPerformanceFlowV8(p) : ""}
-    ${performanceDetailTab === "export" ? renderPerformanceExportV8(p) : ""}`;
+    ${tab === "overview" ? renderPerfOverview(p) : ""}
+    ${tab === "songs" ? renderPerfSongs(p) : ""}
+    ${tab === "todo" ? renderPerfTodo(p) : ""}
+    ${tab === "export" ? renderPerformanceExportV8(p) : ""}`;
 }
 
-function renderPerformanceDashboardV8(p){
+function renderPerfOverview(p){
   const warnings = PerformanceCore.warningList(p);
-  return `<section class="card"><h3>📌 今日工作重點</h3>${warnings.length ? `<div class="perf-v8-warning">${warnings.map(escapeHtml).join("<br>")}</div>` : `<div class="note">目前沒有明顯配置警示。</div>`}
-  <div class="perf-v8-layout"><div class="perf-v8-card"><h3>🎼 曲目狀態</h3>${(p.songs||[]).length ? p.songs.map(s=>`<div class="perf-v8-song"><b>${escapeHtml(s.title||"未命名曲目")}</b> <span class="perf-v8-pill ${PerformanceCore.statusClass(s.status)}">${escapeHtml(s.status||"待加強")}</span><div class="small-muted">${escapeHtml(s.issue||"尚無危險段落")}</div></div>`).join("") : `<div class="note">尚未建立曲目。</div>`}</div>
-  <div class="perf-v8-card"><h3>✅ 未完成任務</h3>${(p.tasks||[]).filter(t=>!t.done).length ? (p.tasks||[]).filter(t=>!t.done).map(t=>`<div>□ ${escapeHtml(t.text||"未命名任務")}</div>`).join("") : `<div class="note">任務都完成了。</div>`}</div></div></section>`;
-}
-
-function renderPerformanceInfoV8(p){
-  return `<section class="card"><h3>✏️ 演出資訊</h3>
-  <label>演出名稱</label><input value="${escapeHtml(p.title||"")}" oninput="PerformanceCore.saveField('title',this.value)">
-  <label>日期</label><input type="date" value="${escapeHtml(p.date||"")}" onchange="PerformanceCore.saveField('date',this.value)">
-  <label>地點</label><input value="${escapeHtml(p.location||"")}" oninput="PerformanceCore.saveField('location',this.value)">
-  <label>集合時間</label><input value="${escapeHtml(p.gatherTime||"")}" oninput="PerformanceCore.saveField('gatherTime',this.value)">
-  <label>服裝</label><input value="${escapeHtml(p.costume||"")}" oninput="PerformanceCore.saveField('costume',this.value)">
-  <label>狀態</label><select onchange="PerformanceCore.saveField('status',this.value)">${["籌備中","排練中","完成","已結束"].map(s=>`<option ${p.status===s?'selected':''}>${s}</option>`).join("")}</select>
-  <label>注意事項</label><textarea oninput="PerformanceCore.saveField('notes',this.value)">${escapeHtml(p.notes||"")}</textarea>
-  <button class="btn red" onclick="PerformanceCore.deleteCurrent()">刪除這場演出</button></section>`;
-}
-
-function renderPerformanceSongsV8(p){
-  return `<section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>🎼 曲目配置</h3><button class="btn primary" onclick="PerformanceCore.addSong()">＋ 新增曲目</button></div>
-  ${(p.songs||[]).length ? p.songs.map(song=>`<div class="perf-v8-song">
-    <label>曲目名稱</label><input value="${escapeHtml(song.title||"")}" oninput="PerformanceCore.updateSong('${song.id}','title',this.value)">
-    <label>排練狀態</label><select onchange="PerformanceCore.updateSong('${song.id}','status',this.value,true)">${["待加強","練習中","完成"].map(s=>`<option ${song.status===s?'selected':''}>${s}</option>`).join("")}</select>
-    <label>本次排練重點</label><textarea oninput="PerformanceCore.updateSong('${song.id}','rehearsalFocus',this.value)">${escapeHtml(song.rehearsalFocus||"")}</textarea>
-    <label>危險段落 / 目前問題</label><textarea oninput="PerformanceCore.updateSong('${song.id}','issue',this.value)">${escapeHtml(song.issue||"")}</textarea>
-    <h4>👀 配置視覺化</h4>${renderSongVisualTreeV8(song)}
-    <h4>⚙️ 配置編輯</h4>
-    <button class="btn gold" onclick="PerformanceCore.addAssignment('${song.id}')">＋ 新增單組配置</button>
-    <button class="btn red" onclick="PerformanceCore.deleteSong('${song.id}')">刪除曲目</button>
-    <div class="perf-v82-batch-panel">
-      <b>⚡ 批次新增配置</b>
-      <div class="row">
-        <div class="f4"><label>學校</label><select id="perfBatchSchool_${song.id}">${activeSchools().map(s=>`<option value="${s.id}">${escapeHtml(s.name)}</option>`).join("")}</select></div>
-        <div class="f4"><label>預設聲部／樂器</label><input id="perfBatchPart_${song.id}" placeholder="例如：第一部 / 高音笛"></div>
-        <div class="f4"><label>模式</label><select id="perfBatchMode_${song.id}"><option value="allClasses">加入該校全部課程並勾選全部學生</option><option value="skipEmpty">略過沒有學生的課程</option></select></div>
-      </div>
-      <button class="btn primary" onclick="perfV82AddAssignmentsForSchool('${song.id}')">批次加入</button>
-    </div>
-    ${(song.assignments||[]).map(a=>renderSongAssignmentV8(song,a)).join("")}</div>`).join("") : `<div class="note">尚未建立曲目。</div>`}</section>`;
-}
-
-function renderSongVisualTreeV8(song){
-  const groups = PerformanceCore.groupedSong(song);
-  const schoolNames = Object.keys(groups);
-  if(!schoolNames.length) return `<div class="note">尚未配置學生。</div>`;
-  const partCounter = {}; let total = 0;
-  Object.values(groups).forEach(classes=>Object.values(classes).forEach(students=>{ total += students.length; students.forEach(st=>partCounter[st.part]=(partCounter[st.part]||0)+1); }));
-  return `<div class="perf-v8-card"><div><span class="perf-v8-pill perf-v8-blue">學校 ${schoolNames.length}</span><span class="perf-v8-pill perf-v8-yellow">學生 ${total}</span>${Object.entries(partCounter).map(([part,count])=>`<span class="perf-v8-pill perf-v8-green">${escapeHtml(part)} ${count}</span>`).join("")}</div>
-  ${schoolNames.map(schoolName=>`<div class="perf-v8-part-card"><b>🏫 ${escapeHtml(schoolName)}</b>${Object.keys(groups[schoolName]).map(className=>`<details open><summary>📚 ${escapeHtml(className)}（${groups[schoolName][className].length}人）</summary>${groups[schoolName][className].map(st=>`<div class="perf-v8-student-chip"><span>👤 ${escapeHtml(st.name)}</span><span class="perf-v8-pill perf-v8-blue">${escapeHtml(st.part)}</span></div>`).join("")}</details>`).join("")}</div>`).join("")}</div>`;
-}
-
-function renderSongAssignmentV8(song,a){
-  const schools = activeSchools();
-  const classes = activeClasses().filter(c=>!a.schoolId || c.schoolId===a.schoolId);
-  const students = studentsByClass(a.classId);
-  const summary = perfV82AssignmentSummary(a);
+  const undone = (p.tasks||[]).filter(t=>!t.done);
+  const field = (label,key,type="text",ph="")=>`<label class="perf-field"><span>${label}</span><input ${type==="date"?'type="date"':""} value="${escapeHtml(p[key]||"")}" placeholder="${escapeHtml(ph)}" ${type==="date"?`onchange="PerformanceCore.saveField('${key}',this.value); renderPerformanceCenter()"`:`oninput="PerformanceCore.saveField('${key}',this.value)"`}></label>`;
   return `
-    <details class="perf-v82-assignment-compact">
+    <div class="perf-overview">
+      <section class="card">
+        <h3>✏️ 演出資訊</h3>
+        <div class="perf-info-grid">
+          ${field("演出名稱","title")}
+          ${field("日期","date","date")}
+          ${field("地點","location","text","例如：學校禮堂")}
+          ${field("集合時間","gatherTime","text","例如：08:30 音樂教室")}
+          ${field("服裝","costume","text","例如：白上衣、黑長褲")}
+          <label class="perf-field"><span>狀態</span><select onchange="PerformanceCore.saveField('status',this.value)">${["籌備中","排練中","完成","已結束"].map(s=>`<option ${p.status===s?'selected':''}>${s}</option>`).join("")}</select></label>
+        </div>
+        <label class="perf-field"><span>注意事項</span><textarea oninput="PerformanceCore.saveField('notes',this.value)" placeholder="例如：自備水壺、排笛先擦乾淨">${escapeHtml(p.notes||"")}</textarea></label>
+        <details class="perf-more" data-keep="info-more"><summary>⋯ 其他</summary><button class="btn red" onclick="PerformanceCore.deleteCurrent()">刪除這場演出</button></details>
+      </section>
+      <section class="card">
+        <h3>📌 待處理</h3>
+        ${warnings.length ? `<div class="perf-v8-warning">${warnings.map(escapeHtml).join("<br>")}</div>` : `<div class="note">名單沒有問題。</div>`}
+        <h4>🎼 曲目</h4>
+        ${(p.songs||[]).length ? `<div class="perf-ov-songs">${p.songs.map(s=>`<button type="button" class="perf-ov-song" onclick="perfOpenSong('${s.id}')"><b>${escapeHtml(s.title||"未命名曲目")}</b><span class="perf-v8-pill ${PerformanceCore.statusClass(s.status)}">${escapeHtml(s.status||"待加強")}</span><span class="small-muted">${PerformanceCore.songStudentCount(s)} 人</span></button>`).join("")}</div>` : `<div class="note">還沒有曲目。<button class="btn primary perf-inline-btn" onclick="perfGoTab('songs'); PerformanceCore.addSong()">＋ 新增曲目</button></div>`}
+        <h4>✅ 未完成任務（${undone.length}）</h4>
+        ${undone.length ? undone.map(t=>`<label class="perf-ov-task"><input type="checkbox" onchange="PerformanceCore.updateTask('${t.id}','done',this.checked); renderPerformanceCenter()"><span>${escapeHtml(t.text||"未命名任務")}</span></label>`).join("") : `<div class="note">任務都完成了。</div>`}
+      </section>
+    </div>`;
+}
+function perfOpenSong(songId){
+  perfOpenOnce.add("song-"+songId);
+  performanceDetailTab = "songs";
+  renderPerformanceCenter();
+  setTimeout(()=>document.querySelector(`.perf-song[data-song="${songId}"]`)?.scrollIntoView({block:"start"}),30);
+}
+
+function perfPartSelect(song,a,studentId,disabled){
+  const v = PerformanceCore.studentPart(a,studentId);
+  const cur = v === "未指定聲部" ? "" : v;
+  const parts = PerformanceCore.songParts(song);
+  const extra = cur && !parts.includes(cur) ? [cur] : [];
+  return `<select class="perf-part-select" aria-label="聲部" ${disabled?"disabled":""} onchange="PerformanceCore.setStudentPart('${song.id}','${a.id}','${studentId}',this.value)">
+    <option value="" ${!cur?"selected":""}>未選聲部</option>
+    ${[...parts,...extra].map(x=>`<option value="${escapeHtml(x)}" ${x===cur?"selected":""}>${escapeHtml(x)}</option>`).join("")}
+  </select>`;
+}
+
+function renderPerfGroup(song,a){
+  const cls = findById(state.classes, a.classId);
+  const school = findById(state.schools, a.schoolId || cls?.schoolId);
+  const students = studentsByClass(a.classId);
+  const chosen = new Set(a.studentIds || []);
+  /* 已經不在這班的學生（轉班、停用）也列出來，才看得到、取消得掉 */
+  const gone = [...chosen].filter(id=>!students.some(s=>s.id===id)).map(id=>findById(state.students,id)).filter(Boolean);
+  const parts = PerformanceCore.songParts(song);
+  const n = students.filter(s=>chosen.has(s.id)).length + gone.length;
+  return `
+    <div class="perf-group" data-aid="${a.id}">
+      <div class="perf-group-head">
+        <b>🏫 ${escapeHtml(school?.name || "未指定學校")}｜${escapeHtml(cls?.name || "（班級已不存在）")}</b>
+        <span class="small-muted">勾選 ${n}/${students.length + gone.length}</span>
+        <span class="perf-group-tools">
+          <button type="button" class="btn perf-mini" onclick="PerformanceCore.selectAll('${song.id}','${a.id}',true)">全選</button>
+          <button type="button" class="btn perf-mini" onclick="PerformanceCore.selectAll('${song.id}','${a.id}',false)">全不選</button>
+          ${parts.length ? `<select class="perf-mini-select" aria-label="全部設為" onchange="if(this.value){PerformanceCore.setGroupPart('${song.id}','${a.id}',this.value)}"><option value="">勾選的人全部設為…</option>${parts.map(x=>`<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`).join("")}</select>` : ""}
+          <button type="button" class="btn perf-mini perf-mini-x" title="移除這個班" onclick="PerformanceCore.deleteAssignment('${song.id}','${a.id}')">移除這班</button>
+        </span>
+      </div>
+      <div class="perf-roster">
+        ${[...students,...gone].map(st=>{
+          const on = chosen.has(st.id);
+          const isGone = !students.includes(st);
+          return `<div class="perf-roster-row ${on?"on":""}" data-sid="${st.id}">
+            <label><input type="checkbox" ${on?"checked":""} onchange="PerformanceCore.toggleStudent('${song.id}','${a.id}','${st.id}',this.checked)"><span>${st.seat?`<small>${escapeHtml(String(st.seat))}</small> `:""}${escapeHtml(st.name)}${isGone?` <small class="perf-gone">（已不在這班）</small>`:""}</span></label>
+            ${perfPartSelect(song,a,st.id,!on)}
+          </div>`;
+        }).join("") || `<div class="note">這個班目前沒有學生。</div>`}
+      </div>
+    </div>`;
+}
+
+function perfAddGroupOptions(song){
+  const used = new Set((song.assignments||[]).map(a=>a.classId));
+  return activeSchools().map(s=>{
+    const classes = activeClasses().filter(c=>c.schoolId===s.id && !used.has(c.id));
+    if(!classes.length) return "";
+    return `<optgroup label="${escapeHtml(s.name)}">
+      ${classes.length > 1 ? `<option value="school:${s.id}">整個學校（${classes.length} 班）</option>` : ""}
+      ${classes.map(c=>`<option value="class:${c.id}">${escapeHtml(c.name)}（${studentsByClass(c.id).length} 人）</option>`).join("")}
+    </optgroup>`;
+  }).join("");
+}
+
+function renderPerfSong(song){
+  const count = PerformanceCore.songStudentCount(song);
+  const partCount = PerformanceCore.songPartCount(song);
+  const parts = PerformanceCore.songParts(song);
+  const addOpts = perfAddGroupOptions(song);
+  return `
+    <details class="perf-song" data-keep="song-${song.id}" data-song="${song.id}">
       <summary>
-        <div class="perf-v82-summary-left">
-          <span>🎒 ${escapeHtml(summary.schoolName)}｜${escapeHtml(summary.className)}</span>
-          <span class="perf-v82-summary-meta">學生 ${summary.count} 人｜預設：${escapeHtml(summary.part)}</span>
-        </div>
-        <span class="perf-v8-pill perf-v8-blue">展開編輯</span>
+        <span class="perf-song-title">${escapeHtml(song.title || "未命名曲目")}</span>
+        <span class="perf-v8-pill ${PerformanceCore.statusClass(song.status)}">${escapeHtml(song.status || "待加強")}</span>
+        <span class="perf-song-meta">${count} 人${Object.keys(partCount).length ? "｜" + Object.entries(partCount).map(([k,v])=>`${escapeHtml(k)} ${v}`).join("・") : ""}</span>
       </summary>
-      <div class="perf-v82-assignment-body">
-        <h4>🎒 演出學生配置</h4>
-        <div class="row">
-          <div class="f4"><label>學校</label><select onchange="PerformanceCore.updateAssignment('${song.id}','${a.id}','schoolId',this.value)">${schools.map(s=>`<option value="${s.id}" ${a.schoolId===s.id?'selected':''}>${escapeHtml(s.name)}</option>`).join("")}</select></div>
-          <div class="f4"><label>課程／班級</label><select onchange="PerformanceCore.updateAssignment('${song.id}','${a.id}','classId',this.value)">${classes.map(c=>`<option value="${c.id}" ${a.classId===c.id?'selected':''}>${escapeHtml(c.name)}</option>`).join("")}</select></div>
-          <div class="f4"><label>預設聲部／樂器</label><input value="${escapeHtml(a.part || "")}" oninput="PerformanceCore.updateAssignment('${song.id}','${a.id}','part',this.value)" placeholder="例如：第一部 / 高音笛"></div>
+      <div class="perf-song-body">
+        <div class="perf-song-top">
+          <label class="perf-field perf-song-name"><span>曲目名稱</span><input value="${escapeHtml(song.title||"")}" oninput="PerformanceCore.updateSong('${song.id}','title',this.value); this.closest('details').querySelector('.perf-song-title').textContent=this.value||'未命名曲目'"></label>
+          <div class="perf-field"><span>排練狀態</span><div class="perf-seg">${["待加強","練習中","完成"].map(s=>`<button type="button" class="${(song.status||"待加強")===s?"active":""}" onclick="PerformanceCore.updateSong('${song.id}','status','${s}',true)">${s}</button>`).join("")}</div></div>
         </div>
-        <label>勾選學生</label>
-        <div class="perf-v8-check-grid">
-          ${students.length ? students.map(st=>`<label class="perf-v8-check"><input type="checkbox" ${a.studentIds?.includes(st.id)?'checked':''} onchange="PerformanceCore.toggleStudent('${song.id}','${a.id}','${st.id}',this.checked)"><span>${escapeHtml(st.name)}</span></label>`).join("") : `<div class="note">這個課程目前沒有學生。</div>`}
+        <div class="perf-field"><span>聲部</span>
+          <div class="perf-parts">
+            ${parts.map(x=>`<span class="perf-part-chip">${escapeHtml(x)}<button type="button" aria-label="刪除聲部 ${escapeHtml(x)}" onclick="PerformanceCore.removePart('${song.id}',${escapeHtml(JSON.stringify(x))})">✕</button></span>`).join("")}
+            <input class="perf-part-input" placeholder="${parts.length ? "再加一個聲部" : "例如：第一部"}" aria-label="新增聲部" onkeydown="if(event.key==='Enter'){event.preventDefault();PerformanceCore.addPart('${song.id}',this.value)}">
+            <button type="button" class="btn perf-mini" onclick="PerformanceCore.addPart('${song.id}',this.previousElementSibling.value)">＋ 加入</button>
+            ${parts.length ? "" : `<button type="button" class="btn perf-mini" onclick="PerformanceCore.addParts('${song.id}',['第一部','第二部'])">快速加入：第一部、第二部</button>`}
+          </div>
         </div>
-        ${(a.studentIds || []).length ? `<h4>🎺 個別聲部設定</h4>${PerformanceCore.selectedStudents(a).map(st=>`<div class="perf-v8-student-chip"><b>👤 ${escapeHtml(st.name)}</b><input value="${escapeHtml(PerformanceCore.studentPart(a,st.id) || "")}" placeholder="例如：第一部 / 高音笛" oninput="PerformanceCore.updateStudentPart('${song.id}','${a.id}','${st.id}',this.value)"></div>`).join("")}` : `<div class="small-muted">勾選學生後，可在這裡設定每位學生聲部。</div>`}
-        <button class="btn red" onclick="PerformanceCore.deleteAssignment('${song.id}','${a.id}')">刪除這組配置</button>
+        <div class="perf-field"><span>演出名單</span></div>
+        ${(song.assignments||[]).map(a=>renderPerfGroup(song,a)).join("") || `<div class="note">還沒有學生。從下面選班級加入。</div>`}
+        ${addOpts ? `<div class="perf-add-group">
+          <select aria-label="加入班級"><option value="">選擇要加入的班級…</option>${addOpts}</select>
+          <button type="button" class="btn primary" onclick="PerformanceCore.addGroup('${song.id}',this.previousElementSibling.value)">＋ 加入整班</button>
+        </div>` : `<div class="small-muted">所有班級都已加入。</div>`}
+        <details class="perf-notes" data-keep="notes-${song.id}">
+          <summary>📝 排練重點與危險段落${song.rehearsalFocus || song.issue ? "（有寫）" : ""}</summary>
+          <label class="perf-field"><span>本次排練重點</span><textarea oninput="PerformanceCore.updateSong('${song.id}','rehearsalFocus',this.value)">${escapeHtml(song.rehearsalFocus||"")}</textarea></label>
+          <label class="perf-field"><span>危險段落／目前問題</span><textarea oninput="PerformanceCore.updateSong('${song.id}','issue',this.value)">${escapeHtml(song.issue||"")}</textarea></label>
+        </details>
+        <div class="perf-song-foot"><button type="button" class="btn red perf-mini" onclick="PerformanceCore.deleteSong('${song.id}')">刪除這首曲目</button></div>
       </div>
     </details>`;
 }
 
-function renderPerformanceTasksV8(p){
-  return `<section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>✅ 排練任務</h3><button class="btn primary" onclick="PerformanceCore.addTask()">＋ 新增任務</button></div>
-  ${(p.tasks||[]).length ? p.tasks.map(t=>`<div class="perf-v8-task"><input type="checkbox" ${t.done?'checked':''} onchange="PerformanceCore.updateTask('${t.id}','done',this.checked); renderPerformanceCenter()"><input value="${escapeHtml(t.text||"")}" oninput="PerformanceCore.updateTask('${t.id}','text',this.value)"><button class="btn red" onclick="PerformanceCore.deleteTask('${t.id}')">刪除</button></div>`).join("") : `<div class="note">尚未新增任務。</div>`}</section>`;
+function renderPerfSongs(p){
+  const warnings = PerformanceCore.warningList(p);
+  return `<section class="card">
+    <div class="perf-section-head"><h3>🎼 曲目與名單</h3><button class="btn primary" onclick="PerformanceCore.addSong()">＋ 新增曲目</button></div>
+    ${warnings.length ? `<div class="perf-v8-warning">${warnings.map(escapeHtml).join("<br>")}</div>` : ""}
+    ${(p.songs||[]).length ? p.songs.map(renderPerfSong).join("") : `<div class="note">還沒有曲目。按「＋ 新增曲目」開始。</div>`}
+  </section>`;
 }
 
-function renderPerformanceFlowV8(p){
+function renderPerfTodo(p){
   if(!Array.isArray(p.flow)) p.flow = [];
-  return `<section class="card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h3>🕒 演出流程</h3><button class="btn primary" onclick="PerformanceCore.addFlow()">＋ 新增流程</button></div>
-  ${p.flow.length ? p.flow.map(f=>`<div class="perf-v8-flow-item"><input value="${escapeHtml(f.time||"")}" placeholder="時間" oninput="PerformanceCore.updateFlow('${f.id}','time',this.value)"><div><input value="${escapeHtml(f.title||"")}" placeholder="流程名稱" oninput="PerformanceCore.updateFlow('${f.id}','title',this.value)"><textarea placeholder="備註，例如：Bass 先上台、服裝確認" oninput="PerformanceCore.updateFlow('${f.id}','note',this.value)">${escapeHtml(f.note||"")}</textarea></div><button class="btn red" onclick="PerformanceCore.deleteFlow('${f.id}')">刪除</button></div>`).join("") : `<div class="note">尚未新增流程。</div>`}</section>`;
+  return `
+    <section class="card">
+      <div class="perf-section-head"><h3>✅ 排練任務</h3><button class="btn primary" onclick="PerformanceCore.addTask()">＋ 新增任務</button></div>
+      ${(p.tasks||[]).length ? p.tasks.map(t=>`<div class="perf-task ${t.done?"done":""}"><input type="checkbox" aria-label="完成" ${t.done?'checked':''} onchange="PerformanceCore.updateTask('${t.id}','done',this.checked); renderPerformanceCenter()"><input value="${escapeHtml(t.text||"")}" aria-label="任務" oninput="PerformanceCore.updateTask('${t.id}','text',this.value)"><button type="button" class="perf-x" aria-label="刪除任務" onclick="PerformanceCore.deleteTask('${t.id}')">✕</button></div>`).join("") : `<div class="note">還沒有任務。</div>`}
+    </section>
+    <section class="card">
+      <div class="perf-section-head"><h3>🕒 演出流程</h3><button class="btn primary" onclick="PerformanceCore.addFlow()">＋ 新增流程</button></div>
+      ${p.flow.length ? p.flow.map(f=>`<div class="perf-flow"><input value="${escapeHtml(f.time||"")}" placeholder="時間" aria-label="時間" oninput="PerformanceCore.updateFlow('${f.id}','time',this.value)"><input value="${escapeHtml(f.title||"")}" placeholder="流程名稱" aria-label="流程名稱" oninput="PerformanceCore.updateFlow('${f.id}','title',this.value)"><input value="${escapeHtml(f.note||"")}" placeholder="備註，例如：低音部先上台" aria-label="備註" oninput="PerformanceCore.updateFlow('${f.id}','note',this.value)"><button type="button" class="perf-x" aria-label="刪除流程" onclick="PerformanceCore.deleteFlow('${f.id}')">✕</button></div>`).join("") : `<div class="note">還沒有流程。</div>`}
+    </section>`;
 }
 
 function renderPerformanceExportV8(p){
