@@ -63,13 +63,25 @@ await d.shot("li-remind");
 
 const r4b=JSON.parse(await d.ev(`classroomTab="rollcall";render();${W}300${E}const onRoll=!!document.getElementById("lastLessonReminder");
 document.querySelector("#lastLessonReminder .llr-thumb").click();${W}200${E}const viewer=!!document.getElementById("lessonImageViewer");closeLessonImage();
-document.querySelector("#lastLessonReminder .llr-ok").click();${W}100${E}const gone=!document.getElementById("lastLessonReminder");
+syncStatus.dirty=false;const btn=document.querySelector("#lastLessonReminder .llr-ok").innerText;document.querySelector("#lastLessonReminder .llr-ok").click();${W}100${E}
+const gone=!document.getElementById("lastLessonReminder");const dirty=syncStatus.dirty;
 render();${W}300${E}const stayGone=!document.getElementById("lastLessonReminder");
-${setDate(14)}const again=${banner};classroomTab="notes";render();${W}300${E}
-return JSON.stringify({onRoll,viewer,gone,stayGone,again})`));
+${setDate(14)}const next=!document.getElementById("lastLessonReminder");
+return JSON.stringify({onRoll,viewer,btn,gone,dirty,stayGone,next,done:state.lessonReminderDone})`));
 ok("點名操作分頁也看得到提醒；點縮圖可以放大",r4b.onRoll&&r4b.viewer,r4b);
-ok("按「知道了」就收起來，重畫也不會再出現",r4b.gone&&r4b.stayGone,r4b);
-ok("再下一堂（沒發新學習單）：還是提醒最近一次發的（14 天前）",/14 天前/.test(r4b.again)&&/發了 2 張學習單/.test(r4b.again),r4b);
+ok("按「✓ 已檢查」就收起來，重畫也不會再出現；算成要上傳的修改",/已檢查/.test(r4b.btn)&&r4b.gone&&r4b.stayGone&&r4b.dirty&&Array.isArray(r4b.done)&&r4b.done.length===1,r4b);
+ok("按過之後，再下一堂（中間沒有上課）也不會再跳同一份",r4b.next,r4b);
+
+// 4c. 沒按「已檢查」、中間上了一堂沒發新東西 → 不往前翻舊的
+const r4c=JSON.parse(await d.ev(`classroomTab="notes";state.lessonReminderDone=[];const x=new Date(today()+"T00:00:00");x.setDate(x.getDate()+7);const d7=x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
+const sid=studentsByClass(classContext.classId)[0].id;state.attendance.push({id:"att_t7",studentId:sid,classId:classContext.classId,date:d7,status:"present"});render();${W}300${E}
+const skip=!document.getElementById("lastLessonReminder");const card7=(document.querySelector("#lessonImagesCard .lesson-image-last-head")?.innerText||"");
+state.attendance=state.attendance.filter(a=>a.id!=="att_t7");render();${W}300${E}const back=${banner};
+${setDate(7)}const at7=${banner};document.querySelector("#lastLessonReminder .llr-ok").click();${W}100${E}
+return JSON.stringify({skip,card7,back,at7,done:state.lessonReminderDone.length})`));
+ok("沒按、中間上了一堂（有點名、沒發新學習單）：不再提醒更早那份",r4c.skip,r4c);
+ok("學習單卡片下方還是安靜地顯示最近一次發的（14 天前）",/14 天前/.test(r4c.card7),r4c);
+ok("中間那堂沒上課（沒點名）：還是提醒上一堂發的",/14 天前/.test(r4c.back)&&/發了 2 張學習單/.test(r4c.back),r4c);
 
 // 5. 上傳雲端 → 另一台讀取後看得到
 await d.ev(`const di=document.querySelector('#app input[type=date]');di.value=today();di.dispatchEvent(new Event("change",{bubbles:true}));${W}400${E}await firebaseUploadAll(true,true);${W}400${E}`);
@@ -77,6 +89,10 @@ const p=await device("new.html",{w:820,h:1180});
 const r5=JSON.parse(await p.ev(`hideDeviceLockWarning?.();${W}500${E}await firebaseDownloadAll();${W}800${E}classContext.date=today();${notes}
 return JSON.stringify({n:document.querySelectorAll("#lessonImagesCard .lesson-image-grid .lesson-image").length,cap:[...document.querySelectorAll("#lessonImagesCard .lesson-image-caption")].map(i=>i.value),wide:document.documentElement.scrollWidth>innerWidth+1})`));
 ok("另一台（iPad）讀取雲端後看得到照片和說明",r5.n===2&&r5.cap.includes("節奏學習單 第3張"),r5);
+const r5b=JSON.parse(await p.ev(`const x=new Date(today()+"T00:00:00");x.setDate(x.getDate()+7);classContext.date=x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");render();${W}400${E}
+const hidden=!document.getElementById("lastLessonReminder");state.lessonReminderDone=[];render();${W}300${E}const shows=!!document.getElementById("lastLessonReminder");
+await firebaseDownloadAll();${W}800${E}classContext.date=today();render();${W}300${E}return JSON.stringify({hidden,shows})`));
+ok("在電腦按了「已檢查」，iPad 讀取雲端後也不會跳（沒按的話會跳）",r5b.hidden&&r5b.shows,r5b);
 ok("iPad 直立不超出畫面",!r5.wide,r5);
 await p.ev(`document.getElementById("lessonImagesCard").scrollIntoView({block:"start"})`);
 await p.shot("li-ipad");

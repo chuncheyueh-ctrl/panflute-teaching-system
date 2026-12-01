@@ -13300,39 +13300,54 @@ function lessonImagesHtml(){
         <div class="lesson-image-grid small">${older.map(x=>lessonImageThumb(x,true)).join("")}</div></details>` : ""}`;
     })()}`;
 }
-/* 上次上課提醒（2026-12-01）：同一班「這堂課之前最近一次上課」的學習單、回家功課、提醒事項，
-   一進上課介面就顯示在最上方，不用自己去點。每堂課按「知道了」後當天不再顯示。 */
+/* 上次上課提醒（2026-12-01，12-01 改版）
+   - 只看「上一堂課」：這個班在目前日期之前最近一次有點名（或有發學習單、寫回家功課）的那天。
+     上一堂沒發學習單也沒寫功課／提醒，就不提醒，不會往前翻更早的。
+   - 按「已檢查」後，那一堂的提醒就不再出現；記在 state.lessonReminderDone，跟著資料上傳，兩台裝置一起。 */
 function shortDateLabel(d){
   const iso = iso8601Date(d);
   const days = Math.round((new Date(iso8601Date(classContext.date)) - new Date(iso)) / 864e5);
   return `${Number(iso.slice(5,7))}/${Number(iso.slice(8,10))}${days > 0 ? `，${days} 天前` : ""}`;
 }
+function lessonFlowHas(r){ return !!(String(r?.todayFlow?.homework||"").trim() || String(r?.todayFlow?.reminder||"").trim()); }
+function previousLessonDate(cid, date){
+  date = iso8601Date(date);
+  const dates = [
+    ...ensureArray(state.attendance).filter(a=>a && a.classId===cid && a.date).map(a=>iso8601Date(a.date)),
+    ...lessonImagesList().filter(x=>x.classId===cid).map(x=>x.date),
+    ...ensureArray(state.lessonRecords).filter(r=>r && r.classId===cid && r.date && lessonFlowHas(r)).map(r=>iso8601Date(r.date))
+  ].filter(d=>d < date).sort();
+  return dates.length ? dates[dates.length-1] : null;
+}
 function lastLessonInfo(cid, date){
   if(!cid) return null;
-  date = iso8601Date(date);
-  const imgs = lessonImagesList().filter(x=>x.classId===cid && x.date < date);
-  const recs = ensureArray(state.lessonRecords).filter(r=>r && r.classId===cid && r.date && iso8601Date(r.date) < date
-    && (String(r.todayFlow?.homework||"").trim() || String(r.todayFlow?.reminder||"").trim()));
-  const dates = [...imgs.map(x=>x.date), ...recs.map(r=>iso8601Date(r.date))].sort();
-  if(!dates.length) return null;
-  const last = dates[dates.length-1];
-  const rec = recs.filter(r=>iso8601Date(r.date)===last).pop();
-  return {
+  const last = previousLessonDate(cid, date);
+  if(!last) return null;
+  const rec = ensureArray(state.lessonRecords).filter(r=>r && r.classId===cid && r.date && iso8601Date(r.date)===last && lessonFlowHas(r)).pop();
+  const info = {
     date:last,
-    images:imgs.filter(x=>x.date===last).sort((a,b)=>String(a.at).localeCompare(String(b.at))),
+    images:lessonImagesFor(cid,last),
     homework:String(rec?.todayFlow?.homework||"").trim(),
     reminder:String(rec?.todayFlow?.reminder||"").trim()
   };
+  return (info.images.length || info.homework || info.reminder) ? info : null;
 }
-function lastLessonSeenKey(){ return `bt_last_lesson_seen_${classContext.classId}_${iso8601Date(classContext.date)}`; }
+function lessonReminderDone(cid, date){
+  return ensureArray(state.lessonReminderDone).some(x=>x && x.classId===cid && x.date===date);
+}
 function dismissLastLessonReminder(){
-  try{ localStorage.setItem(lastLessonSeenKey(), "1"); }catch(e){}
+  const cid = classContext.classId, date = previousLessonDate(cid, classContext.date);
+  if(cid && date && !lessonReminderDone(cid,date)){
+    state.lessonReminderDone = ensureArray(state.lessonReminderDone);
+    state.lessonReminderDone.push({classId:cid, date, at:new Date().toISOString()});
+    saveState();
+    try{ markDirty("上次上課提醒已檢查"); }catch(e){}
+  }
   document.getElementById("lastLessonReminder")?.remove();
 }
 function lastLessonReminderHtml(){
   const info = lastLessonInfo(classContext.classId, classContext.date);
-  if(!info) return "";
-  try{ if(localStorage.getItem(lastLessonSeenKey())==="1") return ""; }catch(e){}
+  if(!info || lessonReminderDone(classContext.classId, info.date)) return "";
   const parts = [];
   if(info.images.length) parts.push(`<div class="llr-row"><b>📎 發了 ${info.images.length} 張學習單／照片</b>
     <div class="llr-thumbs">${info.images.map(x=>`<button type="button" class="llr-thumb" onclick="openLessonImage('${x.id}')" title="${escapeHtml(x.caption||"")}"><img src="${escapeHtml(x.url)}" alt="${escapeHtml(x.caption||"學習單")}" loading="lazy"></button>`).join("")}</div>
@@ -13341,7 +13356,7 @@ function lastLessonReminderHtml(){
   if(info.reminder) parts.push(`<div class="llr-row"><b>📝 提醒事項</b><div class="llr-text">${escapeHtml(info.reminder)}</div></div>`);
   return `<section class="card col-12 last-lesson-reminder" id="lastLessonReminder" role="note">
     <div class="llr-head"><span>🔔 上次上課（${escapeHtml(shortDateLabel(info.date))}）記得檢查</span>
-      <button type="button" class="btn llr-ok" onclick="dismissLastLessonReminder()">知道了</button></div>
+      <button type="button" class="btn llr-ok" onclick="dismissLastLessonReminder()" title="按了之後這一堂的提醒就不再出現（兩台裝置都會收起來）">✓ 已檢查</button></div>
     ${parts.join("")}
   </section>`;
 }
@@ -15571,6 +15586,7 @@ function deleteSchoolForever(id){
   state.attendance = state.attendance.filter(a => !classIds.includes(a.classId));
   state.courseNotes = state.courseNotes.filter(n => !classIds.includes(n.classId));
   state.lessonImages = ensureArray(state.lessonImages).filter(x => !classIds.includes(x.classId));
+  state.lessonReminderDone = ensureArray(state.lessonReminderDone).filter(x => !classIds.includes(x?.classId));
 
   if(classContext.schoolId === id){ classContext.schoolId = null; classContext.classId = null; }
   if(examContext.schoolId === id){ examContext.schoolId = null; examContext.classId = null; examContext.studentId = null; }
@@ -15766,6 +15782,7 @@ function deleteClassForever(id){
   state.attendance = state.attendance.filter(a => a.classId !== id);
   state.courseNotes = state.courseNotes.filter(n => n.classId !== id);
   state.lessonImages = ensureArray(state.lessonImages).filter(x => x.classId !== id);
+  state.lessonReminderDone = ensureArray(state.lessonReminderDone).filter(x => x?.classId !== id);
 
   if(classContext.classId === id) classContext.classId = null;
   if(examContext.classId === id){ examContext.classId = null; examContext.studentId = null; }
