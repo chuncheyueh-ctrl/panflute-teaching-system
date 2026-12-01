@@ -4,6 +4,7 @@ let fail=0;const ok=(n,c,x="")=>{console.log(c?"PASS":"FAIL",n,c?"":JSON.stringi
    - 每堂課（班級＋日期）可以拍照／選圖片，加說明；點縮圖放大
    - 換一天：看得到「這個班之前的學習單與照片」（日期＋說明）
    - 上傳雲端後另一台看得到；刪除前先問；沒網路不上傳；上傳失敗會說哪張
+   - PDF：每頁轉圖片（pdf.js 由 cdnjs 載入），說明預填「檔名 第N頁」，最多 10 頁
    - 不連外部圖床：測試把 uploadImageToImgBB 換成假的 */
 const W=`await new Promise(r=>setTimeout(r,`, E=`));`;
 const PNG="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
@@ -17,14 +18,14 @@ const d=await device("new.html",{w:1180,h:820});
 const r1=JSON.parse(await d.ev(`hideDeviceLockWarning?.();localStorage.setItem("bt_backup_file_snooze_until",String(Date.now()+864e6));${stub}
 await firebaseUploadAll(true,true);${W}300${E}classContext.date=today();${notes}
 return JSON.stringify({t:${card},four:document.querySelectorAll(".lesson-core-card").length,accept:document.querySelector("#lessonImagesCard input[type=file]")?.accept})`));
-ok("課程紀錄下方有「學習單與照片」，原本四格還在",/學習單與照片/.test(r1.t)&&/這堂課還沒有照片/.test(r1.t)&&r1.four===4&&r1.accept==="image/*",r1);
+ok("課程紀錄下方有「學習單與照片」，原本四格還在",/學習單與照片/.test(r1.t)&&/這堂課還沒有照片/.test(r1.t)&&r1.four===4&&r1.accept==="image/*,application/pdf,.pdf"&&/拍照／選圖片／PDF/.test(r1.t),r1);
 
 // 2. 選 3 張，其中 1 張失敗：成功的加進來，失敗的說是哪張；游標停在最後一張的說明
 const r2=JSON.parse(await d.ev(`__alerts.length=0;await addLessonImages([${file("a.png")},${file("bad.png")},${file("b.png")}]);${W}200${E}
 const imgs=lessonImagesFor(classContext.classId,today());const caps=document.querySelectorAll("#lessonImagesCard .lesson-image-caption");
 return JSON.stringify({n:imgs.length,max:__uploads.map(u=>u.max),alert:__alerts.join("|"),focus:document.activeElement===caps[caps.length-1],thumbs:document.querySelectorAll("#lessonImagesCard .lesson-image-grid .lesson-image").length,dirty:syncStatus.dirty,bar:(document.querySelector(".sync-status,#syncStatusBar,.sync-bar")?.innerText||document.body.innerText).includes("學生照片"),date:imgs[0]?.date,cls:imgs[0]?.classId===classContext.classId})`));
 ok("成功的 2 張加入這堂課，用 1600px 上傳",r2.n===2&&r2.thumbs===2&&r2.max.every(m=>m===1600)&&r2.cls,r2);
-ok("失敗的那張會說「bad.png」沒有上傳成功",/1 張沒有上傳成功：bad\.png/.test(r2.alert),r2);
+ok("失敗的那張會說「bad.png」沒有上傳成功",/1 個沒有上傳成功：bad\.png/.test(r2.alert),r2);
 ok("加入後游標停在說明欄；算成要上傳的修改",r2.focus&&r2.dirty,r2);
 ok("同步列寫「課堂照片」，不是「學生照片」",!r2.bar,r2);
 
@@ -73,5 +74,34 @@ const r7=JSON.parse(await d.ev(`const sch=findById(state.classes,classContext.cl
 state.lessonImages.push({id:"x1",classId:cid,schoolId:sch,date:today(),url:"${PNG}",caption:"",at:new Date().toISOString()});saveState();
 window.__confirmAnswer=true;deleteClassForever(cid);${W}200${E}return JSON.stringify({left:state.lessonImages.filter(x=>x.classId===cid).length,others:state.lessonImages.length})`));
 ok("刪除班級時，那班的照片紀錄一起刪，其他班不受影響",r7.left===0&&r7.others===1,r7);
+
+
+// 8. PDF：每一頁轉成圖片上傳，說明先填「檔名 第N頁」；超過 10 頁只加前 10 頁並提醒；壞掉的 PDF 會說
+/* 在瀏覽器裡做一個 n 頁的小 PDF（每頁一行字） */
+const mkpdf=(name,n)=>`(()=>{const o=[];const pages=[];for(let i=0;i<${n};i++)pages.push(3+i*2);
+o[1]="<< /Type /Catalog /Pages 2 0 R >>";o[2]="<< /Type /Pages /Kids ["+pages.map(p=>p+" 0 R").join(" ")+"] /Count ${n} >>";
+for(let i=0;i<${n};i++){const st="BT /F1 48 Tf 72 700 Td (Worksheet page "+(i+1)+") Tj ET";o[3+i*2]="<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents "+(4+i*2)+" 0 R /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> >>";o[4+i*2]="<< /Length "+st.length+" >>\\nstream\\n"+st+"\\nendstream";}
+let out="%PDF-1.4\\n";const off=[];for(let k=1;k<o.length;k++){off[k]=out.length;out+=k+" 0 obj\\n"+o[k]+"\\nendobj\\n";}
+const x=out.length;out+="xref\\n0 "+o.length+"\\n0000000000 65535 f \\n"+off.slice(1).map(v=>String(v).padStart(10,"0")+" 00000 n \\n").join("")+"trailer\\n<< /Size "+o.length+" /Root 1 0 R >>\\nstartxref\\n"+x+"\\n%%EOF";
+return new File([out],"${name}",{type:"application/pdf"});})()`;
+const r8raw=(await d.ev(`__alerts.length=0;__uploads.length=0;window.__shots=[];const real=uploadImageToImgBB;
+window.uploadImageToImgBB=async(f,max)=>{__uploads.push({name:f.name,max,type:f.type});const u=URL.createObjectURL(f);__shots.push(u);return u;};
+const before=lessonImagesFor(classContext.classId,today()).length;
+await addLessonImages([${mkpdf("節奏學習單.pdf",2)},${mkpdf("單頁.pdf",1)},new File([new Uint8Array([1,2,3])],"壞掉.pdf",{type:"application/pdf"})]);${W}300${E}
+const imgs=lessonImagesFor(classContext.classId,today()).slice(before);
+const dim=await new Promise(r=>{const im=new Image();im.onload=()=>r([im.naturalWidth,im.naturalHeight]);im.onerror=()=>r(null);im.src=imgs[0]?.url||"";});
+/* 確認真的畫出字：取中間偏上的區域有深色像素 */
+const ink=!imgs[0]?0:await new Promise(r=>{const im=new Image();im.onload=()=>{const c=document.createElement("canvas");c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext("2d");x.drawImage(im,0,0);const dd=x.getImageData(0,0,c.width,Math.round(c.height*.25)).data;let k=0;for(let i=0;i<dd.length;i+=4)if(dd[i]<100)k++;r(k)};im.src=imgs[0]?.url||"";});
+const t=${card};
+return JSON.stringify({caps:imgs.map(i=>i.caption),up:__uploads,alert:__alerts.join("|"),dim,ink,label:t.includes("拍照／選圖片／PDF")})`));if(/^EX/.test(r8raw))console.log(r8raw);const r8=JSON.parse(r8raw);
+ok("PDF 每一頁變成一張，說明先填「檔名 第N頁」；單頁 PDF 就是檔名",JSON.stringify(r8.caps)===JSON.stringify(["節奏學習單 第1頁","節奏學習單 第2頁","單頁"]),r8);
+ok("PDF 頁面轉成 JPEG 上傳，長邊 1600px，字有畫出來",r8.up.every(u=>u.type==="image/jpeg"&&u.max===1600)&&r8.dim&&Math.max(...r8.dim)===1600&&r8.ink>50,r8);
+ok("壞掉的 PDF 會說是哪一個",/1 個沒有上傳成功：壞掉\.pdf/.test(r8.alert),r8);
+await d.ev(`document.getElementById("lessonImagesCard").scrollIntoView({block:"start"})`);
+await d.shot("li-pdf");
+const r9=JSON.parse(await d.ev(`__alerts.length=0;__uploads.length=0;const before=lessonImagesFor(classContext.classId,today()).length;
+await addLessonImages([${mkpdf("長講義.pdf",12)}]);${W}200${E}const imgs=lessonImagesFor(classContext.classId,today()).slice(before);
+return JSON.stringify({n:imgs.length,last:imgs[imgs.length-1]?.caption,alert:__alerts.join("|")})`));
+ok("超過 10 頁只加前 10 頁，並告訴老師",r9.n===10&&r9.last==="長講義 第10頁"&&/「長講義\.pdf」有 12 頁，只加入前 10 頁/.test(r9.alert),r9);
 
 console.log("errs",d.errs,p.errs,"fails",fail);done(fail||d.errs.length||p.errs.length?1:0);

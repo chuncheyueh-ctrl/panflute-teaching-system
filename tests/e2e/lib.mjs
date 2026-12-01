@@ -1,4 +1,4 @@
-import fs from "node:fs"; import http from "node:http"; import path from "node:path"; import os from "node:os"; import {fileURLToPath} from "node:url";
+import fs from "node:fs"; import http from "node:http"; import path from "node:path"; import os from "node:os"; import {fileURLToPath} from "node:url"; import {createHash} from "node:crypto";
 /* 瀏覽器端對端測試的共用工具。用法見 tests/e2e/README.md */
 export const TEST_DIR=path.dirname(fileURLToPath(import.meta.url));
 const REPO=path.resolve(TEST_DIR,"../..");
@@ -18,6 +18,21 @@ function page(name){
   if(name==="seed.html")return "<html></html>";
   if(name==="blank.html")return "<!doctype html><title>t</title>";
   return null;
+}
+/* 外部程式庫（測試瀏覽器擋掉所有外網）：App 真的去要 cdnjs 網址時，用本機快取回應。
+   第一次用時由 node 下載到工作資料夾，並核對 sha256，內容不對就不用 */
+const CDN_FILES={
+  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js":"5b5799e6f8c680663207ac5b42ee14eed2a406fa7af48f50c154f0c0b1566946",
+  "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js":"feabdf309770ed24bba31a5467836cdc8cf639c705af27d52b585b041bb8527b",
+};
+async function cdnFile(url){
+  const sha=CDN_FILES[url];if(!sha)return null;
+  const f=path.join(S,"cdn-"+sha.slice(0,16)+"-"+path.basename(url));
+  const hash=b=>createHash("sha256").update(b).digest("hex");
+  if(fs.existsSync(f)){const b=fs.readFileSync(f);if(hash(b)===sha)return b}
+  const b=Buffer.from(await(await fetch(url)).arrayBuffer());
+  if(hash(b)!==sha)throw new Error("CDN 檔案內容不符："+url);
+  fs.writeFileSync(f,b);return b;
 }
 // 假雲端：行為仿 RTDB（null/空物件/空陣列會消失、undefined 會丟錯）
 export const db={tree:{},writes:[],deny:null,offline:false};
@@ -132,7 +147,12 @@ export async function device(file,{seed="",inject="",w=1366,h=1024}={}){
  const c=await conn(`ws://127.0.0.1:${DEVTOOLS}/devtools/page/`+tid);const errs=[];
  c.on(m=>{if(m.method==="Runtime.exceptionThrown"){const d=(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text||"").slice(0,200);if(!d.includes("renderSyncStatus is not defined"))errs.push(d)}if(m.method==="Page.javascriptDialogOpening")c.send("Page.handleJavaScriptDialog",{accept:true})});
  const ev=async x=>{const r=await c.send("Runtime.evaluate",{expression:`(async()=>{${x}})()`,awaitPromise:true,returnByValue:true});if(r.result?.exceptionDetails)return "EX "+r.result.exceptionDetails.exception?.description;return r.result?.result.value};
- await c.send("Page.enable");await c.send("Runtime.enable");await c.send("Network.enable");await c.send("Emulation.setDeviceMetricsOverride",{width:w,height:h,deviceScaleFactor:1,mobile:false});
+ await c.send("Page.enable");await c.send("Runtime.enable");await c.send("Network.enable");
+ await c.send("Fetch.enable",{patterns:Object.keys(CDN_FILES).map(urlPattern=>({urlPattern}))});
+ c.on(async m=>{if(m.method!=="Fetch.requestPaused")return;const {requestId,request}=m.params;
+  try{const b=await cdnFile(request.url.split("?")[0]);if(!b)return c.send("Fetch.failRequest",{requestId,errorReason:"BlockedByClient"});
+   await c.send("Fetch.fulfillRequest",{requestId,responseCode:200,responseHeaders:[{name:"content-type",value:"application/javascript"},{name:"access-control-allow-origin",value:"*"}],body:b.toString("base64")})}
+  catch(e){console.log("[test] CDN 檔案失敗",e.message);c.send("Fetch.failRequest",{requestId,errorReason:"Failed"})}});await c.send("Emulation.setDeviceMetricsOverride",{width:w,height:h,deviceScaleFactor:1,mobile:false});
  let sid;const go=async(f=file,inj=inject)=>{if(sid)await c.send("Page.removeScriptToEvaluateOnNewDocument",{identifier:sid});sid=(await c.send("Page.addScriptToEvaluateOnNewDocument",{source:STUB+inj})).result.identifier;await c.send("Page.navigate",{url:`http://localhost:${PORT}/`+f});await sleep(4500)};
  if(seed){await c.send("Page.navigate",{url:`http://localhost:${PORT}/seed.html`});await sleep(400);await ev(seed)}
  await go();

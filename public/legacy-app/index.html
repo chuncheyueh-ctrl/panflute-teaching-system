@@ -1917,7 +1917,7 @@ body.start-class-mode #startClassInlineBtn{
 .lesson-image-item{display:flex;flex-direction:column;gap:6px}
 .lesson-image{margin:0;display:flex;flex-direction:column;gap:4px}
 .lesson-image-open{display:block;width:100%;padding:0;margin:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;aspect-ratio:4/3;box-shadow:none;min-height:0}
-.lesson-image-open img{width:100%;height:100%;object-fit:cover;display:block}
+.lesson-image-open img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
 .lesson-image figcaption{font-size:13px;font-weight:700;color:var(--muted);line-height:1.35;word-break:break-all}
 .lesson-image-item .lesson-image figcaption{display:none}
 .lesson-image-tools{display:flex;gap:6px;align-items:center}
@@ -13163,9 +13163,55 @@ function renderClassroomNotes(note, previousNotes){
      （不放進課程紀錄四格，避免動到它們的即時同步）
    - 圖片上傳 ImgBB（跟學生照片、獎品圖片一樣），長邊 1600px，學習單上的字看得清楚
    - 同一班以前的照片列在下面，可以回頭找「上次發的是哪張」
+   - PDF：用 pdf.js（選到 PDF 時才從 cdnjs 載入）把每一頁轉成圖片再上傳，說明先填「檔名 第N頁」；
+     一個 PDF 最多轉前 10 頁。ImgBB 只收圖片，所以存的是頁面圖片，不是 PDF 原檔
    ========================================================= */
 const LESSON_IMAGE_MAX = 1600;
 let lessonImageUploading = 0;
+let lessonImageConverting = 0;
+const LESSON_PDF_MAX_PAGES = 10;
+const PDFJS_BASE = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
+let pdfjsLoading = null;
+function isPdfFile(f){ return f?.type === "application/pdf" || /\.pdf$/i.test(f?.name || ""); }
+function loadPdfJs(){
+  if(window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if(!pdfjsLoading) pdfjsLoading = new Promise((resolve,reject)=>{
+    const s = document.createElement("script");
+    s.src = PDFJS_BASE + "pdf.min.js";
+    s.onload = () => {
+      if(!window.pdfjsLib){ pdfjsLoading = null; return reject(new Error("PDF 工具載入失敗")); }
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_BASE + "pdf.worker.min.js";
+      resolve(window.pdfjsLib);
+    };
+    s.onerror = () => { pdfjsLoading = null; s.remove(); reject(new Error("PDF 工具載入失敗")); };
+    document.head.appendChild(s);
+  });
+  return pdfjsLoading;
+}
+/* PDF 每一頁轉成 JPEG（長邊 LESSON_IMAGE_MAX，白底），回傳 {pages:[{file,caption}], total} */
+async function pdfToImageFiles(file){
+  const lib = await loadPdfJs();
+  const doc = await lib.getDocument({data: new Uint8Array(await file.arrayBuffer())}).promise;
+  const total = doc.numPages, n = Math.min(total, LESSON_PDF_MAX_PAGES);
+  const base = String(file.name || "PDF").replace(/\.pdf$/i,"") || "PDF";
+  const pages = [];
+  try{
+    for(let i=1;i<=n;i++){
+      const page = await doc.getPage(i);
+      const v1 = page.getViewport({scale:1});
+      const vp = page.getViewport({scale: LESSON_IMAGE_MAX / Math.max(v1.width, v1.height)});
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height);
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#fff"; ctx.fillRect(0,0,canvas.width,canvas.height);
+      await page.render({canvasContext:ctx, viewport:vp}).promise;
+      const blob = await new Promise((res,rej)=>canvas.toBlob(b=>b ? res(b) : rej(new Error("轉換失敗")),"image/jpeg",.88));
+      pages.push({file:new File([blob], `${base}-p${i}.jpg`, {type:"image/jpeg"}), caption: total > 1 ? `${base} 第${i}頁` : base});
+      page.cleanup?.();
+    }
+  }finally{ try{ doc.destroy(); }catch(e){} }
+  return {pages, total};
+}
 function lessonImagesList(){ return ensureArray(state.lessonImages); }
 function lessonImagesFor(classId,date){
   return lessonImagesList().filter(x=>x.classId===classId && x.date===date).sort((a,b)=>String(a.at).localeCompare(String(b.at)));
@@ -13185,11 +13231,11 @@ function lessonImagesHtml(){
     <div class="lesson-images-head">
       <h3>📎 學習單與照片</h3>
       <label class="btn primary lesson-image-add ${lessonImageUploading ? "is-busy" : ""}">
-        ${lessonImageUploading ? `上傳中…（${lessonImageUploading}）` : "＋ 拍照／選圖片"}
-        <input type="file" accept="image/*" multiple hidden onchange="addLessonImages(this.files); this.value=''">
+        ${lessonImageConverting ? "PDF 轉換中…" : lessonImageUploading ? `上傳中…（${lessonImageUploading}）` : "＋ 拍照／選圖片／PDF"}
+        <input type="file" accept="image/*,application/pdf,.pdf" multiple hidden onchange="addLessonImages(this.files); this.value=''">
       </label>
     </div>
-    <div class="small-muted">${escapeHtml(className(cid))}｜${escapeHtml(date)}。發了學習單可以拍一張存起來，之後就知道這堂課發的是哪一張。</div>
+    <div class="small-muted">${escapeHtml(className(cid))}｜${escapeHtml(date)}。發了學習單可以拍一張或選 PDF 存起來，之後就知道這堂課發的是哪一張。</div>
     ${mine.length ? `<div class="lesson-image-grid">${mine.map(x=>`
       <div class="lesson-image-item">
         ${lessonImageThumb(x,false)}
@@ -13213,26 +13259,44 @@ function refreshLessonImages(){
   if(open){ const d = box.querySelector(".lesson-image-earlier"); if(d) d.open = true; }
 }
 async function addLessonImages(files){
-  const list = [...(files || [])].filter(f=>/^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp|gif)$/i.test(f.name || ""));
+  const list = [...(files || [])].filter(f=>isPdfFile(f) || /^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp|gif)$/i.test(f.name || ""));
   if(!list.length) return;
   const cid = classContext.classId, sid = classContext.schoolId, date = iso8601Date(classContext.date);
   if(!cid) return alert("請先選擇班級。");
-  if(navigator.onLine === false) return alert("目前沒有網路，照片要連上網路才能上傳。");
-  let ok = 0; const failed = [];
-  lessonImageUploading += list.length; refreshLessonImages();
+  if(navigator.onLine === false) return alert("目前沒有網路，照片和 PDF 要連上網路才能上傳。");
+  const failed = [], notes = [];
+  /* 先把 PDF 轉成頁面圖片，再一張一張上傳 */
+  const jobs = [];
+  const pdfs = list.filter(isPdfFile);
+  if(pdfs.length){ lessonImageConverting++; refreshLessonImages(); }
   for(const f of list){
+    if(!isPdfFile(f)){ jobs.push({file:f, caption:"", label:f.name || "圖片"}); continue; }
     try{
-      const url = await uploadImageToImgBB(f, LESSON_IMAGE_MAX, .82);
+      const {pages,total} = await pdfToImageFiles(f);
+      if(!pages.length) throw new Error("PDF 沒有頁面");
+      pages.forEach(p=>jobs.push({file:p.file, caption:p.caption, label:p.caption}));
+      if(total > pages.length) notes.push(`「${f.name}」有 ${total} 頁，只加入前 ${pages.length} 頁。`);
+    }catch(e){ console.warn("pdf convert failed",e); failed.push(f.name || "PDF"); }
+  }
+  if(pdfs.length){ lessonImageConverting--; refreshLessonImages(); }
+  let ok = 0;
+  lessonImageUploading += jobs.length; refreshLessonImages();
+  for(const j of jobs){
+    try{
+      const url = await uploadImageToImgBB(j.file, LESSON_IMAGE_MAX, .82);
       if(!url) throw new Error("沒有拿到圖片網址");
       state.lessonImages = lessonImagesList();
-      state.lessonImages.push({id:makeId(), classId:cid, schoolId:sid, date, url, caption:"", at:new Date().toISOString()});
+      state.lessonImages.push({id:makeId(), classId:cid, schoolId:sid, date, url, caption:j.caption, at:new Date().toISOString()});
       ok++;
       saveState();
-    }catch(e){ console.warn("lesson image upload failed",e); failed.push(f.name || "圖片"); }
+    }catch(e){ console.warn("lesson image upload failed",e); failed.push(j.label); }
     finally{ lessonImageUploading--; refreshLessonImages(); }
   }
-  if(ok){ try{ markDirty("課堂照片"); }catch(e){} showToast?.(`已加入 ${ok} 張照片，可以在下面寫一句說明`); }
-  if(failed.length) alert(`有 ${failed.length} 張沒有上傳成功：${failed.join("、")}\n請確認網路後再試一次。`);
+  if(ok){ try{ markDirty("課堂照片"); }catch(e){} showToast?.(`已加入 ${ok} 張，可以在下面寫一句說明`); }
+  if(failed.length || notes.length) alert([
+    failed.length ? `有 ${failed.length} 個沒有上傳成功：${failed.join("、")}\n請確認網路後再試一次。` : "",
+    ...notes
+  ].filter(Boolean).join("\n\n"));
   if(ok) setTimeout(()=>{ const inputs = document.querySelectorAll("#lessonImagesCard .lesson-image-caption"); inputs[inputs.length-1]?.focus(); },50);
 }
 let lessonImageCaptionTimer = null;
