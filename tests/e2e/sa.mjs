@@ -41,15 +41,15 @@ console.log(r2);ok("復原：回到未點名、點數扣回、請假的不動",r
 await ev(`document.querySelector(".v1529-allpresent").click();await new Promise(r=>setTimeout(r,200));return 1`);
 const r3=await ev(`document.querySelectorAll(".bt-toast").forEach(t=>t.remove());document.querySelector(".v1529-allpresent").click();await new Promise(r=>setTimeout(r,200));return [...document.querySelectorAll(".bt-toast")].map(x=>x.innerText).join("|")`);
 ok("全部點過再按：提示已點過",r3.includes("全班都已經點過名了"),r3);
-// 點右上角切換：出席→遲到→請假→缺席→未到→出席
+// 點右上角切換：出席→遲到→請假→病假→缺席→未到→出席
 const r4=JSON.parse(await ev(`const id=__ids[0],ui=id=>st106AttendanceMeta(id).uiValue;const seq=[];const pts=[];
 const pill=()=>[...document.querySelectorAll("[data-v1529-card]")].find(c=>c.dataset.studentId===id).querySelector(".v1529-att");
 const sheet0=!!document.querySelector(".v1529-sheet");
-for(let i=0;i<5;i++){pill().click();await new Promise(r=>setTimeout(r,120));seq.push(ui(id)+":"+pill().innerText.trim());pts.push(st106Points(id)-__p0[id]);}
+for(let i=0;i<6;i++){pill().click();await new Promise(r=>setTimeout(r,120));seq.push(ui(id)+":"+pill().innerText.trim());pts.push(st106Points(id)-__p0[id]);}
 return JSON.stringify({seq,pts,sheet:!!document.querySelector(".v1529-sheet")||sheet0,p:st106Points(id)-__p0[id]})`));
 console.log(r4);
-ok("點狀態依序切換",r4.seq.map(x=>x.split(":")[0]).join(">")==="late>leave>absent>none>arrived",r4.seq);
-ok("切換時點數正確（離開出席扣回、回到出席再加）",JSON.stringify(r4.pts)==="[0,0,0,0,2]",r4.pts);
+ok("點狀態依序切換",r4.seq.map(x=>x.split(":")[0]).join(">")==="late>leave>sick>absent>none>arrived",r4.seq);
+ok("切換時點數正確（離開出席扣回、回到出席再加）",JSON.stringify(r4.pts)==="[0,0,0,0,0,2]",r4.pts);
 ok("點狀態不會打開面板或加點",!r4.sheet,r4);
 // 點數模式下點狀態也不會 +1
 const r5=await ev(`st106SetMode("points");await new Promise(r=>setTimeout(r,200));const id=__ids[2];const p=st106Points(id);

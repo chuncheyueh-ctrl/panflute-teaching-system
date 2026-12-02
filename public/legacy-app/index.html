@@ -234,6 +234,7 @@ textarea{min-height:95px;resize:vertical;line-height:1.6}
 .status-absent{background:#ffe1e1;color:#b13d3d}
 .status-late{background:#e6efff;color:#335aa8}
 .status-leave{background:#eee;color:#555}
+.status-sick{background:#efe7fb;color:#6a4fa3}
 .check-list{display:flex;gap:8px;flex-wrap:wrap}
 .check-chip{background:white;border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-size:14px;font-weight:900}
 .small-muted{color:var(--muted);font-size:12px;font-weight:800}
@@ -621,6 +622,11 @@ hr{border:0;border-top:1px solid var(--line);margin:18px 0}
   background:#e6efff !important;
   color:#335aa8 !important;
   border:1px solid #bad0ff !important;
+}
+.attendance-cell.status-sick{
+  background:#efe7fb !important;
+  color:#6a4fa3 !important;
+  border:1px solid #d6c7f0 !important;
 }
 .attendance-cell.status-leave{
   background:#eee6da !important;
@@ -1957,6 +1963,56 @@ body.dark-mode .hw-miss{background:#4a2420;color:#f5b7ae}
 .hw-btn{width:auto !important;margin:0 !important;min-height:40px;padding:6px 12px !important;border-radius:999px !important;border:1px solid var(--line) !important;background:var(--card) !important;color:var(--text) !important;font-weight:900;box-shadow:none !important;cursor:pointer}
 .hw-yes.on{background:#25b45b !important;border-color:#25b45b !important;color:#fff !important}
 .hw-no.on{background:#d95454 !important;border-color:#d95454 !important;color:#fff !important}
+/* 抽人、全班加點 */
+.pick-modal{width:min(460px,100%)}
+.pick-stage{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:200px;padding:10px;border-radius:18px;background:var(--gold-light)}
+.pick-photo{width:96px;height:96px;border-radius:24px;overflow:hidden;background:#e9ead7;display:flex;align-items:center;justify-content:center}
+.pick-photo-img{width:100%;height:100%;object-fit:cover;display:block}
+.pick-photo-fallback{font-size:48px;display:flex;align-items:center;justify-content:center;width:100%;height:100%}
+.pick-name{font-size:40px;font-weight:950;line-height:1.15;color:var(--text);text-align:center}
+.pick-name.rolling{opacity:.55}
+.pick-seat{font-size:15px;font-weight:800;color:var(--muted)}
+.pick-empty{font-size:18px;font-weight:900;color:var(--text);text-align:center;line-height:1.6}
+.pick-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.pick-actions .btn{width:auto !important;margin:0 !important;min-height:48px;padding:10px 20px !important;font-size:17px !important}
+.pick-done,.cp-skip{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--muted);font-weight:800}
+.pick-chip{display:inline-block;padding:2px 9px;border-radius:999px;background:var(--bg,#f3f1ea);border:1px solid var(--line);color:var(--text);font-weight:800}
+.cp-amounts{display:flex;gap:8px;flex-wrap:wrap}
+.cp-amt{min-width:64px;font-size:18px !important}
+.cp-amt.on{background:#d5ad33 !important;border-color:#d5ad33 !important;color:#fff !important}
+.cp-reason-label{display:flex !important;align-items:center;gap:8px;margin:0 !important;font-weight:800;color:var(--text) !important}
+.cp-reason-label input{flex:1;margin:0 !important}
+.cp-go{min-height:48px;font-size:16px !important}
+.rc-tools{display:inline-flex;gap:6px;margin-right:auto}
+.rc-tools .btn{width:auto !important;margin:0 !important;min-height:34px;padding:4px 12px !important;font-size:14px !important}
+body.v1529-clean-compact .v1529-tool{width:auto !important;margin:0 !important;padding:10px 14px;font-size:15px;white-space:nowrap}
+body.v1529-clean-compact .v1529-view{justify-content:flex-start;margin:-2px 0 10px}
+/* 開始上課：精簡小卡 */
+body.v1529-clean-compact .v1529-grid.is-compact{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+body.v1529-clean-compact .v1529-card.is-compact{min-height:0;padding:34px 6px 8px;gap:3px;border-radius:16px}
+body.v1529-clean-compact .v1529-card.is-compact .v1529-att{min-width:38px;height:24px;font-size:12px;padding:0 7px;top:5px;right:5px}
+body.v1529-clean-compact .v1529-card.is-compact .v1529-more{width:28px;height:28px;font-size:17px;top:5px;left:5px}
+.v1529-cname{font-weight:950;font-size:17px;line-height:1.2;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.v1529-cname small{font-size:12px;font-weight:800;color:var(--muted);margin-right:4px}
+.v1529-cpts{font-size:12px;font-weight:900;color:var(--muted);white-space:nowrap}
+body.dark-mode.v1529-clean-compact .v1529-card.is-compact .v1529-cname{color:#eef3ee}
+/* 需要關心 */
+.care-list{display:flex;flex-direction:column;gap:8px}
+.care-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.care-who{display:flex;flex-direction:column;min-width:120px}
+.care-tags{flex:1;display:flex;flex-wrap:wrap;gap:6px}
+.care-tag{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:850;background:#fff4cc;color:#6b4e00}
+.care-tag.care-absent{background:#fdecea;color:#b03a2e}
+.care-tag.care-homework{background:#e6efff;color:#335aa8}
+.care-tag.care-quiet{background:#e6f5ec;color:#1f7a4d}
+.care-go{width:auto !important;margin:0 !important}
+body.dark-mode .care-tag{background:#3a3218;color:#ffe9a8}
+body.dark-mode .care-tag.care-absent{background:#4a2420;color:#f5b7ae}
+body.dark-mode .care-tag.care-homework{background:#22304a;color:#b9cdf5}
+body.dark-mode .care-tag.care-quiet{background:#1f3a2c;color:#9fe0bd}
+body.dark-mode .status-sick,body.dark-mode .attendance-cell.status-sick{background:#352a4a !important;color:#d6c7f5 !important;border-color:#55447a !important}
+body.dark-mode .rc-btn.rc-sick:not(.on){background:#262b25 !important;color:#cdb9f5 !important}
+body.dark-mode .pick-chip{background:#262b25;color:#e6ece5;border-color:#45503f}
 .ec-title{font-size:19px;font-weight:900}
 .ec-sec{display:flex;flex-direction:column;gap:8px}
 .ec-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -2306,6 +2362,8 @@ body .rc-btn{display:inline-flex !important;align-items:center;gap:5px;width:aut
 body .rc-btn.rc-present{border-color:#9fd5bd !important;color:#2f755e !important;}
 body .rc-btn.rc-late{border-color:#b8cdf3 !important;color:#335aa8 !important;}
 body .rc-btn.rc-leave{color:#666 !important;}
+body .rc-btn.rc-sick{border-color:#d6c7f0 !important;color:#6a4fa3 !important;}
+body .rc-btn.rc-sick.on{background:#8467c4 !important;border-color:#8467c4 !important;color:#fff !important;}
 body .rc-btn.rc-absent{border-color:#f1b9b9 !important;color:#b13d3d !important;}
 body .rc-btn.rc-present.on{background:#3e9a78 !important;border-color:#3e9a78 !important;color:#fff !important;}
 body .rc-btn.rc-late.on{background:#4a74c9 !important;border-color:#4a74c9 !important;color:#fff !important;}
@@ -8824,7 +8882,7 @@ function generateWeeklyClassDates(termId,classId,startDate,weeks){
   render();
 }
 function cycleAttendance(studentId,classId,date){
-  const order = ["", "present", "leave", "late", "absent"];
+  const order = ["", "present", "leave", "sick", "late", "absent"];
   const current = attendanceStatus(studentId,classId,date);
   const next = order[(order.indexOf(current)+1) % order.length] || "";
   if(next){
@@ -9301,10 +9359,10 @@ function optionList(items, selectedId, labelFn = item => item.name){
   return items.map(item => `<option value="${item.id}" ${item.id === selectedId ? "selected" : ""}>${labelFn(item)}</option>`).join("");
 }
 function statusText(status){
-  return {present:"出席",absent:"缺席",late:"遲到",leave:"請假"}[status] || "尚未點名";
+  return {present:"出席",absent:"缺席",late:"遲到",leave:"請假",sick:"病假"}[status] || "尚未點名";
 }
 function statusClass(status){
-  return {present:"status-present",absent:"status-absent",late:"status-late",leave:"status-leave"}[status] || "";
+  return {present:"status-present",absent:"status-absent",late:"status-late",leave:"status-leave",sick:"status-sick"}[status] || "";
 }
 function escapeHtml(value){
   return String(value ?? "").replace(/[&<>"']/g, s => ({
@@ -12312,7 +12370,7 @@ function inTerm(rec, termId){
 function termSummaryRows(students, termId){
   const ids = new Set(students.map(s=>s.id));
   const by = list => { const m = new Map(); (list || []).forEach(x=>{ if(x && ids.has(x.studentId) && inTerm(x, termId)){ if(!m.has(x.studentId)) m.set(x.studentId, []); m.get(x.studentId).push(x); } }); return m; };
-  const att = by(state.attendance), pts = by(state.pointLogs), xp = by(state.growthLogs), red = by(state.redeemLogs), ex = by(state.examLogs);
+  const att = by(state.attendance), pts = by(state.pointLogs), xp = by(state.growthLogs), red = by(state.redeemLogs), ex = by(state.examLogs), hw = by(state.homeworkChecks);
   return students.map(st=>{
     const a = att.get(st.id) || [];
     const cnt = k => a.filter(r=>r.status === k).length;
@@ -12325,13 +12383,16 @@ function termSummaryRows(students, termId){
       .map(x=>String(x.feedback || "").trim()).filter(t=>t && !/^開始上課/.test(t) && !/^XP 修正/.test(t));
     return {
       student:st,
-      total:a.length, present:cnt("present"), late:cnt("late"), leave:cnt("leave"), absent:cnt("absent"),
+      total:a.length, present:cnt("present"), late:cnt("late"), leave:cnt("leave"), sick:cnt("sick"), absent:cnt("absent"),
       rate:a.length ? Math.round(cnt("present") / a.length * 100) : null,
       earned:p.reduce((s,x)=>s + Math.max(0, Number(x.amount)||0), 0),
       spent:p.reduce((s,x)=>s + Math.min(0, Number(x.amount)||0), 0),
       balance:Number(state.points?.[st.id]) || 0,
       xp:g.reduce((s,x)=>s + (Number(x.xp)||0), 0),
       forgot:fc.total || 0,
+      forgotDetail:forgotItems().filter(it=>fc[it.id]).map(it=>`${it.short} ${fc[it.id]}`).join("、"),
+      hwDone:(hw.get(st.id) || []).filter(x=>x.done===true).length,
+      hwTotal:(hw.get(st.id) || []).length,
       redeemCount:r.length, redeemNames:r.map(x=>x.rewardName || "獎品"),
       passCount:e.filter(x=>x.type === "pass").length,
       level:levelLabel(st),
@@ -12353,20 +12414,21 @@ function renderTermSummaryCard(students, scopeLabel){
         </div>
       </div>
       <div class="forgot-stats-actions"><button class="btn" onclick="tableCopy('termSummaryTable')">📋 複製表格（可貼到 Excel／Google 試算表）</button><button class="btn primary" onclick="openTermCards()">🖨️ 列印期末小卡</button></div>
-      <div class="note">共 ${rows.length} 位學生｜平均出席率 ${avg(r=>r.rate)}%｜平均獲得點數 ${avg(r=>r.earned)}｜平均 XP ${avg(r=>r.xp)}。出席率＝出席÷點名次數（遲到、請假另列）；點數、XP、兌換只算這學期，「目前點數」是現在的餘額。</div>
+      <div class="note">共 ${rows.length} 位學生｜平均出席率 ${avg(r=>r.rate)}%｜平均獲得點數 ${avg(r=>r.earned)}｜平均 XP ${avg(r=>r.xp)}。出席率＝出席÷點名次數（遲到、請假、病假另列）；點數、XP、兌換只算這學期，「目前點數」是現在的餘額。</div>
       ${rows.length ? `
       <div class="term-summary-wrap">
         <table class="table" id="termSummaryTable">
-          <tr><th>學生</th><th>班級</th><th>出席率</th><th>出席</th><th>遲到</th><th>請假</th><th>缺席</th><th>獲得點數</th><th>使用點數</th><th>目前點數</th><th>XP</th><th>忘帶</th><th>兌換</th><th>升級</th><th>目前等級</th><th>老師回饋（最近 3 則）</th></tr>
+          <tr><th>學生</th><th>班級</th><th>出席率</th><th>出席</th><th>遲到</th><th>請假</th><th>病假</th><th>缺席</th><th>獲得點數</th><th>使用點數</th><th>目前點數</th><th>XP</th><th>忘帶</th><th>功課（做了／檢查）</th><th>兌換</th><th>升級</th><th>目前等級</th><th>老師回饋（最近 3 則）</th></tr>
           ${rows.map(r=>`
             <tr>
               <td><b>${escapeHtml(r.student.name)}</b></td>
               <td>${escapeHtml(studentClassNames(r.student.id))}</td>
               <td class="${r.rate !== null && r.rate < 80 ? "forgot-hot" : ""}">${r.rate === null ? "－" : r.rate + "%"}</td>
-              <td>${r.present}/${r.total}</td><td>${r.late || ""}</td><td>${r.leave || ""}</td><td class="${r.absent >= 3 ? "forgot-hot" : ""}">${r.absent || ""}</td>
+              <td>${r.present}/${r.total}</td><td>${r.late || ""}</td><td>${r.leave || ""}</td><td>${r.sick || ""}</td><td class="${r.absent >= 3 ? "forgot-hot" : ""}">${r.absent || ""}</td>
               <td>${r.earned ? "+" + r.earned : ""}</td><td>${r.spent || ""}</td><td><b>${r.balance}</b></td>
               <td>${r.xp || ""}</td>
               <td class="${r.forgot >= forgotAlertThreshold() ? "forgot-hot" : ""}">${r.forgot || ""}</td>
+              <td class="${r.hwTotal - r.hwDone >= 2 ? "forgot-hot" : ""}">${r.hwTotal ? `${r.hwDone}/${r.hwTotal}` : ""}</td>
               <td title="${escapeHtml(r.redeemNames.join("、"))}">${r.redeemCount ? `${r.redeemCount}（${escapeHtml(r.redeemNames.join("、"))}）` : ""}</td>
               <td>${r.passCount || ""}</td>
               <td>${escapeHtml(r.level)}</td>
@@ -12381,7 +12443,7 @@ let __termCardSource = null, __termCardEdits = {};
 function termCardHtml(r, termId){
   const st = r.student;
   const words = __termCardEdits[`${termId}|${st.id}`] ?? r.feedback.join("。");
-  const att = r.total ? `出席 ${r.present} 次${r.late ? `、遲到 ${r.late} 次` : ""}${r.leave ? `、請假 ${r.leave} 次` : ""}${r.absent ? `、缺席 ${r.absent} 次` : ""}（共 ${r.total} 堂，出席率 ${r.rate}%）` : "這學期沒有點名紀錄";
+  const att = r.total ? `出席 ${r.present} 次${r.late ? `、遲到 ${r.late} 次` : ""}${r.leave ? `、請假 ${r.leave} 次` : ""}${r.sick ? `、病假 ${r.sick} 次` : ""}${r.absent ? `、缺席 ${r.absent} 次` : ""}（共 ${r.total} 堂，出席率 ${r.rate}%）` : "這學期沒有點名紀錄";
   return `
     <article class="term-card" data-sid="${escapeHtml(st.id)}">
       <header><div class="term-card-name">🎵 ${escapeHtml(st.name)}</div><div class="term-card-sub">${escapeHtml(studentClassNames(st.id))}｜${escapeHtml(termName(termId))}</div></header>
@@ -12389,6 +12451,8 @@ function termCardHtml(r, termId){
         <dt>目前等級</dt><dd>${escapeHtml(r.level)}${r.passCount ? `（這學期升級 ${r.passCount} 次）` : ""}</dd>
         <dt>出席</dt><dd>${escapeHtml(att)}</dd>
         <dt>成長</dt><dd>累積 ${r.xp} XP｜獲得 ${r.earned} 點</dd>
+        <dt>回家功課</dt><dd>${r.hwTotal ? `檢查 ${r.hwTotal} 次，做了 ${r.hwDone} 次（${Math.round(r.hwDone / r.hwTotal * 100)}%）` : "這學期沒有檢查紀錄"}</dd>
+        <dt>忘帶</dt><dd>${r.forgot ? `${r.forgot} 次（${escapeHtml(r.forgotDetail)}）` : "沒有忘帶 👍"}</dd>
       </dl>
       <div class="term-card-words-label">老師的話</div>
       <div class="term-card-words" contenteditable="true" oninput="__termCardEdits['${termId}|${escapeHtml(st.id)}']=this.innerText">${escapeHtml(words)}</div>
@@ -12404,7 +12468,7 @@ function openTermCards(){
   view.innerHTML = `
     <div class="term-cards-toolbar">
       <div><b>🖨️ 期末小卡｜${escapeHtml(src.scopeLabel)}｜${escapeHtml(termName(src.termId))}｜${rows.length} 張</b>
-        <div class="small-muted">「老師的話」可以直接點進去修改（只用在這次列印，不會改到成長日誌）。空白的會留線，可以列印後手寫。</div></div>
+        <div class="small-muted">「老師的話」可以直接點進去修改（只用在這次列印，不會改到成長日誌）。空白的會留線，可以列印後手寫。要存成 PDF：按「列印」後，印表機選「另存為 PDF」（iPad 在列印畫面按分享 → 儲存到檔案）。</div></div>
       <div class="term-cards-actions"><button class="btn primary" onclick="window.print()">🖨️ 列印</button><button class="btn" onclick="closeTermCards()">關閉</button></div>
     </div>
     <div class="term-cards">${rows.map(r=>termCardHtml(r, src.termId)).join("")}</div>`;
@@ -12460,6 +12524,7 @@ function renderClassroomRollcall(students){
   const compact = rollcallCompact();
   container.innerHTML = `
     <div class="rc-view-switch" role="group" aria-label="點名版面">
+      <span class="rc-tools"><button type="button" class="btn" onclick="openPickStudent()">🎲 抽人</button><button type="button" class="btn" onclick="openClassPoints()">🎁 全班加點</button></span>
       <span>版面</span>
       <button type="button" class="${compact ? "" : "active"}" aria-pressed="${!compact}" onclick="setRollcallCompact(false)">一般</button>
       <button type="button" class="${compact ? "active" : ""}" aria-pressed="${compact}" onclick="setRollcallCompact(true)">精簡（一次看更多人）</button>
@@ -12491,7 +12556,7 @@ function renderClassroomRollcall(students){
               <div class="rc-group">
                 <span class="rc-label">出席</span>
                 <div class="rc-btns">
-                  ${[["present",`出席 +${state.settings.attendPoint}`,"rc-present"],["late","遲到","rc-late"],["leave","請假","rc-leave"],["absent","缺席","rc-absent"]].map(([v,label,cls])=>`
+                  ${[["present",`出席 +${state.settings.attendPoint}`,"rc-present"],["late","遲到","rc-late"],["leave","請假","rc-leave"],["sick","病假","rc-sick"],["absent","缺席","rc-absent"]].map(([v,label,cls])=>`
                     <button class="rc-btn ${cls} ${status===v?"on":""}" aria-pressed="${status===v}" onclick="setAttendance('${student.id}','${classContext.classId}','${classContext.date}','${v}')">${label}</button>
                   `).join("")}
                 </div>
@@ -12571,7 +12636,8 @@ function renderClassroomAttendanceTable(students){
   const leaveToday = students.filter(s => attendanceStatus(s.id,classContext.classId,classContext.date) === "leave").length;
   const lateToday = students.filter(s => attendanceStatus(s.id,classContext.classId,classContext.date) === "late").length;
   const absentToday = students.filter(s => attendanceStatus(s.id,classContext.classId,classContext.date) === "absent").length;
-  const unsetToday = students.length - presentToday - leaveToday - lateToday - absentToday;
+  const sickToday = students.filter(s => attendanceStatus(s.id,classContext.classId,classContext.date) === "sick").length;
+  const unsetToday = students.length - presentToday - leaveToday - sickToday - lateToday - absentToday;
 
   document.getElementById("classroomBody").innerHTML = `
     <div class="attendance-summary">
@@ -12579,13 +12645,14 @@ function renderClassroomAttendanceTable(students){
       <span class="summary-chip">今日總人數 ${students.length}</span>
       <span class="summary-chip">出席 ${presentToday}</span>
       <span class="summary-chip">請假 ${leaveToday}</span>
+      <span class="summary-chip">病假 ${sickToday}</span>
       <span class="summary-chip">遲到 ${lateToday}</span>
       <span class="summary-chip">缺席 ${absentToday}</span>
       <span class="summary-chip">未點名 ${unsetToday}</span>
     </div>
 
     <div class="note">
-      這裡是「整學期出席表」。先用下方產生每週上課日，也可手動新增/刪除日期。表格中的格子可直接點擊切換：尚未點名 → 出席 → 請假 → 遲到 → 缺席 → 尚未點名。
+      這裡是「整學期出席表」。先用下方產生每週上課日，也可手動新增/刪除日期。表格中的格子可直接點擊切換：尚未點名 → 出席 → 請假 → 病假 → 遲到 → 缺席 → 尚未點名。
     </div>
 
     <div class="card" style="margin:12px 0">
@@ -12635,7 +12702,7 @@ function renderClassroomAttendanceTable(students){
 }
 
 function attendanceShortText(status){
-  return {present:"✓",leave:"假",late:"遲",absent:"缺"}[status] || "—";
+  return {present:"✓",leave:"假",sick:"病",late:"遲",absent:"缺"}[status] || "—";
 }
 
 
@@ -13544,7 +13611,7 @@ function setHomeworkCheck(sid, done){
 function addPointsQuiet(studentId, amount, reason){
   const value = Number(amount) || 0;
   state.points[studentId] = (Number(state.points[studentId]) || 0) + value;
-  state.pointLogs.push({id:makeId(), studentId, amount:value, reason, date:new Date().toISOString()});
+  state.pointLogs.push({id:makeId(), studentId, classId:classContext.classId || "", schoolId:classContext.schoolId || "", amount:value, reason, date:new Date().toISOString()});
   const student = findById(state.students,studentId);
   try{ recordActivity("points", `${student?.name || "學生"} ${value >= 0 ? "+" : ""}${value}｜${reason}`, {studentId,amount:value,reason}); }catch(e){}
 }
@@ -13655,6 +13722,275 @@ function confirmEndClassPrompt(){
   }catch(e){ console.warn("endClassPrompt save", e); }
   closeEndClassPrompt();
   finishStartClass();
+}
+
+/* =========================================================
+   2026-12-02 第二批：抽人、全班加點、精簡小卡、需要關心（學期摘要另外加了功課、忘帶）
+   病假：出席狀態多一種 sick（跟請假一樣不算出席、不加點，統計另列）
+   ========================================================= */
+function btClassStudents(){
+  try{ if(typeof startClassMode !== "undefined" && startClassMode && typeof st106Students === "function") return st106Students(); }catch(e){}
+  return studentsByClass(classContext.classId);
+}
+function btTodayStatus(sid){ return attendanceStatus(sid, classContext.classId, classContext.date); }
+function btRerender(){ try{ forgotRerender(); }catch(e){ try{ render(); }catch(_){} } }
+
+/* ---------- 7. 開始上課：精簡小卡（座號＋名字＋點數），記在這台裝置；沒選過時 16 人以上自動精簡 ---------- */
+function startCompactOn(count){
+  let v = null;
+  try{ v = localStorage.getItem("bt_start_compact"); }catch(e){}
+  if(v === "1") return true;
+  if(v === "0") return false;
+  return Number(count) >= 16;
+}
+function setStartCompact(on){
+  try{ localStorage.setItem("bt_start_compact", on ? "1" : "0"); }catch(e){}
+  const y = window.scrollY;
+  try{ renderStartClassMode(); }catch(e){}
+  requestAnimationFrame(()=>window.scrollTo(0, y));
+}
+
+/* ---------- 5. 抽人：只抽今天有到的；可以不重複（今天這班抽過的先跳過） ---------- */
+let pickCurrent = null, pickRolling = null;
+function pickKey(){ return `${classContext.classId}|${iso8601Date(classContext.date)}`; }
+function pickedToday(){
+  try{ const m = JSON.parse(localStorage.getItem("bt_pick_done") || "{}"); return Array.isArray(m[pickKey()]) ? m[pickKey()] : []; }catch(e){ return []; }
+}
+function savePickedToday(ids){
+  try{
+    const m = JSON.parse(localStorage.getItem("bt_pick_done") || "{}");
+    const day = iso8601Date(classContext.date);
+    Object.keys(m).forEach(k=>{ if(!k.endsWith("|" + day)) delete m[k]; });
+    m[pickKey()] = ids;
+    localStorage.setItem("bt_pick_done", JSON.stringify(m));
+  }catch(e){}
+}
+function pickNoRepeat(){ try{ return localStorage.getItem("bt_pick_repeat") !== "1"; }catch(e){ return true; } }
+function setPickNoRepeat(on){ try{ localStorage.setItem("bt_pick_repeat", on ? "0" : "1"); }catch(e){} renderPickStudent(); }
+/* 可以抽的人：出席、遲到；全班都還沒點名時，除了請假／病假／缺席都可以抽 */
+function pickPool(){
+  const list = btClassStudents();
+  const here = list.filter(st=>["present","late"].includes(btTodayStatus(st.id)));
+  const noneMarked = list.every(st=>!btTodayStatus(st.id));
+  const pool = here.length ? here : (noneMarked ? list : []);
+  return {pool, noneMarked: !here.length && noneMarked};
+}
+function pickCandidates(){
+  const {pool} = pickPool();
+  if(!pickNoRepeat()) return pool;
+  const done = new Set(pickedToday());
+  return pool.filter(st=>!done.has(st.id));
+}
+function openPickStudent(){
+  closePickStudent(true);
+  pickCurrent = null;
+  const v = document.createElement("div");
+  v.id = "pickStudent"; v.className = "bt-modal-wrap";
+  v.addEventListener("click", e=>{ if(e.target === v) closePickStudent(); });
+  document.body.appendChild(v);
+  renderPickStudent();
+  doPickStudent();
+}
+function closePickStudent(silent){
+  const had = !!document.getElementById("pickStudent");
+  if(pickRolling){ clearInterval(pickRolling); pickRolling = null; }
+  document.getElementById("pickStudent")?.remove();
+  if(had && !silent) btRerender();
+}
+function doPickStudent(){
+  const cands = pickCandidates();
+  if(pickRolling){ clearInterval(pickRolling); pickRolling = null; }
+  if(!cands.length){ pickCurrent = null; renderPickStudent(); return null; }
+  const winner = cands[Math.floor(Math.random() * cands.length)];
+  pickCurrent = {id:winner.id, given:false};
+  if(pickNoRepeat() || !pickedToday().includes(winner.id)) savePickedToday([...pickedToday().filter(x=>x !== winner.id), winner.id]);
+  /* 名字快速跳幾下再停（約 0.7 秒） */
+  let n = 0;
+  const v = document.getElementById("pickStudent");
+  const nameEl = v?.querySelector(".pick-name");
+  if(nameEl && cands.length > 1){
+    nameEl.classList.add("rolling");
+    pickRolling = setInterval(()=>{
+      n++;
+      const r = cands[Math.floor(Math.random() * cands.length)];
+      nameEl.textContent = r.name;
+      if(n >= 10){ clearInterval(pickRolling); pickRolling = null; renderPickStudent(); }
+    }, 70);
+  }else renderPickStudent();
+  return winner.id;
+}
+function resetPickStudent(){ savePickedToday([]); pickCurrent = null; doPickStudent(); }
+function pickGivePoint(){
+  if(!pickCurrent || pickCurrent.given) return;
+  addPointsQuiet(pickCurrent.id, 1, "抽到上台");
+  pickCurrent.given = true;
+  saveState();
+  try{ markDirty("抽人加點"); }catch(e){}
+  renderPickStudent();
+}
+function renderPickStudent(){
+  const v = document.getElementById("pickStudent");
+  if(!v) return;
+  const {pool, noneMarked} = pickPool();
+  const done = pickedToday();
+  const left = pickCandidates().length;
+  const st = pickCurrent ? findById(state.students, pickCurrent.id) : null;
+  const doneNames = done.map(id=>findById(state.students, id)?.name).filter(Boolean);
+  let main;
+  if(st){
+    main = `<div class="pick-photo">${studentPhotoHtml(st, "pick-photo-img", {fallbackClass:"pick-photo-fallback"})}</div>
+      <div class="pick-name">${escapeHtml(st.name)}</div>
+      ${st.seat ? `<div class="pick-seat">座號 ${escapeHtml(st.seat)}</div>` : ""}`;
+  }else if(!pool.length){
+    main = `<div class="pick-empty">今天沒有出席的同學可以抽。<br>先點名再抽。</div>`;
+  }else{
+    main = `<div class="pick-empty">今天每位都抽過了 🎉</div>`;
+  }
+  v.innerHTML = `<div class="bt-modal pick-modal" role="dialog" aria-label="抽人">
+    <div class="hw-head"><b>🎲 抽人</b><button type="button" class="btn hw-close" onclick="closePickStudent()">關閉</button></div>
+    <div class="pick-stage">${main}</div>
+    <div class="pick-actions">
+      ${left ? `<button type="button" class="btn primary pick-again" onclick="doPickStudent()">🎲 ${st ? "再抽一位" : "抽一位"}</button>` : (pool.length ? `<button type="button" class="btn primary pick-reset" onclick="resetPickStudent()">🔄 重新開始抽</button>` : "")}
+      ${st ? `<button type="button" class="btn gold pick-point" ${pickCurrent.given ? "disabled" : ""} onclick="pickGivePoint()">${pickCurrent.given ? "已 +1 點 ✓" : "🎁 +1 點"}</button>` : ""}
+    </div>
+    <label class="hw-bonus"><input type="checkbox" ${pickNoRepeat() ? "checked" : ""} onchange="setPickNoRepeat(this.checked)"> 不重複（今天抽過的先跳過）</label>
+    <div class="hw-sum pick-info">${noneMarked ? "還沒點名，先從全班抽（請假、病假、缺席的不會抽到）。" : `從今天有到的 ${pool.length} 位裡抽。`}${pickNoRepeat() && pool.length ? (left ? `還有 ${left} 位沒抽過。` : "今天每位都抽過了 🎉") : ""}</div>
+    ${doneNames.length ? `<div class="pick-done"><span>今天抽過：</span>${doneNames.map(n=>`<span class="pick-chip">${escapeHtml(n)}</span>`).join("")}</div>` : ""}
+  </div>`;
+}
+
+/* ---------- 6. 全班加點：只加今天有到的（請假、病假、缺席不加），可以復原 ---------- */
+let classPointsAmount = 1;
+function classPointsTargets(){
+  const list = btClassStudents();
+  const noneMarked = list.every(st=>!btTodayStatus(st.id));
+  const yes = noneMarked ? list : list.filter(st=>["present","late"].includes(btTodayStatus(st.id)));
+  const no = noneMarked ? [] : list.filter(st=>!["present","late"].includes(btTodayStatus(st.id)));
+  return {yes, no, noneMarked};
+}
+function openClassPoints(){
+  closeClassPoints(true);
+  classPointsAmount = 1;
+  const v = document.createElement("div");
+  v.id = "classPoints"; v.className = "bt-modal-wrap";
+  v.addEventListener("click", e=>{ if(e.target === v) closeClassPoints(); });
+  document.body.appendChild(v);
+  renderClassPoints();
+}
+function closeClassPoints(silent){
+  const had = !!document.getElementById("classPoints");
+  document.getElementById("classPoints")?.remove();
+  if(had && !silent) btRerender();
+}
+function setClassPointsAmount(n){
+  const reason = document.getElementById("classPointsReason")?.value;
+  classPointsAmount = n;
+  renderClassPoints();
+  if(reason !== undefined){ const r = document.getElementById("classPointsReason"); if(r) r.value = reason; }
+}
+function renderClassPoints(){
+  const v = document.getElementById("classPoints");
+  if(!v) return;
+  const {yes, no, noneMarked} = classPointsTargets();
+  const label = s=>({leave:"請假", sick:"病假", absent:"缺席"})[s] || "未到";
+  v.innerHTML = `<div class="bt-modal cp-modal" role="dialog" aria-label="全班加點">
+    <div class="hw-head"><b>🎁 全班加點</b><button type="button" class="btn hw-close" onclick="closeClassPoints()">取消</button></div>
+    <div class="cp-amounts">${[1,2,3,5].map(n=>`<button type="button" class="hw-btn cp-amt ${classPointsAmount===n ? "on" : ""}" onclick="setClassPointsAmount(${n})">+${n}</button>`).join("")}</div>
+    <label class="cp-reason-label">原因<input id="classPointsReason" type="text" value="全班表現好" maxlength="30"></label>
+    <div class="hw-sum">${noneMarked ? `還沒點名，會加給全班 ${yes.length} 位。` : `加給今天有到的 ${yes.length} 位。`}</div>
+    ${no.length ? `<div class="cp-skip"><b>不加：</b>${no.map(st=>`<span class="pick-chip">${escapeHtml(st.name)}（${label(btTodayStatus(st.id))}）</span>`).join("")}</div>` : ""}
+    <div class="ec-actions"><span></span><button type="button" class="btn primary cp-go" ${yes.length ? "" : "disabled"} onclick="confirmClassPoints()">全班 +${classPointsAmount} 點（${yes.length} 位）</button></div>
+  </div>`;
+}
+function confirmClassPoints(){
+  const {yes} = classPointsTargets();
+  if(!yes.length) return;
+  const n = classPointsAmount;
+  const reason = (document.getElementById("classPointsReason")?.value || "").trim() || "全班加點";
+  const ids = yes.map(st=>st.id);
+  ids.forEach(id=>addPointsQuiet(id, n, `全班加點：${reason}`));
+  saveState();
+  try{ markDirty(`全班加點 +${n}`); }catch(e){}
+  closeClassPoints();
+  try{
+    showToast(`已幫 ${ids.length} 位各加 ${n} 點`, {icon:"🎁 ", ms:7000, actionLabel:"復原", onAction:()=>{
+      ids.forEach(id=>addPointsQuiet(id, -n, `全班加點（復原）：${reason}`));
+      saveState();
+      try{ markDirty("全班加點復原"); }catch(e){}
+      btRerender();
+      showToast(`已復原 ${ids.length} 位的加點`, {icon:"↩️ "});
+    }});
+  }catch(e){}
+}
+
+/* ---------- 9. 需要關心：這學期常缺席、常忘帶、功課常沒做、好幾堂沒有成長紀錄 ---------- */
+const CARE_ABSENT = 3, CARE_HOMEWORK = 2;
+function careQuietCount(studentId, lastLog, attDates){
+  const since = lastLog.get(studentId) || "";
+  const dates = attDates.get(studentId);
+  if(!dates) return 0;
+  let n = 0; dates.forEach(d=>{ if(d > since) n++; });
+  return n;
+}
+function careRows(students, termId){
+  const ids = new Set(students.map(s=>s.id));
+  const todayIso = today();
+  const lastLog = new Map();
+  ensureArray(state.growthLogs).forEach(g=>{
+    if(!g || !ids.has(g.studentId)) return;
+    const d = String(g.date || g.createdAt || "").slice(0,10);
+    if(d && (!lastLog.has(g.studentId) || d > lastLog.get(g.studentId))) lastLog.set(g.studentId, d);
+  });
+  const attDates = new Map(), absent = new Map();
+  ensureArray(state.attendance).forEach(a=>{
+    if(!a || !ids.has(a.studentId)) return;
+    const d = iso8601Date(a.date);
+    if(["present","late"].includes(a.status) && d < todayIso){
+      if(!attDates.has(a.studentId)) attDates.set(a.studentId, new Set());
+      attDates.get(a.studentId).add(d);
+    }
+    if(a.status === "absent" && inTerm(a, termId)) absent.set(a.studentId, (absent.get(a.studentId) || 0) + 1);
+  });
+  const hwMiss = new Map();
+  homeworkChecks().forEach(x=>{ if(x && ids.has(x.studentId) && x.done === false && inTerm(x, termId)) hwMiss.set(x.studentId, (hwMiss.get(x.studentId) || 0) + 1); });
+  return students.map(st=>{
+    const reasons = [];
+    const ab = absent.get(st.id) || 0;
+    if(ab >= CARE_ABSENT) reasons.push({k:"absent", t:`缺席 ${ab} 次`});
+    const fg = forgotFrequentItems(st.id, termId);
+    if(fg.length) reasons.push({k:"forgot", t:`常忘帶：${fg.map(x=>`${x.short} ${x.count} 次`).join("、")}`});
+    const hm = hwMiss.get(st.id) || 0;
+    if(hm >= CARE_HOMEWORK) reasons.push({k:"homework", t:`功課沒做 ${hm} 次`});
+    const q = careQuietCount(st.id, lastLog, attDates);
+    if(q >= QUIET_LESSONS) reasons.push({k:"quiet", t:`${q} 堂沒有成長紀錄`});
+    return {student:st, reasons};
+  }).filter(r=>r.reasons.length).sort((a,b)=>b.reasons.length - a.reasons.length || String(a.student.name).localeCompare(String(b.student.name), "zh-Hant"));
+}
+function careGoClass(studentId){
+  const cls = classesOfStudent(studentId).find(c=>c.active !== false);
+  if(!cls) return;
+  classContext.schoolId = cls.schoolId;
+  classContext.classId = cls.id;
+  classContext.__manualOverride = true;
+  document.querySelector('.nav button[data-page="classroom"]')?.click();
+}
+function renderCareCard(students, scopeLabel){
+  const termId = currentAcademicTermId();
+  const rows = careRows(students, termId);
+  const icon = {absent:"🚪", forgot:"🎒", homework:"🏠", quiet:"🌱"};
+  return `
+    <section class="card col-12 care-card">
+      <h3>💛 需要關心｜${escapeHtml(scopeLabel)}｜${escapeHtml(termName(termId))}</h3>
+      <div class="note">列出這學期：缺席 ${CARE_ABSENT} 次以上、常忘帶（${forgotAlertThreshold()} 次以上）、回家功課沒做 ${CARE_HOMEWORK} 次以上、出席 ${QUIET_LESSONS} 堂以上沒有成長紀錄的同學。請假、病假不算缺席。</div>
+      ${rows.length ? `
+      <div class="care-list">${rows.map(r=>`
+        <div class="care-row" data-sid="${escapeHtml(r.student.id)}">
+          <div class="care-who"><b>${escapeHtml(r.student.name)}</b><span class="small-muted">${escapeHtml(studentClassNames(r.student.id))}</span></div>
+          <div class="care-tags">${r.reasons.map(x=>`<span class="care-tag care-${x.k}">${icon[x.k]} ${escapeHtml(x.t)}</span>`).join("")}</div>
+          <button type="button" class="btn care-go" onclick="careGoClass('${escapeHtml(r.student.id)}')">去這班</button>
+        </div>`).join("")}
+      </div>` : `<div class="note">目前沒有需要特別注意的同學 👍</div>`}
+    </section>`;
 }
 
 function iso8601Date(d){
@@ -15216,6 +15552,7 @@ function renderStats(){
       <button class="${statsTab==='rewards'?'active':''}" onclick="statsTab='rewards'; render()">兌換統計</button>
       <button class="${statsTab==='forgot'?'active':''}" onclick="statsTab='forgot'; render()">🎒 忘帶統計</button>
       <button class="${statsTab==='summary'?'active':''}" onclick="statsTab='summary'; render()">🧾 學期摘要</button>
+      <button class="${statsTab==='care'?'active':''}" onclick="statsTab='care'; render()">💛 需要關心</button>
       <button class="${statsTab==='logs'?'active':''}" onclick="statsTab='logs'; render()">操作紀錄</button>
     </div>
 
@@ -15310,6 +15647,7 @@ function renderStats(){
 
       ${statsTab==='forgot' ? renderForgotStatsCard(students, scopeLabel) : ""}
       ${statsTab==='summary' ? renderTermSummaryCard(students, scopeLabel) : ""}
+      ${statsTab==='care' ? renderCareCard(students, scopeLabel) : ""}
       ${statsTab==='logs' ? `
         <section class="card col-12">
           <h3>📝 最近操作紀錄</h3>
@@ -17330,6 +17668,7 @@ function start933AttendanceMeta(studentId){
     arrived:{label:"已到",color:"#25b45b"},
     none:{label:"未到",color:"#9a9a9a"},
     leave:{label:"請假",color:"#e3b341"},
+    sick:{label:"病假",color:"#8467c4"},
     absent:{label:"缺席",color:"#d9534f"}
   };
   return map[val] || map.arrived;
@@ -17563,6 +17902,7 @@ function sc939AttendanceMeta(studentId){
     arrived:{label:"已到",color:"#25b45b"},
     none:{label:"未到",color:"#9a9a9a"},
     leave:{label:"請假",color:"#e3b341"},
+    sick:{label:"病假",color:"#8467c4"},
     absent:{label:"缺席",color:"#d9534f"}
   };
   return map[val] || map.arrived;
@@ -17701,6 +18041,7 @@ function sc939RenderStudentCard(st){
               <option value="arrived" ${sc939Attendance[st.id]==='arrived'||!sc939Attendance[st.id]?'selected':''}>已到</option>
               <option value="none" ${sc939Attendance[st.id]==='none'?'selected':''}>未到</option>
               <option value="leave" ${sc939Attendance[st.id]==='leave'?'selected':''}>請假</option>
+              <option value="sick" ${sc939Attendance[st.id]==='sick'?'selected':''}>病假</option>
               <option value="absent" ${sc939Attendance[st.id]==='absent'?'selected':''}>缺席</option>
             </select>
           </div>
@@ -18705,6 +19046,7 @@ function st106AttendanceMeta(id){
     arrived:{label:"已到",color:"#25b45b"},
     none:{label:"未到",color:"#9a9a9a"},
     leave:{label:"請假",color:"#e3b341"},
+    sick:{label:"病假",color:"#8467c4"},
     absent:{label:"缺席",color:"#d9534f"}
   };
   return map[val] || map.arrived;
@@ -20455,6 +20797,7 @@ function st111ProfileBlock(st){
           <option value="arrived" ${st106Attendance[st.id]==='arrived'||!st106Attendance[st.id]?'selected':''}>已到</option>
           <option value="none" ${st106Attendance[st.id]==='none'?'selected':''}>未到</option>
           <option value="leave" ${st106Attendance[st.id]==='leave'?'selected':''}>請假</option>
+          <option value="sick" ${st106Attendance[st.id]==='sick'?'selected':''}>病假</option>
           <option value="absent" ${st106Attendance[st.id]==='absent'?'selected':''}>缺席</option>
         </select>
       </div>
@@ -31457,6 +31800,7 @@ ST160_StateGuard.install();
     const v = attendanceValue(id);
     if(v === 'absent') return {color:'#b5b5b5', label:'缺席'};
     if(v === 'leave') return {color:'#d6b45c', label:'請假'};
+    if(v === 'sick') return {color:'#8467c4', label:'病假'};
     if(v === 'none') return {color:'#b7b7b7', label:'未到'};
     if(v === 'late') return {color:'#f59e0b', label:'遲到'};
     return {color:'#25b45b', label:'已到'};
@@ -31474,9 +31818,20 @@ ST160_StateGuard.install();
     const att = attendanceMeta(st.id);
     const mage = mageProfile(st);
     const isSelected = window.__v1529.selectedSid === st.id;
-    const off = ['absent','leave','none'].includes(attendanceValue(st.id));
+    const off = ['absent','leave','sick','none'].includes(attendanceValue(st.id));
     const pointsMode = window.st106Mode === 'points';
     const tap = pointsMode ? `v1529CardTap('${esc(st.id)}')` : `v1529SelectStudent('${esc(st.id)}')`;
+    /* 精簡小卡：只有座號、名字、點數和標記，一個畫面看得到全班 */
+    if(compactCards) return `
+      <button type="button" class="v1529-card is-compact ${isSelected?'selected':''} ${off?'muted':''} ${pointsMode?'tap-points':''}" data-v1529-card="1" data-student-id="${esc(st.id)}" onclick="${tap}">
+        <span class="v1529-att" role="button" style="--att:${esc(att.color)}" aria-label="${esc(st.name || '')}：${esc(att.label)}，點一下切換出席狀態" onclick="event.stopPropagation();v1529CycleAttendance('${esc(st.id)}')">${esc(att.label)}</span>
+        ${pointsMode ? `<span class="v1529-more" role="button" aria-label="打開${esc(st.name || '')}的詳細面板" onclick="event.stopPropagation();v1529SelectStudent('${esc(st.id)}')">⋯</span>` : ''}
+        <span class="v1529-cname">${st.seat ? `<small>${esc(st.seat)}</small>` : ''}${esc(st.name || '未命名')}</span>
+        <span class="v1529-cpts">🎁 ${points(st)}　✨ ${xp(st)}</span>
+        ${typeof forgotBadgeHtml === 'function' ? forgotBadgeHtml(st.id) : ''}
+        ${typeof quietBadgeHtml === 'function' ? quietBadgeHtml(st.id) : ''}
+      </button>
+    `;
     return `
       <button type="button" class="v1529-card ${isSelected?'selected':''} ${off?'muted':''} ${pointsMode?'tap-points':''}" data-v1529-card="1" data-student-id="${esc(st.id)}" onclick="${tap}">
         <span class="v1529-att" role="button" style="--att:${esc(att.color)}" aria-label="${esc(st.name || '')}：${esc(att.label)}，點一下切換出席狀態" onclick="event.stopPropagation();v1529CycleAttendance('${esc(st.id)}')">${esc(att.label)}</span>
@@ -31490,6 +31845,7 @@ ST160_StateGuard.install();
       </button>
     `;
   }
+  let compactCards = false;
   function drawerHtml(list){
     const sid = window.__v1529.selectedSid;
     const st = list.find(s=>s.id===sid) || null;
@@ -31686,6 +32042,7 @@ ST160_StateGuard.install();
     const keepSheet = oldSheet && oldSheet.dataset.sid === window.__v1529.selectedSid ? oldSheet.scrollTop : 0;
     document.body.classList.toggle('v1529-sheet-open', !!(window.__v1529.selectedSid && list.some(x=>x.id === window.__v1529.selectedSid)));
     const pointsMode = window.st106Mode === 'points';
+    try{ compactCards = typeof startCompactOn === 'function' ? startCompactOn(list.length) : false; }catch(e){ compactCards = false; }
     app.innerHTML = `
       <div class="v1529-shell">
         <div class="v1529-header">
@@ -31717,6 +32074,8 @@ ST160_StateGuard.install();
                   <div class="v1529-hint">${pointsMode ? '點小卡直接 +1 點；按小卡左上角「⋯」打開詳細面板。' : '點學生小卡，打開角色詳細面板。'}點右上角的出席狀態可以切換。</div>
                 </div>
                 <div class="v1529-head-right">
+                  <button type="button" class="btn v1529-tool" onclick="openPickStudent()">🎲 抽人</button>
+                  <button type="button" class="btn v1529-tool" onclick="openClassPoints()">🎁 全班加點</button>
                   <button type="button" class="btn primary v1529-allpresent" onclick="v1529AllPresent()">✅ 全班出席</button>
                   <div class="badge">到課 ${list.filter(x=>['arrived','late'].includes(attUi(x.id))).length}／${list.length} 人</div>
                 </div>
@@ -31726,8 +32085,13 @@ ST160_StateGuard.install();
                 <button class="${(window.st106Mode||'xp')==='xp'?'active':''}" onclick="st106SetMode('xp')">🌱 XP 成長</button>
                 <button class="${window.st106Mode==='points'?'active':''}" onclick="st106SetMode('points')">🎁 點數加點</button>
               </div>
+              <div class="rc-view-switch v1529-view" role="group" aria-label="小卡大小">
+                <span>小卡</span>
+                <button type="button" class="${compactCards ? '' : 'active'}" aria-pressed="${!compactCards}" onclick="setStartCompact(false)">大卡（有照片）</button>
+                <button type="button" class="${compactCards ? 'active' : ''}" aria-pressed="${compactCards}" onclick="setStartCompact(true)">精簡（一次看全班）</button>
+              </div>
 
-              <div class="v1529-grid" data-v1529-grid="1">
+              <div class="v1529-grid ${compactCards ? 'is-compact' : ''}" data-v1529-grid="1">
                 ${list.length ? list.map(card).join('') : `<div class="note">這個課程目前沒有學生。</div>`}
               </div>
               ${drawerHtml(list)}
@@ -31746,7 +32110,7 @@ ST160_StateGuard.install();
   }
 
   /* ---------- 出席 ---------- */
-  const ATT_CYCLE = ['none','arrived','late','leave','absent'];
+  const ATT_CYCLE = ['none','arrived','late','leave','sick','absent'];
   function attUi(id){
     try{ if(typeof st106AttendanceMeta === 'function'){ const m = st106AttendanceMeta(id); if(m && m.uiValue) return m.uiValue; } }catch(e){}
     return attendanceValue(id);
@@ -31780,7 +32144,7 @@ ST160_StateGuard.install();
     }catch(e){}
     return {ok:true, changed:ids.length};
   };
-  /* 點小卡右上角的狀態：未到 → 出席 → 遲到 → 請假 → 缺席 → 未到 */
+  /* 點小卡右上角的狀態：未到 → 出席 → 遲到 → 請假 → 病假 → 缺席 → 未到 */
   window.v1529CycleAttendance = function(sid){
     if(typeof st106SetAttendance !== 'function') return {ok:false};
     const cur = attUi(sid);
@@ -32151,6 +32515,7 @@ ST160_StateGuard.install();
     if(s === 'present') return 'arrived';
     if(s === 'late') return 'late';
     if(s === 'leave') return 'leave';
+    if(s === 'sick') return 'sick';
     if(s === 'absent') return 'absent';
     return 'none';
   }
@@ -32159,18 +32524,19 @@ ST160_StateGuard.install();
     if(v === 'arrived' || v === '出席' || v === '已到' || v === 'present') return 'present';
     if(v === 'late' || v === '遲到') return 'late';
     if(v === 'leave' || v === '請假') return 'leave';
+    if(v === 'sick' || v === '病假') return 'sick';
     if(v === 'absent' || v === '缺席') return 'absent';
     return '';
   }
   function labelFromCore(status){
-    return ({present:'出席', late:'遲到', leave:'請假', absent:'缺席'})[status] || '未到';
+    return ({present:'出席', late:'遲到', leave:'請假', sick:'病假', absent:'缺席'})[status] || '未到';
   }
   function uiLabel(value){
     const core = coreFromUi(value);
     return core ? labelFromCore(core) : '未到';
   }
   function colorFromCore(status){
-    return ({present:'#25b45b', late:'#f59e0b', leave:'#e3b341', absent:'#d9534f'})[status] || '#9a9a9a';
+    return ({present:'#25b45b', late:'#f59e0b', leave:'#e3b341', sick:'#8467c4', absent:'#d9534f'})[status] || '#9a9a9a';
   }
   function metaFromCoreStatus(status){
     const core = String(status || '');
@@ -32275,6 +32641,7 @@ ST160_StateGuard.install();
         ['arrived','已到'],
         ['late','遲到'],
         ['leave','請假'],
+        ['sick','病假'],
         ['absent','缺席'],
         ['none','未到']
       ].map(([value,label])=>`<option value="${value}" ${ui===value?'selected':''}>${label}</option>`).join('');
@@ -33926,7 +34293,7 @@ ST160_StateGuard.install();
 #themeToggleBtn{display:none !important}
 body.quick-mode .sidebar{display:none !important}
 /* 深色模式：「尚未點名」標籤原本是淺底淺字看不到 */
-body.dark-mode .status-pill:not(.status-present):not(.status-absent):not(.status-late):not(.status-leave){background:#3a3f37 !important;color:#e6ece5 !important}
+body.dark-mode .status-pill:not(.status-present):not(.status-absent):not(.status-late):not(.status-leave):not(.status-sick){background:#3a3f37 !important;color:#e6ece5 !important}
 body.dark-mode .rc-compact .rc-card > .growth-box:not([open]) > summary::before{color:#9fe0c0}
 .topbar .badge{display:none !important}
 .sync-status .sync-theme{min-width:34px;padding:5px 8px !important}
