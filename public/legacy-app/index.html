@@ -1922,6 +1922,46 @@ body.start-class-mode #startClassInlineBtn{
 .llr-thumb img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
 .llr-caps{font-size:13px;color:var(--muted);font-weight:700}
 .llr-text{white-space:pre-wrap;color:var(--text);line-height:1.5}
+.llr-hw-btn{width:auto !important;margin:2px 0 0 !important}
+.quiet-badge{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:#e6f5ec;color:#1f7a4d;font-size:12px;font-weight:900;white-space:nowrap}
+.v1529-card .quiet-badge{margin:2px 0 0;font-size:11px;padding:1px 6px}
+body.dark-mode .quiet-badge{background:#1f3a2c;color:#9fe0bd}
+.today-schedule{display:flex;flex-direction:column;gap:10px}
+.today-schedule.is-empty{padding-top:12px;padding-bottom:12px}
+.ts-head{font-size:17px;font-weight:900;color:var(--text)}
+.ts-list{display:flex;flex-direction:column;gap:8px}
+.ts-row{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 4px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+.ts-row.ts-now{border:2px solid var(--mint);background:linear-gradient(90deg,rgba(127,200,169,.18),var(--card))}
+.ts-row.ts-done{opacity:.65}
+.ts-row.is-selected{box-shadow:inset 4px 0 0 var(--gold)}
+.ts-pick{flex:1;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:none !important;border:none !important;box-shadow:none !important;padding:6px 8px !important;margin:0 !important;min-height:0 !important;text-align:left;cursor:pointer;color:var(--text) !important;width:auto !important}
+.ts-time{font-weight:900;font-variant-numeric:tabular-nums;min-width:96px}
+.ts-name{font-weight:800}
+.ts-state{font-size:12px;font-weight:900;padding:2px 8px;border-radius:999px;background:var(--gray);color:var(--muted)}
+.ts-now .ts-state{background:var(--mint);color:#fff}
+.ts-start{width:auto !important;margin:0 !important;white-space:nowrap}
+.bt-modal-wrap{position:fixed;inset:0;z-index:2147481000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.bt-modal{background:var(--card);color:var(--text);border-radius:22px;box-shadow:0 20px 60px rgba(0,0,0,.3);width:min(560px,100%);max-height:calc(100vh - 32px);display:flex;flex-direction:column;gap:12px;padding:18px}
+.hw-head,.ec-actions{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.hw-head b{font-size:17px}
+.hw-close,.ec-actions .btn{width:auto !important;margin:0 !important}
+.hw-task{white-space:pre-wrap;background:var(--gold-light);border-radius:12px;padding:8px 12px;font-weight:700}
+.hw-bonus{display:flex !important;align-items:center;gap:8px;font-weight:800;color:var(--text) !important;margin:0 !important}
+.hw-bonus input{width:20px;height:20px;margin:0}
+.hw-sum{font-size:13px;color:var(--muted);font-weight:700}
+.hw-list{overflow:auto;display:flex;flex-direction:column;gap:6px;min-height:0}
+.hw-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:14px}
+.hw-name{flex:1;font-weight:800;min-width:0}
+.hw-miss{display:inline-block;margin-left:6px;font-size:12px;padding:1px 6px;border-radius:999px;background:#fdecea;color:#b03a2e}
+body.dark-mode .hw-miss{background:#4a2420;color:#f5b7ae}
+.hw-btn{width:auto !important;margin:0 !important;min-height:40px;padding:6px 12px !important;border-radius:999px !important;border:1px solid var(--line) !important;background:var(--card) !important;color:var(--text) !important;font-weight:900;box-shadow:none !important;cursor:pointer}
+.hw-yes.on{background:#25b45b !important;border-color:#25b45b !important;color:#fff !important}
+.hw-no.on{background:#d95454 !important;border-color:#d95454 !important;color:#fff !important}
+.ec-title{font-size:19px;font-weight:900}
+.ec-sec{display:flex;flex-direction:column;gap:8px}
+.ec-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ec-count{font-weight:900;color:var(--muted)}
+#endClassHomework{min-height:70px;margin:0}
 .last-lesson-reminder.llr-compact{border-radius:22px;padding:14px 16px;margin:0 0 14px;gap:8px}
 .llr-compact .llr-head{font-size:16px}
 .llr-compact .llr-thumb{width:72px;height:54px}
@@ -12031,6 +12071,7 @@ function renderClassroom(){
 
   document.getElementById("app").innerHTML = `
     <div class="grid">
+      ${todayScheduleHtml()}
       <section class="card col-12">
         <div class="row">
           <div class="f3">
@@ -12441,6 +12482,7 @@ function renderClassroomRollcall(students){
                   <span class="status-pill ${statusClass(status)}">${statusText(status)}</span>
                   <span class="rc-points">⭐ ${point} 點</span>
                   ${forgotBadgeHtml(student.id)}
+                  ${quietBadgeHtml(student.id)}
                 </div>
               </div>
             </div>
@@ -13364,7 +13406,8 @@ function lastLessonReminderHtml(compact){
   if(info.images.length) parts.push(`<div class="llr-row"><b>📎 發了 ${info.images.length} 張學習單／照片</b>
     <div class="llr-thumbs">${info.images.map(x=>`<button type="button" class="llr-thumb" onclick="openLessonImage('${x.id}')" title="${escapeHtml(x.caption||"")}"><img src="${escapeHtml(x.url)}" alt="${escapeHtml(x.caption||"學習單")}" loading="lazy"></button>`).join("")}</div>
     ${info.images.some(x=>x.caption) ? `<div class="llr-caps">${info.images.filter(x=>x.caption).map(x=>escapeHtml(x.caption)).join("、")}</div>` : ""}</div>`);
-  if(info.homework) parts.push(`<div class="llr-row"><b>🏠 回家功課</b><div class="llr-text">${escapeHtml(info.homework)}</div></div>`);
+  if(info.homework) parts.push(`<div class="llr-row"><b>🏠 回家功課</b><div class="llr-text">${escapeHtml(info.homework)}</div>
+    <div><button type="button" class="btn llr-hw-btn" onclick="openHomeworkCheck()">${homeworkButtonLabel(classContext.classId, info.date)}</button></div></div>`);
   if(info.reminder) parts.push(`<div class="llr-row"><b>📝 提醒事項</b><div class="llr-text">${escapeHtml(info.reminder)}</div></div>`);
   return `<section class="${compact ? "llr-compact" : "card col-12"} last-lesson-reminder" id="lastLessonReminder" role="note">
     <div class="llr-head"><span>🔔 上次上課（${escapeHtml(shortDateLabel(info.date))}）記得檢查</span>
@@ -13372,11 +13415,254 @@ function lastLessonReminderHtml(compact){
     ${parts.join("")}
   </section>`;
 }
+/* =========================================================
+   2026-12-02 四項補強
+   1. 下課提醒：按「儲存並結束課堂」先問今天有沒有發學習單、回家功課
+   2. 檢查回家功課：上次上課提醒裡，一位一位打 ✓／✗（可選做了加 1 點）
+      資料 state.homeworkChecks：[{id, classId, date(出功課那堂), studentId, done, bonus, at}]
+   3. 好久沒被注意到：學生出席了 3 堂以上都沒有成長紀錄，小卡上標「🌱 N 堂沒紀錄」
+   4. 今天的課：上課介面最上方列出課表上今天的課，一鍵開始上課
+   ========================================================= */
+
+/* ---------- 3. 好久沒被注意到 ---------- */
+const QUIET_LESSONS = 3;
+let quietCache = {key:"", map:null};
+function quietLessonCount(studentId){
+  const cid = classContext.classId;
+  if(!cid) return 0;
+  const date = iso8601Date(classContext.date);
+  const key = [cid, date, ensureArray(state.growthLogs).length, ensureArray(state.attendance).length].join("|");
+  if(quietCache.key !== key){
+    const last = new Map();
+    ensureArray(state.growthLogs).forEach(g=>{
+      if(!g || !g.studentId) return;
+      const d = String(g.date || g.createdAt || "").slice(0,10);
+      if(d && (!last.has(g.studentId) || d > last.get(g.studentId))) last.set(g.studentId, d);
+    });
+    const att = new Map();
+    ensureArray(state.attendance).forEach(a=>{
+      if(!a || a.classId!==cid || !["present","late"].includes(a.status)) return;
+      const d = iso8601Date(a.date);
+      if(d >= date) return;
+      if(!att.has(a.studentId)) att.set(a.studentId, new Set());
+      att.get(a.studentId).add(d);
+    });
+    quietCache = {key, last, att};
+  }
+  const since = quietCache.last.get(studentId) || "";
+  const dates = quietCache.att.get(studentId);
+  if(!dates) return 0;
+  let n = 0; dates.forEach(d=>{ if(d > since) n++; });
+  return n;
+}
+function quietBadgeHtml(studentId){
+  const n = quietLessonCount(studentId);
+  if(n < QUIET_LESSONS) return "";
+  return `<span class="quiet-badge" title="出席了 ${n} 堂都沒有成長紀錄，今天多看他一眼">🌱 ${n} 堂沒紀錄</span>`;
+}
+
+/* ---------- 4. 今天的課 ---------- */
+function todayScheduleEntries(){
+  const day = new Date().getDay();
+  return ensureClassSchedule()
+    .filter(e=>e && e.active!==false && Number(e.dayOfWeek)===day && e.startTime && findById(state.classes,e.classId) && findById(state.classes,e.classId).active!==false)
+    .sort((a,b)=>String(a.startTime).localeCompare(String(b.startTime)));
+}
+function todayScheduleHtml(){
+  const all = ensureClassSchedule();
+  if(!all.length) return "";
+  const list = todayScheduleEntries();
+  const now = new Date();
+  const hhmm = String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+  const head = `<div class="ts-head"><span>📅 今天的課（星期${SCHEDULE_WEEKDAY_NAMES[now.getDay()]}）</span></div>`;
+  if(!list.length) return `<section class="card col-12 today-schedule is-empty">${head}<div class="small-muted">課表上今天沒有排課。</div></section>`;
+  const rows = list.map(e=>{
+    const cls = findById(state.classes,e.classId), sch = findById(state.schools,e.schoolId);
+    const state_ = hhmm < e.startTime ? "later" : (e.endTime && hhmm >= e.endTime ? "done" : "now");
+    const label = {later:"還沒開始", now:"上課中", done:"已結束"}[state_];
+    const selected = classContext.classId===e.classId && iso8601Date(classContext.date)===today();
+    return `<div class="ts-row ts-${state_} ${selected ? "is-selected" : ""}" data-entry="${escapeHtml(e.id)}">
+      <button type="button" class="ts-pick" onclick="pickScheduledClass('${escapeHtml(e.id)}')" title="選這班">
+        <span class="ts-time">${escapeHtml(e.startTime)}${e.endTime ? `–${escapeHtml(e.endTime)}` : ""}</span>
+        <span class="ts-name">${escapeHtml(sch?.name || "")}｜${escapeHtml(cls?.name || "")}</span>
+        <span class="ts-state">${label}</span>
+      </button>
+      <button type="button" class="btn primary ts-start" onclick="startScheduledClass('${escapeHtml(e.id)}')">🎺 開始上課</button>
+    </div>`;
+  }).join("");
+  return `<section class="card col-12 today-schedule">${head}<div class="ts-list">${rows}</div></section>`;
+}
+function pickScheduledClass(id, quiet){
+  const e = ensureClassSchedule().find(x=>x.id===id);
+  if(!e) return false;
+  classContext.schoolId = e.schoolId;
+  classContext.classId = e.classId;
+  classContext.date = today();
+  try{ classContext.termId = currentAcademicTermId(classContext.date) || classContext.termId; }catch(err){}
+  classContext.__manualOverride = true;
+  try{ addClassDate?.(classContext.termId, classContext.classId, classContext.date); }catch(err){}
+  if(!quiet) render();
+  return true;
+}
+function startScheduledClass(id){
+  if(!pickScheduledClass(id, true)) return;
+  enterStartClassMode();
+}
+
+/* ---------- 2. 檢查回家功課 ---------- */
+function homeworkChecks(){ return ensureArray(state.homeworkChecks); }
+function homeworkCheckFor(cid, date, sid){ return homeworkChecks().find(x=>x && x.classId===cid && x.date===date && x.studentId===sid) || null; }
+function homeworkMissedCount(cid, sid){ return homeworkChecks().filter(x=>x && x.classId===cid && x.studentId===sid && x.done===false).length; }
+function homeworkBonusOn(){ try{ return localStorage.getItem("bt_hw_bonus")==="1"; }catch(e){ return false; } }
+function setHomeworkBonus(on){ try{ localStorage.setItem("bt_hw_bonus", on ? "1" : "0"); }catch(e){} }
+function homeworkSummary(cid, date){
+  const ids = studentsByClass(cid).map(s=>s.id);
+  const rows = ids.map(id=>homeworkCheckFor(cid,date,id)).filter(Boolean);
+  return {total:ids.length, checked:rows.length, missed:rows.filter(r=>r.done===false).length};
+}
+function setHomeworkCheck(sid, done){
+  const cid = classContext.classId, info = lastLessonInfo(cid, classContext.date);
+  if(!cid || !info) return;
+  state.homeworkChecks = homeworkChecks();
+  let row = homeworkCheckFor(cid, info.date, sid);
+  if(row && row.done===done){ /* 再按一次同一顆＝取消 */
+    if(row.bonus){ addPointsQuiet(sid, -1, "回家功課（取消）"); }
+    state.homeworkChecks = state.homeworkChecks.filter(x=>x!==row);
+    row = null;
+  }else{
+    if(!row){ row = {id:makeId(), classId:cid, date:info.date, studentId:sid, at:new Date().toISOString()}; state.homeworkChecks.push(row); }
+    row.done = done; row.at = new Date().toISOString();
+    if(done && homeworkBonusOn() && !row.bonus){ addPointsQuiet(sid, 1, "回家功課"); row.bonus = true; }
+    if(!done && row.bonus){ addPointsQuiet(sid, -1, "回家功課（更正）"); row.bonus = false; }
+  }
+  saveState();
+  try{ markDirty("檢查回家功課"); }catch(e){}
+  renderHomeworkCheck();
+  refreshHomeworkButton();
+}
+/* 跟 addPoints 一樣記點數紀錄，但不整頁重畫（檢查視窗開著） */
+function addPointsQuiet(studentId, amount, reason){
+  const value = Number(amount) || 0;
+  state.points[studentId] = (Number(state.points[studentId]) || 0) + value;
+  state.pointLogs.push({id:makeId(), studentId, amount:value, reason, date:new Date().toISOString()});
+  const student = findById(state.students,studentId);
+  try{ recordActivity("points", `${student?.name || "學生"} ${value >= 0 ? "+" : ""}${value}｜${reason}`, {studentId,amount:value,reason}); }catch(e){}
+}
+function homeworkButtonLabel(cid, date){
+  const s = homeworkSummary(cid, date);
+  return s.checked ? `🏠 檢查功課（${s.checked}/${s.total}${s.missed ? `，${s.missed} 位沒做` : ""}）` : "🏠 檢查功課";
+}
+function refreshHomeworkButton(){
+  const info = lastLessonInfo(classContext.classId, classContext.date);
+  document.querySelectorAll(".llr-hw-btn").forEach(b=>{ if(info) b.textContent = homeworkButtonLabel(classContext.classId, info.date); });
+}
+function openHomeworkCheck(){
+  closeHomeworkCheck();
+  const v = document.createElement("div");
+  v.id = "homeworkCheck"; v.className = "bt-modal-wrap";
+  v.addEventListener("click", e=>{ if(e.target===v) closeHomeworkCheck(); });
+  document.body.appendChild(v);
+  renderHomeworkCheck();
+}
+function closeHomeworkCheck(){
+  const had = !!document.getElementById("homeworkCheck");
+  document.getElementById("homeworkCheck")?.remove();
+  if(had){ try{ if(typeof startClassMode !== "undefined" && startClassMode && typeof renderStartClassMode === "function") renderStartClassMode(); else render(); }catch(e){} }
+}
+function renderHomeworkCheck(){
+  const v = document.getElementById("homeworkCheck");
+  if(!v) return;
+  const cid = classContext.classId, info = lastLessonInfo(cid, classContext.date);
+  if(!info){ v.remove(); return; }
+  const list = studentsByClass(cid);
+  const s = homeworkSummary(cid, info.date);
+  const keep = v.querySelector(".hw-list")?.scrollTop || 0;
+  v.innerHTML = `<div class="bt-modal hw-modal" role="dialog" aria-label="檢查回家功課">
+    <div class="hw-head"><b>🏠 檢查回家功課（${escapeHtml(shortDateLabel(info.date))}）</b><button type="button" class="btn hw-close" onclick="closeHomeworkCheck()">完成</button></div>
+    ${info.homework ? `<div class="hw-task">${escapeHtml(info.homework)}</div>` : ""}
+    <label class="hw-bonus"><input type="checkbox" ${homeworkBonusOn() ? "checked" : ""} onchange="setHomeworkBonus(this.checked)"> 做了的加 1 點</label>
+    <div class="hw-sum">已檢查 ${s.checked}／${s.total} 位${s.missed ? `，${s.missed} 位沒做` : ""}。再按一次同一顆可以取消。</div>
+    <div class="hw-list">${list.map(st=>{
+      const r = homeworkCheckFor(cid, info.date, st.id);
+      const miss = homeworkMissedCount(cid, st.id);
+      return `<div class="hw-row" data-sid="${escapeHtml(st.id)}">
+        <span class="hw-name">${escapeHtml(st.seat ? st.seat + " " : "")}${escapeHtml(st.name)}${miss >= 2 ? `<span class="hw-miss" title="這個班累計沒做 ${miss} 次">⚠️ 沒做 ${miss} 次</span>` : ""}</span>
+        <button type="button" class="hw-btn hw-yes ${r?.done===true ? "on" : ""}" onclick="setHomeworkCheck('${escapeHtml(st.id)}',true)">✓ 做了</button>
+        <button type="button" class="hw-btn hw-no ${r?.done===false ? "on" : ""}" onclick="setHomeworkCheck('${escapeHtml(st.id)}',false)">✗ 沒做</button>
+      </div>`;
+    }).join("")}</div>
+  </div>`;
+  const l = v.querySelector(".hw-list"); if(l) l.scrollTop = keep;
+}
+
+/* ---------- 1. 下課提醒 ---------- */
+function endClassPrompt(){
+  const cid = classContext.classId;
+  if(!cid) return finishStartClass();
+  closeEndClassPrompt();
+  const v = document.createElement("div");
+  v.id = "endClassPrompt"; v.className = "bt-modal-wrap";
+  document.body.appendChild(v);
+  let hw = "";
+  try{ hw = document.getElementById("startClassHomework")?.value || window.lessonRecord?.()?.todayFlow?.homework || ""; }catch(e){}
+  v.dataset.hw = hw;
+  renderEndClassPrompt();
+}
+function renderEndClassPrompt(){
+  const v = document.getElementById("endClassPrompt");
+  if(!v) return;
+  const cid = classContext.classId, date = iso8601Date(classContext.date);
+  const imgs = lessonImagesFor(cid, date);
+  const typed = v.querySelector("#endClassHomework")?.value;
+  const hw = typed !== undefined ? typed : (v.dataset.hw || "");
+  v.innerHTML = `<div class="bt-modal ec-modal" role="dialog" aria-label="下課前記一下">
+    <div class="ec-title">✅ 下課前，記一下這堂課</div>
+    <div class="ec-sec">
+      <b>📎 今天有發學習單嗎？</b>
+      <div class="ec-row">
+        <label class="btn primary lesson-image-add ${lessonImageUploading ? "is-busy" : ""}">
+          ${lessonImageConverting ? "PDF 轉換中…" : lessonImageUploading ? `上傳中…（${lessonImageUploading}）` : "📷 拍照／選圖片／PDF"}
+          <input type="file" accept="image/*,application/pdf,.pdf" multiple hidden onchange="addLessonImages(this.files); this.value=''">
+        </label>
+        <span class="ec-count">${imgs.length ? `已存 ${imgs.length} 張 ✓` : "還沒有"}</span>
+      </div>
+      ${imgs.length ? `<div class="llr-thumbs">${imgs.map(x=>`<button type="button" class="llr-thumb" onclick="openLessonImage('${x.id}')"><img src="${escapeHtml(x.url)}" alt=""></button>`).join("")}</div>` : ""}
+    </div>
+    <div class="ec-sec">
+      <b>🏠 回家功課</b>
+      <textarea id="endClassHomework" placeholder="例如：長音4拍每天3次（沒有就空著）">${escapeHtml(hw)}</textarea>
+      <div class="small-muted">下次上這個班時，會出現在最上方的提醒裡。</div>
+    </div>
+    <div class="ec-actions">
+      <button type="button" class="btn" onclick="closeEndClassPrompt()">回去上課</button>
+      <button type="button" class="btn primary ec-go" onclick="confirmEndClassPrompt()">✅ 儲存並結束課堂</button>
+    </div>
+  </div>`;
+}
+function closeEndClassPrompt(){ document.getElementById("endClassPrompt")?.remove(); }
+function confirmEndClassPrompt(){
+  if(lessonImageUploading || lessonImageConverting) return alert("學習單還在上傳，等一下再按。");
+  const hw = (document.getElementById("endClassHomework")?.value || "").trim();
+  try{
+    const rec = window.lessonRecord?.();
+    if(rec){
+      rec.todayFlow = rec.todayFlow || {};
+      if(String(rec.todayFlow.homework || "").trim() !== hw){ rec.todayFlow.homework = hw; try{ markDirty("回家功課"); }catch(e){} }
+    }
+    const ta = document.getElementById("startClassHomework");
+    if(ta) ta.value = hw;
+    saveState();
+  }catch(e){ console.warn("endClassPrompt save", e); }
+  closeEndClassPrompt();
+  finishStartClass();
+}
+
 function iso8601Date(d){
   const m = String(d || "").match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
   return m ? `${m[1]}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}` : today();
 }
 function refreshLessonImages(){
+  try{ if(document.getElementById("endClassPrompt")) renderEndClassPrompt(); }catch(e){}
   const box = document.getElementById("lessonImagesCard");
   if(!box) return;
   const open = box.querySelector(".lesson-image-earlier")?.open;
@@ -15599,6 +15885,7 @@ function deleteSchoolForever(id){
   state.courseNotes = state.courseNotes.filter(n => !classIds.includes(n.classId));
   state.lessonImages = ensureArray(state.lessonImages).filter(x => !classIds.includes(x.classId));
   state.lessonReminderDone = ensureArray(state.lessonReminderDone).filter(x => !classIds.includes(x?.classId));
+  state.homeworkChecks = ensureArray(state.homeworkChecks).filter(x => !classIds.includes(x?.classId));
 
   if(classContext.schoolId === id){ classContext.schoolId = null; classContext.classId = null; }
   if(examContext.schoolId === id){ examContext.schoolId = null; examContext.classId = null; examContext.studentId = null; }
@@ -15795,6 +16082,7 @@ function deleteClassForever(id){
   state.courseNotes = state.courseNotes.filter(n => n.classId !== id);
   state.lessonImages = ensureArray(state.lessonImages).filter(x => x.classId !== id);
   state.lessonReminderDone = ensureArray(state.lessonReminderDone).filter(x => x?.classId !== id);
+  state.homeworkChecks = ensureArray(state.homeworkChecks).filter(x => x?.classId !== id);
 
   if(classContext.classId === id) classContext.classId = null;
   if(examContext.classId === id){ examContext.classId = null; examContext.studentId = null; }
@@ -18518,7 +18806,7 @@ function renderStartClassMode(){
           <div class="st106-bottom">
             <button class="btn" onclick="guardedFirebaseUpload()">☁️ 先同步</button>
             <button class="btn gold" onclick="exitStartClassMode()">稍後儲存</button>
-            <button class="btn primary" onclick="finishStartClass()">✅ 儲存並結束課堂</button>
+            <button class="btn primary" onclick="endClassPrompt()">✅ 儲存並結束課堂</button>
           </div>
         </section>
       </div>
@@ -31198,6 +31486,7 @@ ST160_StateGuard.install();
         <span class="v1529-mage"><span>${mage.emoji}</span><span>${esc(mage.name)} Lv.${mage.level}</span></span>
         <span class="v1529-stats"><b>✨ ${xp(st)}</b><b>🎁 ${points(st)}</b></span>
         ${typeof forgotBadgeHtml === 'function' ? forgotBadgeHtml(st.id) : ''}
+        ${typeof quietBadgeHtml === 'function' ? quietBadgeHtml(st.id) : ''}
       </button>
     `;
   }
@@ -31446,7 +31735,7 @@ ST160_StateGuard.install();
               <div class="v1529-bottom">
                 <button class="btn" onclick="guardedFirebaseUpload()">☁️ 先同步</button>
                 <button class="btn gold" onclick="exitStartClassMode()">稍後儲存</button>
-                <button class="btn primary" onclick="finishStartClass()">✅ 儲存並結束課堂</button>
+                <button class="btn primary" onclick="endClassPrompt()">✅ 儲存並結束課堂</button>
               </div>
             </section>
           </main>
