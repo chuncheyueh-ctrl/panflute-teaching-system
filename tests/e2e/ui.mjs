@@ -152,4 +152,16 @@ ok("iPad 直立開始上課：上次上課提醒在學生名單上方、一進�
 await p.shot("ui-P-start-remind");
 await p.ev(`exitStartClassMode();${W}300${E}`);
 
+// 12. 開始上課加的成長紀錄要記到班級、學校；標題日期跟目前選的日期一樣（以前讀不到 window.classContext）
+const r12=JSON.parse(await d.ev(`document.querySelector('.nav button[data-page="classroom"]').click();${W}300${E}
+const x=new Date(today()+"T00:00:00");x.setDate(x.getDate()+3);classContext.date=x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
+enterStartClassMode();${W}800${E}const head=document.querySelector(".v1529-sub")?.innerText||"";
+const sid=studentsByClass(classContext.classId)[0].id;v1529SelectStudent(sid);${W}600${E}
+const n0=state.growthLogs.length;[...document.querySelectorAll("#app button")].find(b=>/定心魔法 \\+10/.test(b.innerText)).click();${W}400${E}
+[...document.querySelectorAll("#app button")].find(b=>/坐姿穩定/.test(b.innerText))?.click();${W}400${E}
+const logs=state.growthLogs.slice(n0).map(l=>({c:l.classId,s:l.schoolId,sid:l.studentId}));const r={head,want:classContext.date,cid:classContext.classId,sch:classContext.schoolId,logs};
+exitStartClassMode();${W}300${E}classContext.date=today();return JSON.stringify(r)`));
+ok("開始上課：標題日期就是目前選的日期",r12.head.includes(r12.want),r12);
+ok("開始上課：按魔法 XP、快捷評語存下的成長紀錄，有記到班級和學校",r12.logs.length>=2&&r12.logs.every(l=>l.c===r12.cid&&l.s===r12.sch&&l.c),r12);
+
 console.log("errs",p.errs,d.errs,"fails",fail);done(fail||p.errs.length||d.errs.length?1:0);

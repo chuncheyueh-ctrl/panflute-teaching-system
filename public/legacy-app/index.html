@@ -9154,6 +9154,11 @@ let classContext = {
   date:today()
 };
 
+/* 2026-12-02：classContext 是 let 宣告，不在 window 上；開始上課的成長紀錄以前用 window.classContext 讀，
+   一直讀到空白（班級、學校存成空的）。給這些地方一個讀得到的函式。（不能直接把 classContext 掛到 window：
+   有舊模組讀到後會一直重畫、卡死） */
+function btClassContext(){ return classContext || {}; }
+
 let examContext = {
   termId:currentAcademicTermId(),
   schoolId:null,
@@ -25777,8 +25782,8 @@ ST160_StateGuard.install();
     state.pointLogs.push({
       id: uid(),
       studentId,
-      classId: window.classContext?.classId || "",
-      schoolId: window.classContext?.schoolId || "",
+      classId: btClassContext().classId || "",
+      schoolId: btClassContext().schoolId || "",
       amount: value,
       points: value,
       reason: finalReason,
@@ -25949,8 +25954,8 @@ ST160_StateGuard.install();
       state.pointLogs.push({
         id: uid(),
         studentId,
-        classId: window.classContext?.classId || "",
-        schoolId: window.classContext?.schoolId || "",
+        classId: btClassContext().classId || "",
+        schoolId: btClassContext().schoolId || "",
         amount: value,
         points: value,
         reason: finalReason,
@@ -26497,9 +26502,9 @@ ST160_StateGuard.install();
     const log = {
       id: uid(),
       studentId,
-      classId: window.classContext?.classId || '',
-      schoolId: window.classContext?.schoolId || '',
-      termId: window.classContext?.termId || (typeof currentAcademicTermId === 'function' ? currentAcademicTermId() : ''),
+      classId: btClassContext().classId || '',
+      schoolId: btClassContext().schoolId || '',
+      termId: btClassContext().termId || (typeof currentAcademicTermId === 'function' ? currentAcademicTermId() : ''),
       type,
       color: typeColor(type),
       xp: amount,
@@ -26738,9 +26743,9 @@ ST160_StateGuard.install();
     const log = {
       id: uid(),
       studentId,
-      classId: window.classContext?.classId || '',
-      schoolId: window.classContext?.schoolId || '',
-      termId: window.classContext?.termId || (typeof currentAcademicTermId === 'function' ? currentAcademicTermId() : ''),
+      classId: btClassContext().classId || '',
+      schoolId: btClassContext().schoolId || '',
+      termId: btClassContext().termId || (typeof currentAcademicTermId === 'function' ? currentAcademicTermId() : ''),
       type,
       color: colorOf(type),
       xp: amount,
@@ -27388,9 +27393,9 @@ ST160_StateGuard.install();
     const log = {
       id: uid(),
       studentId,
-      classId: window.classContext?.classId || '',
-      schoolId: window.classContext?.schoolId || '',
-      termId: window.classContext?.termId || (typeof currentAcademicTermId === 'function' ? currentAcademicTermId() : ''),
+      classId: btClassContext().classId || '',
+      schoolId: btClassContext().schoolId || '',
+      termId: btClassContext().termId || (typeof currentAcademicTermId === 'function' ? currentAcademicTermId() : ''),
       type,
       color: colorOf(type),
       xp: amount,
@@ -28859,8 +28864,8 @@ ST160_StateGuard.install();
     return {ok:true,value:ta.value,textareaId:ta.id,duplicate:exists};
   }
   function feedbackClassContext(){
-    const ctx=window.classContext||{};
-    return {classId:ctx.classId||'',schoolId:ctx.schoolId||'',date:ctx.date||new Date().toISOString().slice(0,10)};
+    const ctx=btClassContext();
+    return {classId:ctx.classId||'',schoolId:ctx.schoolId||'',date:ctx.date||today()};
   }
   function growthTotalFor(id){
     return (Array.isArray(window.state?.growthLogs)?state.growthLogs:[]).filter(l=>String(l.studentId)===String(id)).reduce((s,l)=>s+(Number(l.xp||l.points||0)||0),0);
@@ -29332,11 +29337,13 @@ ST160_StateGuard.install();
     return {preset:p, source};
   }
   function classCtx(){
+    /* 2026-12-02：classContext 是 let 宣告，不在 window 上；以前一直讀到空白，成長紀錄的班級、學校存成空的 */
+    const cc = (typeof classContext !== 'undefined' && classContext) ? classContext : (window.classContext || {});
     return {
-      classId: window.classContext?.classId || '',
-      schoolId: window.classContext?.schoolId || '',
-      termId: window.classContext?.termId || (typeof currentAcademicTermId === 'function' ? currentAcademicTermId() : ''),
-      date: window.classContext?.date || new Date().toISOString().slice(0,10)
+      classId: cc.classId || '',
+      schoolId: cc.schoolId || '',
+      termId: cc.termId || (typeof currentAcademicTermId === 'function' ? currentAcademicTermId() : ''),
+      date: cc.date || (typeof today === 'function' ? today() : new Date().toISOString().slice(0,10))
     };
   }
   function typeColor(type){ return safe(()=>window.st106TypeColor?.(type),''); }
@@ -31379,7 +31386,7 @@ ST160_StateGuard.install();
     const s = school();
     const list = students();
     if(window.__v1529.selectedSid && !list.some(x=>x.id === window.__v1529.selectedSid)) window.__v1529.selectedSid = null;
-    const date = window.classContext?.date || new Date().toISOString().slice(0,10);
+    const date = ((typeof classContext !== 'undefined' && classContext) ? classContext.date : window.classContext?.date) || (typeof today === 'function' ? today() : new Date().toISOString().slice(0,10));
     window.__v1529.renderCount++;
     window.__v1529.lastRenderAt = new Date().toISOString();
 
