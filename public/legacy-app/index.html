@@ -2067,6 +2067,75 @@ body.dark-mode .mat-tag{background:#3a3f37;color:#e6ece5}
 body.dark-mode .mat-tag-practice{background:#22304a;color:#b9cdf5}
 body.dark-mode .mat-tag-learned{background:#1f3a2c;color:#9fe0bd}
 @media (max-width:700px){.mat-form{grid-template-columns:1fr}}
+/* 2026-12-04 成績解鎖兌換 */
+.ga-modal{max-width:760px}
+.ga-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ga-title{flex:1;min-width:200px;margin:0 !important;font-weight:850}
+.ga-tools{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.ga-mode,.ga-fill{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:13px;font-weight:800;color:var(--muted)}
+.ga-list{display:flex;flex-direction:column;gap:6px;max-height:min(56vh,560px);overflow:auto;padding-right:2px}
+.ga-row{display:grid;grid-template-columns:minmax(90px,1fr) auto 70px 64px 92px;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:12px}
+.ga-list.is-score .ga-row{grid-template-columns:minmax(90px,1fr) 70px auto 64px 92px}
+.ga-name{font-weight:850;color:var(--text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ga-grades{display:flex;gap:4px;flex-wrap:wrap}
+.ga-g{width:auto !important;margin:0 !important;min-height:34px !important;padding:2px 9px !important;border-radius:999px !important;border:1.5px solid var(--line) !important;background:var(--card) !important;color:var(--text) !important;font-size:13px !important;font-weight:850;box-shadow:none !important;cursor:pointer}
+.ga-g.on.ga-excellent{background:#25b45b !important;border-color:#25b45b !important;color:#fff !important}
+.ga-g.on.ga-good{background:#4a74c9 !important;border-color:#4a74c9 !important;color:#fff !important}
+.ga-g.on.ga-ok{background:#d5ad33 !important;border-color:#d5ad33 !important;color:#fff !important}
+.ga-g.on.ga-weak{background:#c77d2e !important;border-color:#c77d2e !important;color:#fff !important}
+.ga-g.on.ga-missing{background:#d34b4b !important;border-color:#d34b4b !important;color:#fff !important}
+.ga-g.on.ga-exempt{background:#8a8a8a !important;border-color:#8a8a8a !important;color:#fff !important}
+.ga-score{margin:0 !important;min-height:34px;padding:4px 8px !important;text-align:center}
+.ga-list.is-score .ga-score{font-weight:900;font-size:16px}
+.ga-late{font-size:12px;font-weight:800;color:var(--muted);display:flex;align-items:center;gap:3px;white-space:nowrap}
+.ga-late input{width:auto;margin:0}
+.ga-val{font-size:13px;font-weight:900;color:var(--text);text-align:right}
+.ga-foot{display:flex;justify-content:flex-end}
+.ga-del,.ga-new,.ga-open{width:auto !important;margin:0 !important}
+.ga-assign-stat{font-size:12px;font-weight:800;color:var(--muted)}
+.mat-grade{border-color:#4a74c9 !important;color:#335aa8 !important}
+body.dark-mode .mat-grade{color:#b9cdf5 !important}
+.llr-hw-tools{display:flex;gap:8px;flex-wrap:wrap}
+.llr-hw-tools .btn{width:auto;margin:0}
+@media (max-width:900px){
+  .ga-row,.ga-list.is-score .ga-row{grid-template-columns:minmax(0,1fr) 70px 64px 88px;grid-template-areas:"name score late val" "grades grades grades grades"}
+  .ga-name{grid-area:name}.ga-score{grid-area:score}.ga-late{grid-area:late}.ga-val{grid-area:val}
+  .ga-grades{grid-area:grades}
+}
+@media (max-width:520px){
+  .ga-row,.ga-list.is-score .ga-row{grid-template-columns:minmax(0,1fr) 64px 70px;grid-template-areas:"name name score" "grades grades grades" "late val val"}
+}
+.reward-unlock{padding:3px 10px;border-radius:999px;background:#e6efff;color:#335aa8;font-weight:900;font-size:13px}
+.reward-unlock.is-blocked{background:#fde4e4;color:#b33a3a}
+body.dark-mode .reward-unlock{background:#22304a;color:#b9cdf5}
+body.dark-mode .reward-unlock.is-blocked{background:#4a2222;color:#f5b9b9}
+.reward-shop-card.is-locked .reward-shop-img{filter:grayscale(1);opacity:.55}
+.reward-lock{font-weight:900}
+.reward-special{width:auto !important;margin:6px auto 0 !important;display:block;min-height:28px !important;padding:2px 12px !important;border-radius:999px !important;border:1.5px dashed #c77d2e !important;background:transparent !important;color:#94561a !important;font-size:12px !important;font-weight:900;box-shadow:none !important;cursor:pointer}
+body.dark-mode .reward-special{color:#f3c99a !important}
+.semester-table small{font-weight:700;color:var(--muted)}
+.sg-cap{font-weight:900}
+.sg-settings{width:auto !important;margin:0 !important}
+.gs-target{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.gs-target select,.gs-target .btn{width:auto !important;margin:0 !important}
+.gs-block{display:flex;flex-direction:column;gap:10px}
+.gs-block h3{margin:0}
+.gs-follow{font-size:13px;font-weight:800;color:var(--muted);display:flex;align-items:center;gap:6px}
+.gs-follow input{width:auto;margin:0}
+.gs-weights,.gs-map{display:flex;gap:10px;flex-wrap:wrap}
+.gs-w{display:flex;align-items:center;gap:6px;font-weight:850}
+.gs-w input{width:72px !important;margin:0 !important;text-align:center}
+.gs-w small{color:var(--muted);font-weight:800;min-width:44px}
+.gs-row{display:flex;flex-direction:column;gap:6px}
+.gs-row label{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:800}
+.gs-row label input[type=checkbox]{width:auto;margin:0}
+.gs-row select{width:auto !important;margin:0 !important}
+.gs-num{width:72px !important;margin:0 !important;text-align:center}
+.gs-tiers{border-collapse:collapse;width:100%;max-width:560px}
+.gs-tiers th,.gs-tiers td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;font-weight:800;color:var(--text)}
+.gs-tiers input{width:72px !important;margin:0 !important;text-align:center;display:inline-block}
+.gs-add-tier{width:auto !important;align-self:flex-start;margin:0 !important}
+.gs-auto{margin-top:8px}
 /* 2026-12-03 統整：印好還沒發、照片併進班級進度、課程紀錄摘要、提醒 */
 .mat-st.on[data-st="prepared"]{background:#c77d2e !important;border-color:#c77d2e !important;color:#fff !important}
 .mat-tag-prepared{background:#fbebd9;color:#94561a}
@@ -10843,6 +10912,7 @@ function renderRewardShopV75(rewards,categories){
   const curRow = ordered[curIndex];
   const student = findById(state.students, studentId);
   const points = studentId ? RewardCore.studentPoints(studentId) : 0;
+  const cap = studentId ? unlockCap(studentId, classId) : {on:false};
 
   return `
     <section class="card reward-shop">
@@ -10861,7 +10931,7 @@ function renderRewardShopV75(rewards,categories){
       <div class="reward-student-chips">
         ${ordered.length ? ordered.map(({student:st,rank,score})=>`<button type="button" class="reward-student-chip ${st.id===studentId?'active':''}" data-sid="${st.id}" onclick="RewardCore.setRedeemContext('studentId','${st.id}')"><b>${escapeHtml(st.name)}</b><span>${RewardCore.studentPoints(st.id)} 點</span>${scoreMode ? `<em class="reward-chip-rank">${rank ? `${scoreRankText(rank)}｜${score} 分` : "沒有成績"}</em>` : ""}</button>`).join("") : `<div class="note">這個課程目前沒有學生。</div>`}
       </div>
-      ${student ? `<div class="reward-current"><span>🧑‍🎓 <b>${escapeHtml(student.name)}</b></span>${curRow?.rank ? `<span class="reward-current-rank">${escapeHtml(curRow.label)} 第 ${curRow.rank} 名（${curRow.score} 分）</span>` : ""}<span class="reward-student-points">目前點數：${points}</span>${ordered.length > 1 ? `<button type="button" class="btn reward-next" onclick="rewardShopNextStudent()" ${curIndex >= ordered.length-1 ? "disabled" : ""}>下一位 ▶</button>` : ""}</div>` : ""}
+      ${student ? `<div class="reward-current"><span>🧑‍🎓 <b>${escapeHtml(student.name)}</b></span>${curRow?.rank ? `<span class="reward-current-rank">${escapeHtml(curRow.label)} 第 ${curRow.rank} 名（${curRow.score} 分）</span>` : ""}<span class="reward-student-points">目前點數：${points}</span>${cap.on ? `<span class="reward-unlock ${cap.blocked ? "is-blocked" : ""}">🎯 ${escapeHtml(unlockCapText(cap))}</span>` : ""}${ordered.length > 1 ? `<button type="button" class="btn reward-next" onclick="rewardShopNextStudent()" ${curIndex >= ordered.length-1 ? "disabled" : ""}>下一位 ▶</button>` : ""}</div>` : ""}
       <div class="reward-step">② 選獎品</div>
       ${renderRewardCategoryTabsV75(categories)}
       <div class="reward-shop-grid">
@@ -10870,16 +10940,20 @@ function renderRewardShopV75(rewards,categories){
           const price = RewardCore.discountInfo(r).price;
           const stock = Number(r.stock ?? 0);
           const why = !student ? "請先選學生" : stock <= 0 ? "已經換完了" : points < price ? `還差 ${price - points} 點` : "";
+          const locked = !!student && !prizeUnlocked(cap, r);
+          const need = locked ? prizeNeedScore(cap, r) : null;
           return `
-            <div class="reward-shop-card ${can ? "" : "is-off"}">
+            <div class="reward-shop-card ${can && !locked ? "" : "is-off"} ${locked ? "is-locked" : ""}" data-rid="${r.id}">
               ${RewardCore.imageUrl(r) ? `<img class="reward-shop-img" src="${escapeHtml(RewardCore.imageUrl(r))}" alt="">` : `<div class="reward-shop-img reward-shop-noimg">🎁</div>`}
               <div class="reward-card-body">
                 <div class="reward-card-name">${escapeHtml(r.name || "未命名獎品")}</div>
                 <div class="reward-card-price">${renderRewardPriceForShop(r)}<small> 點</small></div>
                 <div class="reward-card-stock">剩 ${stock} 個</div>
               </div>
-              ${can
-                ? `<button class="reward-redeem-button can" onclick="RewardCore.redeem('${r.id}')">兌換</button>`
+              ${locked
+                ? `<button class="reward-redeem-button cannot reward-lock" disabled>🔒 ${need !== null ? `成績 ${need} 分可換` : "還沒解鎖"}</button>${can ? `<button type="button" class="reward-special" onclick="gradeRedeem('${r.id}',true)">特別開放</button>` : ""}`
+                : can
+                ? `<button class="reward-redeem-button can" onclick="gradeRedeem('${r.id}')">兌換</button>`
                 : `<button class="reward-redeem-button cannot" disabled>${escapeHtml(why)}</button>`}
             </div>
           `;
@@ -13581,7 +13655,7 @@ function lastLessonReminderBoxHtml(compact){
     <div class="llr-thumbs">${info.images.map(x=>`<button type="button" class="llr-thumb" onclick="openLessonImage('${x.id}')" title="${escapeHtml(x.caption||"")}"><img src="${escapeHtml(x.url)}" alt="${escapeHtml(x.caption||"學習單")}" loading="lazy"></button>`).join("")}</div>
     ${info.images.some(x=>x.caption) ? `<div class="llr-caps">${info.images.filter(x=>x.caption).map(x=>escapeHtml(x.caption)).join("、")}</div>` : ""}</div>`);
   if(info.homework) parts.push(`<div class="llr-row"><b>🏠 回家功課</b><div class="llr-text">${escapeHtml(info.homework)}</div>
-    <div><button type="button" class="btn llr-hw-btn" onclick="openHomeworkCheck()">${homeworkButtonLabel(classContext.classId, info.date)}</button></div></div>`);
+    <div class="llr-hw-tools"><button type="button" class="btn llr-hw-btn" onclick="openHomeworkCheck()">${homeworkButtonLabel(classContext.classId, info.date)}</button><button type="button" class="btn llr-hw-grade" onclick="gradeHomework()">📝 評分</button></div></div>`);
   if(info.reminder) parts.push(`<div class="llr-row"><b>📝 提醒事項</b><div class="llr-text">${escapeHtml(info.reminder)}</div></div>`);
   return `<section class="${compact ? "llr-compact" : "card col-12"} last-lesson-reminder" id="lastLessonReminder" role="note">
     <div class="llr-head"><span>🔔 上次上課（${escapeHtml(shortDateLabel(info.date))}）記得檢查</span>
@@ -14336,6 +14410,7 @@ function materialItemHtml(m, opts={}){
     <span class="mat-title">${t.icon} ${escapeHtml(m.title)}${m.note ? `<span class="mat-note">（${escapeHtml(m.note)}）</span>` : ""}</span>
     ${opts.date ? `<span class="mat-date">${escapeHtml(md(opts.date === "learned" ? (m.learnedDate || m.date) : m.date))}</span>` : ""}
     <span class="mat-status" role="group" aria-label="進度">${MATERIAL_STATUS.map(s=>`<button type="button" class="mat-st ${m.status===s.id ? "on" : ""}" data-st="${s.id}" onclick="setMaterialStatus('${escapeHtml(m.id)}','${s.id}')">${s.name}</button>`).join("")}</span>
+    ${m.type === "workbook" && m.status !== "prepared" ? `<button type="button" class="mat-mini mat-grade" onclick="gradeMaterial('${escapeHtml(m.id)}')">📝 評分${(()=>{ const a = assignmentsList().find(x=>x.source?.kind==="material" && x.source?.id===m.id); if(!a) return ""; const st = assignmentStats(a); return `（${st.done}/${st.total}）`; })()}</button>` : ""}
     ${opts.edit ? `<span class="mat-edit"><button type="button" class="mat-mini" onclick="editClassMaterial('${escapeHtml(m.id)}')">改</button><button type="button" class="mat-mini" onclick="deleteClassMaterial('${escapeHtml(m.id)}')">刪</button></span>` : ""}
   </li>`;
 }
@@ -14382,6 +14457,8 @@ function renderClassroomProgress(students){
         <div class="story-card lesson-images-card prog-images" id="lessonImagesCard">${lessonImagesHtml()}</div>
       </section>
 
+      ${renderAssignmentsSection(cid)}
+
       <section class="prog-sec prog-summary">
         <div class="prog-sum-head">
           <h3>📋 這班的進度統整</h3>
@@ -14421,6 +14498,554 @@ function renderClassroomProgress(students){
       </section>
     </div>`;
 }
+
+/* =========================================================
+   2026-12-04 成績解鎖兌換：作業評分、學期成績、兌換門檻、三層設定
+   ---------------------------------------------------------
+   - 設定 state.gradeSettings = {global:{…}, schools:{[學校id]:{…}}, classes:{[班級id]:{…}}}
+     每一層只存「有改的項目」，沒存的跟著上一層（全部 → 學校 → 班級）
+   - 學期成績 =（紙筆×a + 術科×b + 平時×c + 作業×d）÷（有分數項目的比例加總）
+     紙筆、術科、平時：這學期每次考試的平均（缺考不算）；作業：這學期作業的平均
+     比例 0 = 不用這一項；有用但還沒分數的項目先不算，比例分給其他項目
+   - 考試成績的欄位：紙筆 written；「第二項」practical 照班級設定是術科或平時；
+     兩種都要用時，另一種放在 extra（考試頁多一欄）
+     第二項設成平時、而且比例是跟著上一層的班：術科比例自動算給平時（沒有術科考試的學校）
+   - 作業 state.assignments = [{id, classId, schoolId, termId, date, title, mode, source:{kind,id}, scores:{[學生id]:{g, s, late}}, at}]
+     g：excellent 優／good 好／ok 普通／weak 待加強／missing 沒交／exempt 免交；s：自訂分數（有就以分數為準）；late：補交（最高 lateMax）
+   - 兌換：學期成績四捨五入成整數查門檻表；這學期沒有成績 → 上學期；都沒有 → noScoreMax 點以下
+     獎品用原價（不看折扣）比；老師可以按「特別開放」，兌換紀錄標 specialUnlock
+   ========================================================= */
+const GRADE_ITEMS = [
+  {id:"written", name:"紙筆"},
+  {id:"practical", name:"術科"},
+  {id:"regular", name:"平時"},
+  {id:"homework", name:"作業"}
+];
+const GRADE_LEVELS = [
+  {id:"excellent", name:"優", icon:"🌟"},
+  {id:"good", name:"好", icon:"👍"},
+  {id:"ok", name:"普通", icon:"🙂"},
+  {id:"weak", name:"待加強", icon:"💪"},
+  {id:"missing", name:"沒交", icon:"❌"}
+];
+const GRADE_DEFAULTS = {
+  weights:{written:30, practical:40, regular:0, homework:30},
+  mode:"grade",
+  gradeMap:{excellent:100, good:85, ok:70, weak:55, missing:0},
+  lateMax:85,
+  dropLowest:false,
+  unlockOn:true,
+  tiers:[{min:60,max:10},{min:71,max:30},{min:81,max:40},{min:91,max:50},{min:95,max:null}],
+  noScoreMax:10
+};
+const GRADE_KEYS = Object.keys(GRADE_DEFAULTS);
+function gradeClone(v){ return v === undefined ? undefined : JSON.parse(JSON.stringify(v)); }
+function gradeSettingsStore(){
+  if(!state.gradeSettings || typeof state.gradeSettings !== "object") state.gradeSettings = {};
+  const g = state.gradeSettings;
+  ["global","schools","classes"].forEach(k=>{ if(!g[k] || typeof g[k] !== "object") g[k] = {}; });
+  return g;
+}
+function gradeLayerRead(level, id){
+  const g = state.gradeSettings || {};
+  if(level === "global") return g.global || {};
+  return (level === "school" ? g.schools : g.classes)?.[id] || {};
+}
+/* 某一層的設定（加上面幾層），from 記每一項來自哪一層：0 預設、1 全部、2 學校、3 班級 */
+function gradeConfigAt(level, schoolId, classId){
+  const layers = [GRADE_DEFAULTS, gradeLayerRead("global")];
+  if(level !== "global") layers.push(gradeLayerRead("school", schoolId));
+  if(level === "class") layers.push(gradeLayerRead("class", classId));
+  const out = {}, from = {};
+  GRADE_KEYS.forEach(k=>layers.forEach((L,i)=>{ if(L && L[k] !== undefined){ out[k] = gradeClone(L[k]); from[k] = i; } }));
+  out.weights = {...GRADE_DEFAULTS.weights, ...out.weights};
+  out.gradeMap = {...GRADE_DEFAULTS.gradeMap, ...out.gradeMap};
+  out.from = from;
+  return out;
+}
+function gradeConfig(classId){
+  const cls = findById(state.classes, classId);
+  const out = gradeConfigAt("class", cls?.schoolId, classId);
+  /* 第二項設成平時、比例沒在班級自訂、平時又是 0 → 術科的比例算給平時（沒有術科考試的學校） */
+  if(cls?.scoreSecondKind === "regular" && out.from.weights < 3 && !Number(out.weights.regular)){
+    out.weights = {...out.weights, regular:out.weights.practical, practical:0};
+    out.autoRegular = true;
+  }
+  return out;
+}
+function gradeWeightPct(weights){
+  const sum = GRADE_ITEMS.reduce((a,i)=>a + (Number(weights[i.id]) || 0), 0);
+  const out = {};
+  GRADE_ITEMS.forEach(i=>out[i.id] = sum ? scoreRound((Number(weights[i.id]) || 0) * 100 / sum) : 0);
+  return out;
+}
+function gradeFormulaText(cfg){
+  const pct = gradeWeightPct(cfg.weights);
+  return GRADE_ITEMS.filter(i=>pct[i.id] > 0).map(i=>`${i.name} ${pct[i.id]}%`).join("＋") || "還沒設定比例";
+}
+
+/* ---------- 考試成績欄位 ---------- */
+function gradeSecondItem(cls){ return cls?.scoreSecondKind === "regular" ? "regular" : "practical"; }
+function gradeExamField(cls, item){
+  if(item === "written") return "written";
+  return item === gradeSecondItem(cls) ? "practical" : "extra";
+}
+/* 考試頁要不要多一欄（第二項以外的那一種有比例才顯示）：回傳 "practical" | "regular" | null */
+function gradeExtraItem(classId){
+  const cls = findById(state.classes, classId);
+  if(!cls) return null;
+  const other = gradeSecondItem(cls) === "regular" ? "practical" : "regular";
+  return Number(gradeConfig(classId).weights[other]) > 0 ? other : null;
+}
+function gradeItemName(id){ return GRADE_ITEMS.find(i=>i.id===id)?.name || ""; }
+function gradeExamAvg(classId, studentId, termId, item){
+  const cls = findById(state.classes, classId);
+  if(!cls) return null;
+  const field = gradeExamField(cls, item);
+  const exams = new Set(ensureArray(state.scoreExams).filter(e=>e.termId===termId && e.schoolId===cls.schoolId).map(e=>e.id));
+  const vals = ensureArray(state.scoreRecords).filter(r=>r && r.classId===classId && r.studentId===studentId && exams.has(r.examId) && r.mark !== "absent" && typeof r[field] === "number").map(r=>r[field]);
+  return vals.length ? scoreRound(vals.reduce((a,b)=>a+b,0) / vals.length) : null;
+}
+
+/* ---------- 作業 ---------- */
+function assignmentsList(){ return ensureArray(state.assignments); }
+function assignmentsOf(classId, termId){
+  return assignmentsList().filter(a=>a && a.classId===classId && (!termId || a.termId===termId))
+    .sort((a,b)=>String(a.date).localeCompare(String(b.date)) || String(a.at).localeCompare(String(b.at)));
+}
+function assignmentEntryValue(a, sid, cfg){
+  const e = a?.scores?.[sid];
+  if(!e || e.g === "exempt") return null;
+  let v = typeof e.s === "number" ? e.s : (e.g && cfg.gradeMap[e.g] !== undefined ? Number(cfg.gradeMap[e.g]) : null);
+  if(v === null || !Number.isFinite(v)) return null;
+  if(e.late) v = Math.min(v, Number(cfg.lateMax));
+  return v;
+}
+function assignmentEntryText(a, sid, cfg){
+  const e = a?.scores?.[sid];
+  if(!e) return "";
+  if(e.g === "exempt") return "免交";
+  const v = assignmentEntryValue(a, sid, cfg);
+  return v === null ? "" : `${v}${typeof e.s === "number" ? "（自訂）" : ""}${e.late ? "（補交）" : ""}`;
+}
+function homeworkGradeAvg(classId, sid, termId, cfg=gradeConfig(classId)){
+  const vals = assignmentsOf(classId, termId).map(a=>assignmentEntryValue(a, sid, cfg)).filter(v=>v !== null);
+  if(!vals.length) return null;
+  if(cfg.dropLowest && vals.length >= 3){ vals.sort((a,b)=>a-b); vals.shift(); }
+  return scoreRound(vals.reduce((a,b)=>a+b,0) / vals.length);
+}
+function assignmentStats(a){
+  const cfg = gradeConfig(a.classId);
+  const list = studentsByClass(a.classId);
+  const vals = list.map(st=>assignmentEntryValue(a, st.id, cfg)).filter(v=>v !== null);
+  const done = list.filter(st=>a.scores?.[st.id]).length;
+  const missing = list.filter(st=>a.scores?.[st.id]?.g === "missing" && typeof a.scores[st.id].s !== "number").length;
+  return {total:list.length, done, missing, avg: vals.length ? scoreRound(vals.reduce((x,y)=>x+y,0)/vals.length) : null};
+}
+
+/* ---------- 學期成績 ---------- */
+function semesterGrade(classId, sid, termId){
+  const cfg = gradeConfig(classId);
+  const items = {
+    written:gradeExamAvg(classId, sid, termId, "written"),
+    practical:gradeExamAvg(classId, sid, termId, "practical"),
+    regular:gradeExamAvg(classId, sid, termId, "regular"),
+    homework:homeworkGradeAvg(classId, sid, termId, cfg)
+  };
+  let sw = 0, sum = 0;
+  GRADE_ITEMS.forEach(({id})=>{ const w = Number(cfg.weights[id]) || 0; if(w > 0 && items[id] !== null){ sw += w; sum += items[id] * w; } });
+  const total = sw ? scoreRound(sum / sw) : null;
+  return {items, total, rounded: total === null ? null : Math.round(total), cfg,
+    partial: GRADE_ITEMS.some(i=>(Number(cfg.weights[i.id]) || 0) > 0 && items[i.id] === null)};
+}
+function previousTermId(termId){
+  const m = String(termId || "").match(/^(\d+)-(1|2)$/);
+  if(!m) return null;
+  return m[2] === "2" ? `${m[1]}-1` : `${Number(m[1]) - 1}-2`;
+}
+function studentUnlockGrade(sid, classId){
+  const term = currentAcademicTermId();
+  const g = semesterGrade(classId, sid, term);
+  if(g.total !== null) return {...g, source:"term", termId:term};
+  const prev = previousTermId(term);
+  if(prev){
+    /* 上學期可能在別的班（新學年升級成新班級） */
+    const cids = [classId, ...ensureArray(state.enrollments).filter(e=>e && e.studentId===sid).map(e=>e.classId)];
+    for(const cid of [...new Set(cids)]){
+      const p = semesterGrade(cid, sid, prev);
+      if(p.total !== null) return {...p, source:"prev", termId:prev};
+    }
+  }
+  return {total:null, rounded:null, source:"none", termId:term, cfg:gradeConfig(classId)};
+}
+function gradeTiers(cfg){
+  return ensureArray(cfg.tiers).filter(t=>t && Number.isFinite(Number(t.min))).map(t=>({min:Number(t.min), max: t.max === null || t.max === "" || t.max === undefined ? null : Number(t.max)})).sort((a,b)=>a.min-b.min);
+}
+function unlockCap(sid, classId){
+  const cfg = gradeConfig(classId);
+  if(!cfg.unlockOn || !sid) return {on:false};
+  const g = studentUnlockGrade(sid, classId);
+  const tiers = gradeTiers(cfg);
+  if(g.rounded === null) return {on:true, g, tiers, blocked:false, max:Number(cfg.noScoreMax)};
+  const hit = tiers.filter(t=>g.rounded >= t.min).pop();
+  return {on:true, g, tiers, blocked:!hit, max: hit ? hit.max : 0};
+}
+function prizeLevelCost(reward){ return Number(reward?.cost ?? reward?.price ?? 0) || 0; }
+function prizeUnlocked(cap, reward){
+  if(!cap?.on) return true;
+  if(cap.blocked) return false;
+  return cap.max === null || prizeLevelCost(reward) <= cap.max;
+}
+/* 這個獎品要幾分才能換 */
+function prizeNeedScore(cap, reward){
+  const cost = prizeLevelCost(reward);
+  return (cap?.tiers || []).find(t=>t.max === null || cost <= t.max)?.min ?? null;
+}
+function unlockCapText(cap){
+  if(!cap?.on) return "";
+  const g = cap.g;
+  const lim = cap.blocked ? "還不能兌換" : cap.max === null ? "獎品不限" : `可換 ${cap.max} 點以下`;
+  if(g.source === "none") return `還沒有成績｜先開放 ${cap.max} 點以下`;
+  return `${g.source === "prev" ? "上學期成績" : "學期成績"} ${g.rounded} 分${g.source === "term" && g.partial ? "（目前）" : ""}｜${lim}`;
+}
+/* 兌換按鈕：沒解鎖時擋下；special=true 是老師特別開放 */
+function gradeRedeem(rewardId, special){
+  const reward = findById(state.rewards, rewardId);
+  const sid = RewardCore.selectedStudentId();
+  const cap = unlockCap(sid, RewardCore.selectedClassId());
+  if(reward && !special && !prizeUnlocked(cap, reward)){
+    const need = prizeNeedScore(cap, reward);
+    return alert(`還沒解鎖：${unlockCapText(cap)}。${need !== null ? `\n成績到 ${need} 分就能換「${reward.name}」。` : ""}\n需要的話可以按「特別開放」。`);
+  }
+  if(special && !confirm(`特別開放：讓這位學生這次兌換「${reward?.name || "獎品"}」？\n（${unlockCapText(cap)}）`)) return;
+  const before = ensureArray(state.redeemLogs).length;
+  RewardCore.redeem(rewardId);
+  if(special && ensureArray(state.redeemLogs).length > before){
+    const log = state.redeemLogs[state.redeemLogs.length - 1];
+    if(log){ log.specialUnlock = true; saveState(); try{ markDirty("特別開放兌換"); }catch(e){} }
+  }
+}
+
+/* ---------- 作業評分視窗 ---------- */
+let gaCurrentId = null;
+function ensureAssignment({classId=classContext.classId, title, date=iso8601Date(classContext.date), source={kind:"manual", id:""}}){
+  const found = source.kind !== "manual" ? assignmentsList().find(a=>a.classId===classId && a.source?.kind===source.kind && a.source?.id===source.id) : null;
+  if(found) return found;
+  const cls = findById(state.classes, classId);
+  state.assignments = assignmentsList();
+  const a = {id:makeId(), classId, schoolId:cls?.schoolId || "", termId:currentAcademicTermId(date), date, title:String(title || "作業").trim() || "作業",
+    mode:gradeConfig(classId).mode === "score" ? "score" : "grade", source, scores:{}, at:new Date().toISOString()};
+  state.assignments.push(a);
+  saveState();
+  try{ markDirty("作業評分"); }catch(e){}
+  return a;
+}
+function addManualAssignment(){
+  if(!classContext.classId) return alert("請先選擇班級。");
+  const title = prompt("作業名稱（例如：學習單：認識排笛）", "");
+  if(title === null || !title.trim()) return;
+  openAssignment(ensureAssignment({title:title.trim()}).id);
+}
+function gradeMaterial(mid){
+  const m = classMaterials().find(x=>x.id===mid);
+  if(!m) return;
+  openAssignment(ensureAssignment({classId:m.classId, title:m.title + (m.note ? `（${m.note}）` : ""), date:iso8601Date(m.date), source:{kind:"material", id:m.id}}).id);
+}
+function gradeHomework(){
+  const cid = classContext.classId;
+  const info = lastLessonInfo(cid, classContext.date);
+  if(!info?.homework) return;
+  const t = info.homework.length > 24 ? info.homework.slice(0,24) + "…" : info.homework;
+  openAssignment(ensureAssignment({classId:cid, title:`回家功課：${t}`, date:info.date, source:{kind:"homework", id:`${cid}|${info.date}`}}).id);
+}
+function openAssignment(id){
+  closeAssignment(true);
+  gaCurrentId = id;
+  const v = document.createElement("div");
+  v.id = "gradeAssign"; v.className = "bt-modal-wrap";
+  v.addEventListener("click", e=>{ if(e.target===v) closeAssignment(); });
+  document.body.appendChild(v);
+  renderAssignment();
+}
+function closeAssignment(silent){
+  const had = !!document.getElementById("gradeAssign");
+  document.getElementById("gradeAssign")?.remove();
+  if(had && !silent){
+    const y = window.scrollY;
+    try{ if(typeof startClassMode !== "undefined" && startClassMode && typeof renderStartClassMode === "function") renderStartClassMode(); else render(); }catch(e){}
+    requestAnimationFrame(()=>window.scrollTo(0, y));
+  }
+}
+function gaAssignment(){ return assignmentsList().find(a=>a.id===gaCurrentId) || null; }
+function gaSave(){ saveState(); try{ markDirty("作業評分"); }catch(e){} }
+function gaSetGrade(sid, g){
+  const a = gaAssignment(); if(!a) return;
+  a.scores = a.scores || {};
+  const prev = a.scores[sid];
+  if(prev && prev.g === g && typeof prev.s !== "number"){ delete a.scores[sid]; }
+  else{
+    const late = !!(prev && (prev.late || (prev.g === "missing" && g !== "missing" && g !== "exempt")));
+    a.scores[sid] = {g, ...(late && g !== "missing" && g !== "exempt" ? {late:true} : {})};
+  }
+  gaSave(); renderAssignment();
+}
+function gaSetScore(sid, text){
+  const a = gaAssignment(); if(!a) return;
+  const v = scoreParse(text);
+  if(v === undefined){ alert(`「${text}」不是 0～100 的分數。`); return renderAssignment(); }
+  a.scores = a.scores || {};
+  const prev = a.scores[sid] || null;
+  if(v === null){
+    if(prev){ delete prev.s; if(!prev.g) delete a.scores[sid]; }
+  }else{
+    const late = !!(prev && (prev.late || prev.g === "missing"));
+    a.scores[sid] = {...(prev || {}), s:v, ...(late ? {late:true} : {})};
+    if(a.scores[sid].g === "missing" || a.scores[sid].g === "exempt") delete a.scores[sid].g;
+  }
+  gaSave(); renderAssignment();
+}
+function gaSetLate(sid, on){
+  const a = gaAssignment(); const e = a?.scores?.[sid]; if(!e) return;
+  if(on) e.late = true; else delete e.late;
+  gaSave(); renderAssignment();
+}
+function gaFillAll(g){
+  const a = gaAssignment(); if(!a) return;
+  a.scores = a.scores || {};
+  let n = 0;
+  studentsByClass(a.classId).forEach(st=>{ if(!a.scores[st.id]){ a.scores[st.id] = {g}; n++; } });
+  gaSave(); renderAssignment();
+  showToast(n ? `${n} 位設成「${GRADE_LEVELS.find(x=>x.id===g)?.name}」` : "每一位都評過了");
+}
+function gaSetMode(m){ const a = gaAssignment(); if(!a) return; a.mode = m === "score" ? "score" : "grade"; gaSave(); renderAssignment(); }
+function gaRename(text){ const a = gaAssignment(); if(!a || !String(text).trim()) return renderAssignment(); a.title = String(text).trim(); gaSave(); }
+function deleteAssignment(id){
+  const a = assignmentsList().find(x=>x.id===id);
+  if(!a || !confirm(`刪除作業「${a.title}」和它的分數？`)) return;
+  state.assignments = assignmentsList().filter(x=>x.id!==id);
+  saveState(); try{ markDirty("刪除作業"); }catch(e){}
+  if(gaCurrentId === id) closeAssignment(true);
+  const y = window.scrollY; render(); requestAnimationFrame(()=>window.scrollTo(0, y));
+}
+function renderAssignment(){
+  const v = document.getElementById("gradeAssign");
+  const a = gaAssignment();
+  if(!v) return;
+  if(!a){ v.remove(); return; }
+  const cfg = gradeConfig(a.classId);
+  const list = studentsByClass(a.classId);
+  const s = assignmentStats(a);
+  const keep = v.querySelector(".ga-list")?.scrollTop || 0;
+  const score = a.mode === "score";
+  v.innerHTML = `<div class="bt-modal ga-modal" role="dialog" aria-label="作業評分">
+    <div class="hw-head"><b>📝 作業評分</b><button type="button" class="btn hw-close ga-close" onclick="closeAssignment()">完成</button></div>
+    <div class="ga-top">
+      <input class="ga-title" value="${escapeHtml(a.title)}" aria-label="作業名稱" onchange="gaRename(this.value)">
+      <span class="small-muted">${escapeHtml(md(a.date))}｜${escapeHtml(className(a.classId))}</span>
+    </div>
+    <div class="ga-tools">
+      <span class="ga-mode" role="group" aria-label="打法">
+        <button type="button" class="mat-st ${score ? "" : "on"}" data-mode="grade" onclick="gaSetMode('grade')">等第</button>
+        <button type="button" class="mat-st ${score ? "on" : ""}" data-mode="score" onclick="gaSetMode('score')">分數</button>
+      </span>
+      <span class="ga-fill">還沒評的全部設成：${GRADE_LEVELS.slice(0,4).map(l=>`<button type="button" class="mat-mini ga-fill-btn" data-g="${l.id}" onclick="gaFillAll('${l.id}')">${l.name}</button>`).join("")}</span>
+    </div>
+    <div class="hw-sum ga-sum">已評 ${s.done}／${s.total} 位${s.missing ? `，${s.missing} 位沒交` : ""}${s.avg !== null ? `｜平均 ${s.avg} 分` : ""}。等第換算：${GRADE_LEVELS.map(l=>`${l.name} ${cfg.gradeMap[l.id]}`).join("、")}；補交最高 ${cfg.lateMax}。再按一次同一個等第可以取消。</div>
+    <div class="ga-list ${score ? "is-score" : ""}">${list.map(st=>{
+      const e = a.scores?.[st.id] || null;
+      const custom = typeof e?.s === "number";
+      const input = `<input class="ga-score" type="text" inputmode="decimal" autocomplete="off" aria-label="${escapeHtml(st.name)} 分數" placeholder="${score ? "分數" : "自訂"}" value="${custom ? e.s : ""}" onchange="gaSetScore('${escapeHtml(st.id)}',this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}">`;
+      return `<div class="ga-row" data-sid="${escapeHtml(st.id)}">
+        <span class="ga-name">${escapeHtml(st.seat ? st.seat + " " : "")}${escapeHtml(st.name)}</span>
+        ${score ? input : ""}
+        <span class="ga-grades">${GRADE_LEVELS.map(l=>`<button type="button" class="ga-g ga-${l.id} ${e?.g===l.id && !custom ? "on" : ""}" data-g="${l.id}" onclick="gaSetGrade('${escapeHtml(st.id)}','${l.id}')">${l.name}</button>`).join("")}<button type="button" class="ga-g ga-exempt ${e?.g==="exempt" ? "on" : ""}" data-g="exempt" onclick="gaSetGrade('${escapeHtml(st.id)}','exempt')" title="請假、病假、轉入，不列入平均">免交</button></span>
+        ${score ? "" : input}
+        ${e && e.g !== "exempt" && e.g !== "missing" ? `<label class="ga-late"><input type="checkbox" ${e.late ? "checked" : ""} onchange="gaSetLate('${escapeHtml(st.id)}',this.checked)"> 補交</label>` : `<span class="ga-late"></span>`}
+        <span class="ga-val">${escapeHtml(assignmentEntryText(a, st.id, cfg))}</span>
+      </div>`;
+    }).join("")}</div>
+    <div class="ga-foot"><button type="button" class="btn red ga-del" onclick="deleteAssignment('${escapeHtml(a.id)}')">刪除這份作業</button></div>
+  </div>`;
+  const l = v.querySelector(".ga-list"); if(l) l.scrollTop = keep;
+}
+/* 班級進度頁：這學期的作業成績 */
+function renderAssignmentsSection(cid){
+  const termId = currentAcademicTermId(iso8601Date(classContext.date));
+  const list = assignmentsOf(cid, termId);
+  const cfg = gradeConfig(cid);
+  return `<section class="prog-sec prog-assign">
+    <div class="prog-sum-head"><h3>📝 作業成績（${escapeHtml(termName(termId))}）</h3>
+      <button type="button" class="btn primary ga-new" onclick="addManualAssignment()">＋ 新增作業</button></div>
+    <div class="small-muted">習作旁邊按「📝 評分」，或上次上課提醒的回家功課按「📝 評分」，也可以直接新增。作業平均就是學期成績裡的「作業」（${escapeHtml(gradeFormulaText(cfg))}）。</div>
+    ${list.length ? `<ul class="mat-list ga-assign-list">${list.map(a=>{ const s = assignmentStats(a); return `<li class="mat-item ga-assign" data-aid="${escapeHtml(a.id)}">
+      <span class="mat-title">${escapeHtml(a.title)}</span>
+      <span class="mat-date">${escapeHtml(md(a.date))}</span>
+      <span class="ga-assign-stat">已評 ${s.done}/${s.total}${s.missing ? `｜沒交 ${s.missing}` : ""}${s.avg !== null ? `｜平均 ${s.avg}` : ""}</span>
+      <button type="button" class="btn ga-open" onclick="openAssignment('${escapeHtml(a.id)}')">評分</button>
+    </li>`; }).join("")}</ul>` : `<div class="note">這學期還沒有作業。</div>`}
+  </section>`;
+}
+/* 考試成績頁學期總表下面：學期成績（兌換用） */
+function renderSemesterGradeCard(){
+  const cid = scoreContext.classId, termId = scoreContext.termId;
+  const students = studentsByClass(cid);
+  if(!cid || !students.length) return "";
+  const cfg = gradeConfig(cid);
+  const pct = gradeWeightPct(cfg.weights);
+  const used = GRADE_ITEMS.filter(i=>pct[i.id] > 0);
+  const tiers = gradeTiers(cfg);
+  const rows = students.map(st=>{
+    const g = semesterGrade(cid, st.id, termId);
+    let cap = null;
+    if(cfg.unlockOn && g.rounded !== null){ const hit = tiers.filter(t=>g.rounded >= t.min).pop(); cap = hit ? (hit.max === null ? "不限" : `${hit.max} 點以下`) : "不能兌換"; }
+    return {st, g, cap};
+  });
+  return `<section class="card score-print-area semester-grade-card">
+    <div class="score-exam-head"><h3>🎯 學期成績（兌換用）</h3><button type="button" class="btn sg-settings" onclick="settingsTab='grading';document.querySelector('.nav button[data-page=&quot;settings&quot;]').click()">⚙️ 調整比例／門檻</button></div>
+    <div class="small-muted" style="margin:6px 0 10px">學期成績＝${escapeHtml(gradeFormulaText(cfg))}。紙筆、${escapeHtml(used.filter(i=>i.id==="practical"||i.id==="regular").map(i=>i.name).join("、") || "第二項")}取這學期每次考試的平均，作業取作業平均；還沒有分數的項目先不算。${cfg.unlockOn ? "最後一欄是四捨五入後可以換的獎品。" : ""}</div>
+    <div class="score-scroll"><table class="score-table semester-table">
+      <thead><tr><th>座號</th><th>姓名</th>${used.map(i=>`<th>${i.name}<small> ${pct[i.id]}%</small></th>`).join("")}<th>學期成績</th>${cfg.unlockOn ? "<th>可以換</th>" : ""}</tr></thead>
+      <tbody>${rows.map(({st,g,cap})=>`<tr data-sid="${escapeHtml(st.id)}">
+        <td>${escapeHtml(st.seat || "")}</td><td class="score-name">${escapeHtml(st.name)}</td>
+        ${used.map(i=>`<td>${g.items[i.id] ?? "—"}</td>`).join("")}
+        <td class="sg-total"><b>${g.total ?? "—"}</b>${g.total !== null && g.partial ? `<small>（目前）</small>` : ""}</td>
+        ${cfg.unlockOn ? `<td class="sg-cap">${cap ?? "—"}</td>` : ""}
+      </tr>`).join("")}</tbody>
+    </table></div>
+  </section>`;
+}
+
+/* ---------- 設定中心：成績與兌換 ---------- */
+let gradeSetLevel = "global", gradeSetSchool = null, gradeSetClass = null;
+function gradeSetTarget(){
+  if(gradeSetLevel !== "global"){
+    const schools = activeSchools();
+    if(!schools.some(s=>s.id===gradeSetSchool)) gradeSetSchool = schools[0]?.id || null;
+    if(gradeSetLevel === "class"){
+      const classes = classesBySchool(gradeSetSchool);
+      if(!classes.some(c=>c.id===gradeSetClass)) gradeSetClass = classes[0]?.id || null;
+    }
+  }
+  return {level:gradeSetLevel, schoolId:gradeSetSchool, classId:gradeSetClass};
+}
+function gradeSetWrite(key, value){
+  const t = gradeSetTarget();
+  const g = gradeSettingsStore();
+  const layer = t.level === "global" ? g.global : t.level === "school" ? (t.schoolId ? (g.schools[t.schoolId] = g.schools[t.schoolId] || {}) : null) : (t.classId ? (g.classes[t.classId] = g.classes[t.classId] || {}) : null);
+  if(!layer) return;
+  if(value === undefined) delete layer[key]; else layer[key] = value;
+  saveState();
+  try{ markDirty("成績與兌換設定"); }catch(e){}
+  const y = window.scrollY; render(); requestAnimationFrame(()=>window.scrollTo(0, y));
+}
+function gradeSetCurrent(){ const t = gradeSetTarget(); return t.level === "class" ? gradeConfig(t.classId) : gradeConfigAt(t.level, t.schoolId, t.classId); }
+function gradeSetFollow(key, follow){
+  if(follow) return gradeSetWrite(key, undefined);
+  gradeSetWrite(key, gradeClone(gradeSetCurrent()[key]));
+}
+function gradeSetWeight(item, text){
+  const n = Number(String(text).normalize("NFKC").trim() || 0);
+  if(!Number.isFinite(n) || n < 0 || n > 100){ alert("比例請填 0～100。"); return render(); }
+  const w = {...gradeSetCurrent().weights, [item]:n};
+  if(!GRADE_ITEMS.some(i=>Number(w[i.id]) > 0)){ alert("至少要有一項比例大於 0。"); return render(); }
+  gradeSetWrite("weights", w);
+}
+function gradeSetMap(id, text){
+  const v = scoreParse(text);
+  if(typeof v !== "number"){ alert("請填 0～100。"); return render(); }
+  gradeSetWrite("gradeMap", {...gradeSetCurrent().gradeMap, [id]:v});
+}
+function gradeSetNumber(key, text){
+  const v = key === "noScoreMax" ? Number(String(text).normalize("NFKC").trim()) : scoreParse(text);
+  if(typeof v !== "number" || !Number.isFinite(v) || v < 0 || String(text).trim() === ""){ alert(key === "noScoreMax" ? "請填 0 以上的點數。" : "請填 0～100。"); return render(); }
+  gradeSetWrite(key, v);
+}
+function gradeSetTier(i, field, text){
+  const tiers = gradeTiers(gradeSetCurrent());
+  if(!tiers[i]) return;
+  const s = String(text).normalize("NFKC").trim();
+  if(field === "max" && (s === "" || s === "不限")) tiers[i].max = null;
+  else{
+    const n = Number(s);
+    if(!Number.isFinite(n) || n < 0 || (field === "min" && n > 100)){ alert(field === "min" ? "分數請填 0～100。" : "點數請填 0 以上的數字；空白代表不限。"); return render(); }
+    tiers[i][field] = n;
+  }
+  gradeSetWrite("tiers", tiers);
+}
+function gradeAddTier(){
+  const tiers = gradeTiers(gradeSetCurrent());
+  const last = tiers[tiers.length-1];
+  tiers.push({min: last ? Math.min(100, last.min + 5) : 60, max:null});
+  gradeSetWrite("tiers", tiers);
+}
+function gradeDelTier(i){
+  const tiers = gradeTiers(gradeSetCurrent());
+  if(tiers.length <= 1) return alert("至少要留一段。");
+  tiers.splice(i,1);
+  gradeSetWrite("tiers", tiers);
+}
+function gradeCopyToSchoolClasses(){
+  const t = gradeSetTarget();
+  if(t.level !== "class" || !t.classId) return;
+  const g = gradeSettingsStore();
+  const mine = g.classes[t.classId] || {};
+  const others = classesBySchool(t.schoolId).filter(c=>c.id!==t.classId);
+  if(!others.length) return alert("這所學校沒有其他班級。");
+  if(!confirm(`把「${className(t.classId)}」自訂的設定套用到同校其他 ${others.length} 個班（${others.map(c=>c.name).join("、")}）？`)) return;
+  others.forEach(c=>{ g.classes[c.id] = gradeClone(mine); });
+  saveState(); try{ markDirty("成績與兌換設定"); }catch(e){}
+  showToast(`已套用到 ${others.length} 個班`);
+}
+function renderGradingSettings(){
+  const t = gradeSetTarget();
+  const cfg = gradeSetCurrent();
+  const lv = {global:0, school:2, class:3}[t.level];
+  const LV = ["預設","全部","學校","班級"];
+  const own = key => t.level === "global" ? true : cfg.from[key] === lv;
+  const follow = key => t.level === "global" ? "" : `<label class="gs-follow"><input type="checkbox" ${own(key) ? "" : "checked"} onchange="gradeSetFollow('${key}',this.checked)"> 跟著上一層${own(key) ? "" : `（目前來自「${LV[cfg.from[key] ?? 0]}」）`}</label>`;
+  const dis = key => t.level !== "global" && !own(key) ? "disabled" : "";
+  const pct = gradeWeightPct(cfg.weights);
+  const tiers = gradeTiers(cfg);
+  document.getElementById("settingsBody").innerHTML = `
+    <section class="card grading-settings">
+      <h3>🎯 成績與兌換</h3>
+      <div class="note">設定學期成績怎麼算、成績多少可以換多貴的獎品。分三層：全部 → 學校 → 班級；下面一層沒改的項目就跟著上一層。</div>
+      <div class="gs-target">
+        <span class="mat-status" role="group" aria-label="設定哪一層">${[["global","全部"],["school","學校"],["class","班級"]].map(([id,n])=>`<button type="button" class="mat-st ${t.level===id ? "on" : ""}" data-level="${id}" onclick="gradeSetLevel='${id}';render()">${n}</button>`).join("")}</span>
+        ${t.level !== "global" ? `<select class="gs-school" onchange="gradeSetSchool=this.value;gradeSetClass=null;render()">${optionList(activeSchools(), t.schoolId)}</select>` : ""}
+        ${t.level === "class" ? `<select class="gs-class" onchange="gradeSetClass=this.value;render()">${optionList(classesBySchool(t.schoolId), t.classId)}</select>` : ""}
+        ${t.level === "class" ? `<button type="button" class="btn gs-copy" onclick="gradeCopyToSchoolClasses()">套用到同校其他班</button>` : ""}
+      </div>
+      ${cfg.autoRegular ? `<div class="note gs-auto">這個班的考試「第二項」是平時成績，所以術科的比例自動算給平時。要改的話，在比例取消「跟著上一層」再自己填。</div>` : ""}
+    </section>
+    <section class="card gs-block" data-key="weights">
+      <h3>📊 學期成績比例</h3>${follow("weights")}
+      <div class="gs-weights">${GRADE_ITEMS.map(i=>`<label class="gs-w"><span>${i.name}</span><input inputmode="decimal" data-item="${i.id}" value="${Number(cfg.weights[i.id]) || 0}" ${dis("weights")} onchange="gradeSetWeight('${i.id}',this.value)"><small>${pct[i.id]}%</small></label>`).join("")}</div>
+      <div class="small-muted">填 0 代表不用這一項（考試頁也不會出現）。比例不用剛好加到 100，右邊是換算後的百分比。目前：${escapeHtml(gradeFormulaText(cfg))}</div>
+    </section>
+    <section class="card gs-block" data-key="homework">
+      <h3>📝 作業評分</h3>
+      <div class="gs-row">${follow("mode")}<label>預設打法 <select ${dis("mode")} onchange="gradeSetWrite('mode',this.value)"><option value="grade" ${cfg.mode!=="score"?"selected":""}>等第</option><option value="score" ${cfg.mode==="score"?"selected":""}>分數</option></select></label></div>
+      <div class="gs-row">${follow("gradeMap")}<div class="gs-map">${GRADE_LEVELS.map(l=>`<label class="gs-w"><span>${l.name}</span><input inputmode="decimal" data-g="${l.id}" value="${cfg.gradeMap[l.id]}" ${dis("gradeMap")} onchange="gradeSetMap('${l.id}',this.value)"></label>`).join("")}</div></div>
+      <div class="gs-row">${follow("lateMax")}<label>補交最高 <input class="gs-num" inputmode="decimal" data-key="lateMax" value="${cfg.lateMax}" ${dis("lateMax")} onchange="gradeSetNumber('lateMax',this.value)"> 分</label></div>
+      <div class="gs-row">${follow("dropLowest")}<label><input type="checkbox" data-key="dropLowest" ${cfg.dropLowest ? "checked" : ""} ${dis("dropLowest")} onchange="gradeSetWrite('dropLowest',this.checked)"> 去掉最低的 1 份（有 3 份以上作業時）</label></div>
+    </section>
+    <section class="card gs-block" data-key="unlock">
+      <h3>🔒 兌換門檻</h3>
+      <div class="gs-row">${follow("unlockOn")}<label><input type="checkbox" data-key="unlockOn" ${cfg.unlockOn ? "checked" : ""} ${dis("unlockOn")} onchange="gradeSetWrite('unlockOn',this.checked)"> 依學期成績限制可以換的獎品</label></div>
+      <div class="gs-row">${follow("tiers")}</div>
+      <table class="gs-tiers"><thead><tr><th>學期成績（四捨五入）</th><th>可以換的獎品</th><th></th></tr></thead><tbody>
+        <tr class="gs-tier-none"><td>${tiers[0] ? `${tiers[0].min - 1} 分以下` : ""}</td><td>不能兌換</td><td></td></tr>
+        ${tiers.map((x,i)=>`<tr class="gs-tier" data-i="${i}"><td><input inputmode="decimal" data-f="min" value="${x.min}" ${dis("tiers")} onchange="gradeSetTier(${i},'min',this.value)"> ${tiers[i+1] ? `～ ${tiers[i+1].min - 1} 分` : "分以上"}</td>
+          <td><input inputmode="decimal" data-f="max" value="${x.max === null ? "" : x.max}" placeholder="不限" ${dis("tiers")} onchange="gradeSetTier(${i},'max',this.value)"> ${x.max === null ? "（不限）" : "點以下"}</td>
+          <td>${dis("tiers") ? "" : `<button type="button" class="mat-mini" onclick="gradeDelTier(${i})">刪</button>`}</td></tr>`).join("")}
+      </tbody></table>
+      ${dis("tiers") ? "" : `<button type="button" class="btn gs-add-tier" onclick="gradeAddTier()">＋ 加一段</button>`}
+      <div class="gs-row">${follow("noScoreMax")}<label>還沒有成績（也沒有上學期成績）時，可以換 <input class="gs-num" inputmode="decimal" data-key="noScoreMax" value="${cfg.noScoreMax}" ${dis("noScoreMax")} onchange="gradeSetNumber('noScoreMax',this.value)"> 點以下</label></div>
+      <div class="small-muted">獎品用原價比（不看折扣）。兌換時老師可以按「特別開放」，紀錄裡會標出來。</div>
+    </section>`;
+}
+
 
 function iso8601Date(d){
   const m = String(d || "").match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
@@ -14559,7 +15184,7 @@ function scoreSecondKind(){
 }
 function scoreSecondLabel(){ return SCORE_SECOND_KINDS[scoreSecondKind()]; }
 function scoreSecondShort(){ return scoreSecondKind() === "regular" ? "平時" : "術科"; }
-function scoreFieldLabel(field){ return field === "written" ? "紙筆測驗" : scoreSecondLabel(); }
+function scoreFieldLabel(field){ return field === "written" ? "紙筆測驗" : field === "extra" ? (gradeItemName(gradeExtraItem(scoreContext.classId)) || "第三項") : scoreSecondLabel(); }
 
 function scoreSetSecondKind(kind){
   const cls = findById(state.classes,scoreContext.classId);
@@ -15213,6 +15838,7 @@ function renderScoreExamCard(exam){
   const rows = scoreExamRows(exam);
   const w = scoreWeight(exam);
   const sub = scoreShowSubRanks;
+  const extra = gradeExtraItem(scoreContext.classId);
   const input = (r,field)=>`<input class="score-input" type="text" inputmode="decimal" autocomplete="off"
     aria-label="${escapeHtml(r.student.name)} ${scoreFieldLabel(field)}"
     data-exam="${exam.id}" data-student="${r.student.id}" data-field="${field}" value="${r.mark === "absent" ? "" : (scoreValue(exam.id,r.student.id,field) ?? "")}"
@@ -15250,12 +15876,12 @@ function renderScoreExamCard(exam){
         <label class="score-sort">排序 ${scoreSortSelect()}</label>
         <label class="score-sub-toggle"><input type="checkbox" ${sub ? "checked" : ""} onchange="scoreToggleSubRanks(this.checked)"> 顯示紙筆／${scoreSecondShort()}名次</label>
       </div>
-      <div class="small-muted" style="margin:10px 0">總分＝紙筆 ${w}%＋${scoreSecondShort()} ${scoreRound(100-w)}%。分數會自動儲存；沒填的不列入排名，同分同名次。缺考或補考：按姓名旁的「⋯」標示。</div>
+      <div class="small-muted" style="margin:10px 0">總分＝紙筆 ${w}%＋${scoreSecondShort()} ${scoreRound(100-w)}%${extra ? `（${gradeItemName(extra)}不算進這次總分，只算進學期成績）` : ""}。分數會自動儲存；沒填的不列入排名，同分同名次。缺考或補考：按姓名旁的「⋯」標示。</div>
       <div class="score-message" id="scoreMessage" role="status"></div>
       ${rows.length ? scoreBonusBarHtml(exam,rows) : ""}
       ${rows.length ? `
       <div class="score-scroll"><table class="score-table ${sub ? "" : "score-hide-sub"}">
-        <thead><tr><th>座號</th><th>姓名</th><th>紙筆測驗</th>${sub ? `<th>紙筆名次</th>` : ""}<th>${scoreSecondLabel()}</th>${sub ? `<th>${scoreSecondShort()}名次</th>` : ""}<th>總分</th><th>總名次</th><th>發點數</th></tr></thead>
+        <thead><tr><th>座號</th><th>姓名</th><th>紙筆測驗</th>${sub ? `<th>紙筆名次</th>` : ""}<th>${scoreSecondLabel()}</th>${sub ? `<th>${scoreSecondShort()}名次</th>` : ""}${extra ? `<th class="score-extra-th">${gradeItemName(extra)}<small>（學期成績用）</small></th>` : ""}<th>總分</th><th>總名次</th><th>發點數</th></tr></thead>
         <tbody>${scoreSorted(rows).map(r=>`<tr class="${r.mark ? "score-row-" + r.mark : ""}">
           <td>${escapeHtml(r.student.seat || "")}</td>
           <td class="score-name"><span class="score-name-wrap"><span>${escapeHtml(r.student.name)}</span>${markSelect(r)}</span></td>
@@ -15263,6 +15889,7 @@ function renderScoreExamCard(exam){
           ${sub ? `<td id="score_written_${r.student.id}">${scoreRankText(r.writtenRank)}</td>` : ""}
           <td>${input(r,"practical")}</td>
           ${sub ? `<td id="score_practical_${r.student.id}">${scoreRankText(r.practicalRank)}</td>` : ""}
+          ${extra ? `<td>${input(r,"extra")}</td>` : ""}
           <td id="score_sum_${r.student.id}"><b>${scoreText(r.total)}</b></td>
           <td id="score_total_${r.student.id}">${scoreRankText(r.totalRank)}</td>
           <td id="score_bonus_${r.student.id}">${scoreBonusCell(exam,r)}</td>
@@ -15334,7 +15961,7 @@ function renderScores(){
       ${exams.map(e=>`<button class="${exam?.id===e.id?"active":""}" onclick="scoreChangeContext('examId','${e.id}')">${escapeHtml(e.name)}</button>`).join("")}
       <button class="${scoreContext.examId==="summary"?"active":""}" onclick="scoreChangeContext('examId','summary')">📋 學期總表</button>
     </div>
-    ${exam ? renderScoreExamCard(exam) : renderScoreSummaryCard()}` : `
+    ${exam ? renderScoreExamCard(exam) : renderScoreSummaryCard() + renderSemesterGradeCard()}` : `
     <section class="card"><div class="note">這個學期還沒有考試。請按上面的「＋ 期中考」新增，名稱之後可以自己改。</div></section>`}
   `;
 }
@@ -16506,7 +17133,7 @@ function productManualHtml(){
 function renderSettings(){
   document.getElementById("app").innerHTML = `
     ${[
-      ["常用",[["students","學生"],["classes","課程"],["schools","學校"],["terms","學年/學期"],["schedule","課表"],["basic","系統/點數"],["backup","備份"]]],
+      ["常用",[["students","學生"],["classes","課程"],["schools","學校"],["terms","學年/學期"],["schedule","課表"],["basic","系統/點數"],["grading","成績與兌換"],["backup","備份"]]],
       ["進階",[["levels","分級制度"],["fields","能力欄位"],["growth","成長設定"],["curriculum","課綱母版"],["modeTemplates","模式模板"]]]
     ].map(([group,tabs],i)=>`<div class="tabs settings-tabs ${i ? "settings-tabs-adv" : ""}"><span class="settings-tabs-label">${group}</span>${tabs.map(([id,name])=>`<button class="${settingsTab===id ? "active" : ""}" onclick="settingsTab='${id}'; render()">${name}</button>`).join("")}</div>`).join("")}
     <div id="settingsBody"></div>
@@ -16524,6 +17151,7 @@ function renderSettings(){
   if(settingsTab === "modeTemplates") renderModeTemplateSettings();
   if(settingsTab === "schedule") renderScheduleSettings();
   if(settingsTab === "backup") renderBackupSettings();
+  if(settingsTab === "grading") renderGradingSettings();
 }
 
 function renderBasicSettings(){
@@ -16661,6 +17289,9 @@ function deleteSchoolForever(id){
   state.lessonReminderDone = ensureArray(state.lessonReminderDone).filter(x => !classIds.includes(x?.classId));
   state.homeworkChecks = ensureArray(state.homeworkChecks).filter(x => !classIds.includes(x?.classId));
   state.classMaterials = ensureArray(state.classMaterials).filter(x => !classIds.includes(x?.classId));
+  state.assignments = ensureArray(state.assignments).filter(x => !classIds.includes(x?.classId));
+  if(state.gradeSettings?.classes) classIds.forEach(cid=>{ delete state.gradeSettings.classes[cid]; });
+  if(state.gradeSettings?.schools) delete state.gradeSettings.schools[id];
 
   if(classContext.schoolId === id){ classContext.schoolId = null; classContext.classId = null; }
   if(examContext.schoolId === id){ examContext.schoolId = null; examContext.classId = null; examContext.studentId = null; }
@@ -16859,6 +17490,8 @@ function deleteClassForever(id){
   state.lessonReminderDone = ensureArray(state.lessonReminderDone).filter(x => x?.classId !== id);
   state.homeworkChecks = ensureArray(state.homeworkChecks).filter(x => x?.classId !== id);
   state.classMaterials = ensureArray(state.classMaterials).filter(x => x?.classId !== id);
+  state.assignments = ensureArray(state.assignments).filter(x => x?.classId !== id);
+  if(state.gradeSettings?.classes) delete state.gradeSettings.classes[id];
 
   if(classContext.classId === id) classContext.classId = null;
   if(examContext.classId === id){ examContext.classId = null; examContext.studentId = null; }
