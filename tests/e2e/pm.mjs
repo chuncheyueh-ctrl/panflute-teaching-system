@@ -16,17 +16,17 @@ document.querySelector('.nav button[data-page="classroom"]').click();${W}300${E}
 
 // 1. 14 天前：印好兩份還沒發（譜、習作），上一堂（7 天前）記了一些 → 統整不把印好的算成發過
 const r1=JSON.parse(await d.ev(`classContext.date=${dayStr(-14)};classroomTab="progress";render();${W}300${E}
-const sts=[...document.querySelectorAll('.prog-add .mat-form-bottom .mat-st')].map(b=>b.innerText);
-document.getElementById("materialTitle").value="老鷹之歌";document.querySelector('.prog-add .mat-form-bottom .mat-st[data-st="prepared"]').click();${W}200${E}
+document.querySelector(".mat-draft-st").click();${W}200${E}const sts=[...document.querySelectorAll('.prog-add .mat-form-bottom .mat-st')].map(b=>b.innerText);
+document.getElementById("materialTitle").value="老鷹之歌";document.querySelector('.prog-add .mat-form-bottom .mat-st[data-st="prepared"]').click();${W}200${E}const chip=document.querySelector(".mat-draft-st").innerText;
 document.getElementById("materialTitle").value="老鷹之歌";document.querySelector(".mat-add").click();${W}300${E}
-document.querySelector('.mat-type[data-type="workbook"]').click();${W}200${E}document.querySelector('.prog-add .mat-form-bottom .mat-st[data-st="prepared"]').click();${W}200${E}
+document.querySelector('.mat-type[data-type="workbook"]').click();${W}200${E}document.querySelector(".mat-draft-st").click();${W}200${E}document.querySelector('.prog-add .mat-form-bottom .mat-st[data-st="prepared"]').click();${W}200${E}
 document.getElementById("materialTitle").value="習作第 4 課";document.querySelector(".mat-add").click();${W}300${E}
 const prep=${T(".mat-prepared")};const todayList=document.querySelectorAll(".mat-today .mat-item").length;
-const counts=${T(".prog-counts")};const cols=${T(".prog-cols")};const days=document.querySelectorAll(".prog-day").length;const text=classProgressText(__cid,classContext.termId);
-return JSON.stringify({sts,prep,todayList,counts,cols,days,text,st:state.classMaterials.map(m=>m.status)})`));
-ok("進度多一個「印好還沒發」（在發下去了前面）",r1.sts.join(",")==="印好還沒發,發下去了,練習中,學會了",r1);
+const counts=[...document.querySelectorAll(".prog-filter")].map(b=>b.innerText.replace(/\s+/g," ").trim()).join("|");const cols=${T(".prog-summary .prog-list")};const days=document.querySelectorAll(".prog-day").length;const text=classProgressText(__cid,classContext.termId);
+return JSON.stringify({sts,chip,prep,todayList,counts,cols,days,text,st:state.classMaterials.map(m=>m.status)})`));
+ok("進度多一個「印好還沒發」（在發下去了前面）；選了之後收起來，標籤寫「狀態：印好還沒發」",r1.sts.join(",")==="印好還沒發,發下去了,練習中,學會了"&&/狀態：印好還沒發/.test(r1.chip),r1);
 ok("記成印好還沒發：列在「🖨️ 印好還沒發（2）」，不算今天記錄的",r1.st.join(",")==="prepared,prepared"&&/印好還沒發（2）/.test(r1.prep)&&/老鷹之歌/.test(r1.prep)&&/習作第 4 課/.test(r1.prep)&&r1.todayList===0,r1);
-ok("統整：印好的不算「發過的譜／習作」、不出現在每堂紀錄；數字另外寫「2 印好還沒發」；複製文字有「印好還沒發（2）」",/0 份譜/.test(r1.counts)&&/0 份習作/.test(r1.counts)&&/2 印好還沒發/.test(r1.counts)&&!r1.cols&&r1.days===0&&/印好還沒發（2）：老鷹之歌、習作第 4 課/.test(r1.text)&&/發過的譜（0）/.test(r1.text),r1);
+ok("清單：印好的不算在「全部」、沒有譜／習作的篩選、不出現在每堂紀錄；另外有「🖨️ 印好還沒發 2」；複製文字有「印好還沒發（2）」",r1.counts==="全部 0|🖨️ 印好還沒發 2"&&!r1.cols&&r1.days===0&&/印好還沒發（2）：老鷹之歌、習作第 4 課/.test(r1.text)&&/發過的譜（0）/.test(r1.text),r1);
 
 // 2. 7 天前上課：上方提醒「印好還沒發」，按「今天發了 ✓」→ 日期變那天、原本日期記著；再記練習中的曲目
 const r2=JSON.parse(await d.ev(`classContext.date=${dayStr(-7)};classroomTab="rollcall";render();${W}300${E}
@@ -88,10 +88,10 @@ const r7=JSON.parse(await d.ev(`state.lessonImages.push({id:"pm_i2",classId:__ci
 classroomTab="progress";materialScope="all";render();${W}300${E}
 const D7=${dayStr(-7)},D10=${dayStr(-10)};const q=x=>document.querySelector('.prog-day[data-date="'+x+'"]');
 const d7=(q(D7)?.innerText||"").replace(/\s+/g," ");const d10=q(D10);
-const text=classProgressText(__cid,"");return JSON.stringify({d7,d10:(d10?.innerText||"").replace(/\s+/g," "),d10thumb:d10?.querySelectorAll(".prog-thumb").length||0,text,counts:${T(".prog-counts")}})`));
+const text=classProgressText(__cid,"");return JSON.stringify({d7,d10:(d10?.innerText||"").replace(/\s+/g," "),d10thumb:d10?.querySelectorAll(".prog-thumb").length||0,text,counts:${T(".prog-img-count")}})`));
 ok("每堂紀錄：那天寫「📎 學習單／照片 1 張：節奏學習單」",/學習單／照片 1 張：節奏學習單/.test(r7.d7)&&/老鷹之歌/.test(r7.d7),r7);
 ok("只拍了照片、沒記譜的那天也列在每堂紀錄（有縮圖）",/指法圖/.test(r7.d10)&&r7.d10thumb===1,r7);
-ok("複製文字的每堂紀錄也寫學習單；數字有「2 張學習單／照片」",/學習單／照片 1 張（節奏學習單）/.test(r7.text)&&/學習單／照片 1 張（指法圖）/.test(r7.text)&&/2 張學習單／照片/.test(r7.counts),r7);
+ok("複製文字的每堂紀錄也寫學習單；數字有「2 張學習單／照片」",/學習單／照片 1 張（節奏學習單）/.test(r7.text)&&/學習單／照片 1 張（指法圖）/.test(r7.text)&&/學習單／照片 2 張/.test(r7.counts),r7);
 await d.ev(`document.querySelector(".prog-add").scrollIntoView({block:"start"})`);await d.shot("pm-progress");
 
 // 8. 深色模式：新加的區塊沒有大塊亮底
@@ -102,6 +102,29 @@ classroomTab="notes";render();${W}300${E}const v=bright(document.getElementById(
 ok("深色模式：印好還沒發、照片區、提醒、課程紀錄摘要都沒有大塊亮底",Object.keys(r8).length===0,r8);
 await d.ev(`classroomTab="progress";render();${W}300${E}document.querySelector(".prog-add").scrollIntoView({block:"start"})`);await d.shot("pm-dark");
 await d.ev(`toggleThemeMode();`);
+
+// 8b. 每堂紀錄只顯示最近 3 堂；音樂小老師在最下面一行；照片掛在某一項
+const r8b=JSON.parse(await d.ev(`window.uploadImageToImgBB=async f=>"${PNG}#"+f.name;
+const cls=findById(state.classes,__cid);[-21,-28].forEach((o,k)=>{const x=new Date(today()+"T00:00:00");x.setDate(x.getDate()+o);const dd=x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
+state.classMaterials.push({id:"old"+k,classId:__cid,schoolId:cls.schoolId,termId:currentAcademicTermId(dd),date:dd,type:"score",title:"更早的譜"+k,note:"",status:"given",learnedDate:"",at:"0"+k});});saveState();
+classroomTab="progress";materialScope="all";render();${W}300${E}
+const sec=document.querySelector(".prog-summary");const shown=[...sec.querySelectorAll(":scope > .prog-timeline > .prog-day")].length;const more=sec.querySelector(".prog-more");const moreTxt=more?.querySelector("summary").innerText;const hidden=more?[...more.querySelectorAll(".prog-day")].length:0;
+const last=[...document.querySelectorAll(".progress-wrap > section")].pop();const helperLast=last.classList.contains("prog-helpers");const helperH=last.offsetHeight;
+const file=n=>new File([new Uint8Array([137,80,78,71])],n,{type:"image/png"});
+const it=[...document.querySelectorAll(".prog-summary .prog-list .mat-item")].find(x=>x.innerText.includes("小蜜蜂"));const mid=it.dataset.mid;
+await addMaterialPhotos(mid,[file("p1.png")]);${W}300${E}
+const ph=lessonImagesList().filter(x=>x.materialId===mid);const it2=[...document.querySelectorAll(".prog-summary .prog-list .mat-item")].find(x=>x.dataset.mid===mid);
+const thumbs=it2?.querySelectorAll(".mat-photo").length||0;it2.querySelector(".mat-photo").click();${W}200${E}const viewer=!!document.getElementById("lessonImageViewer");closeLessonImage();
+__alerts.length=0;document.getElementById("materialTitle").value="";await addClassMaterialWithPhotos([file("x.png")]);${W}200${E}const noTitle=lessonImagesList().length;
+document.querySelector('.mat-type[data-type="score"]').click();${W}200${E}const ti=document.getElementById("materialTitle");ti.value="望春風";ti.dispatchEvent(new Event("input"));
+const before=lessonImagesList().length;await addClassMaterialWithPhotos([file("q.png")]);${W}300${E}const nm=state.classMaterials.find(x=>x.title==="望春風");const np=lessonImagesList().filter(x=>x.materialId===nm?.id);
+const delId=nm.id;deleteClassMaterial(delId);${W}300${E}const kept=lessonImagesList().find(x=>x.id===np[0]?.id);
+return JSON.stringify({shown,moreTxt,hidden,helperLast,helperH,ph:ph.map(x=>({cap:x.caption,date:x.date})),thumbs,viewer,noTitle,before,nm:nm&&{st:nm.status,date:nm.date},np:np.map(x=>x.caption),kept:kept&&!kept.materialId,t:today()})`));
+ok("每堂紀錄只顯示最近 3 堂，其他收在「看全部（還有 N 堂）」",r8b.shown===3&&/看全部（還有 2 堂）/.test(r8b.moreTxt)&&r8b.hidden===2,r8b);
+ok("音樂小老師在最下面，只佔一小塊",r8b.helperLast&&r8b.helperH<120,r8b);
+ok("「⋯ → 📷 加照片」：照片掛在那一項（說明是名稱、日期是那堂），清單裡有小縮圖，點了放大",r8b.ph.length===1&&r8b.ph[0].cap==="小蜜蜂"&&r8b.thumbs===1&&r8b.viewer,r8b);
+ok("記錄時按「📷」：沒寫名稱先提醒、不上傳；寫了名稱就記一筆並掛上照片",r8b.noTitle===r8b.before&&r8b.nm&&r8b.nm.st==="given"&&r8b.nm.date===r8b.t&&r8b.np.join()==="望春風",r8b);
+ok("刪掉那一項：照片留著（變回一般學習單照片）",r8b.kept,r8b);
 
 // 9. iPad 直立：不超出畫面
 const p=await device("new.html",{w:820,h:1180});

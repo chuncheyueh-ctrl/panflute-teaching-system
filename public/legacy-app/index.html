@@ -2067,6 +2067,49 @@ body.dark-mode .mat-tag{background:#3a3f37;color:#e6ece5}
 body.dark-mode .mat-tag-practice{background:#22304a;color:#b9cdf5}
 body.dark-mode .mat-tag-learned{background:#1f3a2c;color:#9fe0bd}
 @media (max-width:700px){.mat-form{grid-template-columns:1fr}}
+/* 2026-12-04 班級進度版面整理 */
+.mat-cycle{width:auto !important;margin:0 !important;min-height:32px !important;padding:2px 12px !important;border-radius:999px !important;border:0 !important;font-size:13px !important;font-weight:900;box-shadow:none !important;cursor:pointer;white-space:nowrap;background:#eee !important;color:#555 !important}
+.mat-cycle.mat-tag-given{background:#ececec !important;color:#555 !important}
+.mat-cycle.mat-tag-practice{background:#e6efff !important;color:#335aa8 !important}
+.mat-cycle.mat-tag-learned{background:#dff3e9 !important;color:#2f755e !important}
+.mat-cycle.mat-tag-prepared{background:#fbebd9 !important;color:#94561a !important}
+body.dark-mode .mat-cycle.mat-tag-given{background:#3a3f37 !important;color:#e6ece5 !important}
+body.dark-mode .mat-cycle.mat-tag-practice{background:#22304a !important;color:#b9cdf5 !important}
+body.dark-mode .mat-cycle.mat-tag-learned{background:#1f3a2c !important;color:#9fe0bd !important}
+body.dark-mode .mat-cycle.mat-tag-prepared{background:#4a3420 !important;color:#f3c99a !important}
+.mat-more{position:relative}
+.mat-more>summary{list-style:none;cursor:pointer;min-width:32px;min-height:32px;display:flex;align-items:center;justify-content:center;border-radius:50%;font-weight:900;color:var(--muted);border:1.5px solid var(--line)}
+.mat-more>summary::-webkit-details-marker{display:none}
+.mat-more[open]>summary{background:var(--gold-light);color:var(--text)}
+.mat-more-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:14px;border:1px solid var(--line);background:var(--card);box-shadow:0 10px 28px rgba(0,0,0,.16);width:max-content;max-width:min(400px,86vw)}
+.mat-more-menu .mat-status{flex-wrap:nowrap}
+.mat-more-tools{display:flex;gap:6px;flex-wrap:wrap}
+.mat-photo-add{display:inline-flex;align-items:center;cursor:pointer}
+.mat-del-btn{color:#b33a3a !important}
+.mat-photos{display:flex;gap:4px}
+.mat-photo{width:40px;height:32px;padding:0 !important;margin:0 !important;min-height:0 !important;border:1px solid var(--line) !important;border-radius:6px !important;overflow:hidden;background:#fff !important;box-shadow:none !important}
+.mat-photo img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.mat-form{grid-template-columns:1fr}
+.mat-form.has-note{grid-template-columns:2fr 1fr}
+.mat-form-opts,.mat-form-go{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.mat-draft-st{border:0 !important}
+.mat-draft-st.mat-tag-given{background:#ececec !important}
+.mat-draft-st.mat-tag-practice{background:#e6efff !important;color:#335aa8 !important}
+.mat-draft-st.mat-tag-learned{background:#dff3e9 !important;color:#2f755e !important}
+.mat-draft-st.mat-tag-prepared{background:#fbebd9 !important;color:#94561a !important}
+body.dark-mode .mat-draft-st{background:#3a3f37 !important;color:#e6ece5 !important}
+.mat-add-photo{width:auto !important;margin:0 !important;min-height:44px;padding:8px 14px !important;font-size:18px;cursor:pointer}
+.prog-filters{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.prog-filter{width:auto !important;margin:0 !important;min-height:36px !important;padding:4px 12px !important;border-radius:999px !important;border:1.5px solid var(--line) !important;background:var(--card) !important;color:var(--text) !important;font-size:14px !important;font-weight:850;box-shadow:none !important;cursor:pointer}
+.prog-filter b{margin-left:2px}
+.prog-filter.on{background:#d5ad33 !important;border-color:#d5ad33 !important;color:#fff !important}
+.prog-img-count{font-size:13px;font-weight:800;color:var(--muted);margin-left:4px}
+.prog-more>summary{cursor:pointer;font-weight:850;color:var(--muted);margin:6px 0}
+.prog-more .prog-timeline{margin-top:6px}
+.prog-helpers{padding:10px 16px !important;gap:4px !important}
+.helper-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.helper-line .helper-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+@media (max-width:700px){.mat-form.has-note{grid-template-columns:1fr}.mat-more-menu .mat-status{flex-wrap:wrap}}
 /* 2026-12-04 成績解鎖兌換 */
 .ga-modal{max-width:760px}
 .ga-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -14235,8 +14278,10 @@ let materialDraft = {type:"score", title:"", note:"", status:""};
 let materialScope = "term";
 function materialDefaultStatus(type){ return type === "song" ? "practice" : "given"; }
 function setMaterialDraftType(type){
+  materialDraft.title = document.getElementById("materialTitle")?.value ?? materialDraft.title;
   materialDraft.type = type;
   materialDraft.status = "";
+  materialDraft.showStatus = false;
   renderClassroomBodyKeepScroll();
 }
 function renderClassroomBodyKeepScroll(){
@@ -14262,7 +14307,7 @@ function addClassMaterial(){
   if(!title){ document.getElementById("materialTitle")?.focus(); return showToast("先寫名稱，例如「小星星」「習作第 3 課」", {icon:"✏️ "}); }
   const type = materialDraft.type;
   pushClassMaterial({type, title, note, status: materialDraft.status || materialDefaultStatus(type)});
-  materialDraft.title = ""; materialDraft.note = "";
+  materialDraft.title = ""; materialDraft.note = ""; materialDraft.showNote = false; materialDraft.showStatus = false;
   materialRerender();
   showToast(`已記錄：${materialType(type).icon} ${title}`);
 }
@@ -14314,6 +14359,7 @@ function deleteClassMaterial(id){
   const m = classMaterials().find(x=>x.id===id);
   if(!m || !confirm(`刪除「${m.title}」這筆紀錄？`)) return;
   state.classMaterials = classMaterials().filter(x=>x.id!==id);
+  lessonImagesList().forEach(x=>{ if(x.materialId===id) delete x.materialId; });
   saveState();
   try{ markDirty("班級進度"); }catch(e){}
   materialRerender();
@@ -14404,14 +14450,74 @@ function copyClassProgress(){
   try{ navigator.clipboard.writeText(text).then(()=>showToast("已複製班級進度"), fallback); }catch(e){ fallback(); }
   return text;
 }
+/* 2026-12-04 班級進度版面整理：
+   1. 統整改成一張「曲目清單」，每項只出現一次，上面用篩選切換（全部／學會了／練習中／譜／習作／其他／印好還沒發）
+   2. 狀態改成一個彩色標籤，點一下換下一個（印好還沒發 → 發下去了 → 練習中 → 學會了 → 發下去了）；「⋯」裡可以直接選、加照片、改、刪
+   3. 音樂小老師移到最下面，一行
+   4. 每堂紀錄只顯示最近 3 堂，其他收在「看全部」
+   5. 新增時狀態照種類自動帶，平常收起來；備註按「＋ 備註」才出現
+   6. 照片可以掛在某一項（lessonImages 多一個 materialId）：記錄時按「📷」，或「⋯ → 📷 加照片」 */
+const MATERIAL_CYCLE = {prepared:"given", given:"practice", practice:"learned", learned:"given"};
+const MATERIAL_FILTERS = [
+  {id:"all", name:"全部", test:m=>m.status!=="prepared"},
+  {id:"learned", name:"✅ 學會了", test:m=>m.status==="learned"},
+  {id:"practice", name:"🔄 練習中", test:m=>m.status==="practice"},
+  {id:"score", name:"🎼 譜", test:m=>m.type==="score" && m.status!=="prepared"},
+  {id:"workbook", name:"📒 習作", test:m=>m.type==="workbook" && m.status!=="prepared"},
+  {id:"song", name:"🎵 曲目／技巧", test:m=>m.type==="song" && m.status!=="prepared"},
+  {id:"other", name:"📄 其他", test:m=>m.type==="other" && m.status!=="prepared"},
+  {id:"prepared", name:"🖨️ 印好還沒發", test:m=>m.status==="prepared"}
+];
+let materialFilter = "all";
+/* 點選單外面：關掉打開的「⋯」 */
+document.addEventListener("click", e=>{
+  document.querySelectorAll("details.mat-more[open]").forEach(d=>{ if(!d.contains(e.target)) d.open = false; });
+});
+function cycleMaterialStatus(id){
+  const m = classMaterials().find(x=>x.id===id);
+  if(!m) return;
+  setMaterialStatus(id, MATERIAL_CYCLE[m.status] || "given");
+}
+function materialPhotos(mid){ return lessonImagesList().filter(x=>x.materialId===mid).sort((a,b)=>String(a.at).localeCompare(String(b.at))); }
+/* 記錄時按「📷」：先用打好的名稱記一筆，再把照片掛上去 */
+async function addClassMaterialWithPhotos(files){
+  if(!files || !files.length) return;
+  const title = String(document.getElementById("materialTitle")?.value ?? materialDraft.title).trim();
+  if(!title){ document.getElementById("materialTitle")?.focus(); return showToast("先寫名稱，再拍照", {icon:"✏️ "}); }
+  const note = String(document.getElementById("materialNote")?.value ?? materialDraft.note).trim();
+  const type = materialDraft.type;
+  const m = pushClassMaterial({type, title, note, status: materialDraft.status || materialDefaultStatus(type)});
+  materialDraft.title = ""; materialDraft.note = "";
+  materialRerender();
+  await addLessonImages(files, {materialId:m.id, date:iso8601Date(m.date), caption:m.title});
+}
+function addMaterialPhotos(mid, files){
+  const m = classMaterials().find(x=>x.id===mid);
+  if(!m || !files || !files.length) return;
+  return addLessonImages(files, {materialId:m.id, date:iso8601Date(m.date), caption:m.title});
+}
 function materialItemHtml(m, opts={}){
   const t = materialType(m.type);
-  return `<li class="mat-item mat-${escapeHtml(m.status)}" data-mid="${escapeHtml(m.id)}">
+  const id = escapeHtml(m.id);
+  const st = materialStatus(m.status);
+  const photos = materialPhotos(m.id);
+  const dateText = opts.date ? md(m.status === "learned" ? (m.learnedDate || m.date) : m.date) : "";
+  return `<li class="mat-item mat-${escapeHtml(m.status)}" data-mid="${id}">
     <span class="mat-title">${t.icon} ${escapeHtml(m.title)}${m.note ? `<span class="mat-note">（${escapeHtml(m.note)}）</span>` : ""}</span>
-    ${opts.date ? `<span class="mat-date">${escapeHtml(md(opts.date === "learned" ? (m.learnedDate || m.date) : m.date))}</span>` : ""}
-    <span class="mat-status" role="group" aria-label="進度">${MATERIAL_STATUS.map(s=>`<button type="button" class="mat-st ${m.status===s.id ? "on" : ""}" data-st="${s.id}" onclick="setMaterialStatus('${escapeHtml(m.id)}','${s.id}')">${s.name}</button>`).join("")}</span>
-    ${m.type === "workbook" && m.status !== "prepared" ? `<button type="button" class="mat-mini mat-grade" onclick="gradeMaterial('${escapeHtml(m.id)}')">📝 評分${(()=>{ const a = assignmentsList().find(x=>x.source?.kind==="material" && x.source?.id===m.id); if(!a) return ""; const st = assignmentStats(a); return `（${st.done}/${st.total}）`; })()}</button>` : ""}
-    ${opts.edit ? `<span class="mat-edit"><button type="button" class="mat-mini" onclick="editClassMaterial('${escapeHtml(m.id)}')">改</button><button type="button" class="mat-mini" onclick="deleteClassMaterial('${escapeHtml(m.id)}')">刪</button></span>` : ""}
+    ${photos.length ? `<span class="mat-photos">${photos.map(x=>`<button type="button" class="mat-photo" onclick="openLessonImage('${x.id}')" aria-label="看照片"><img src="${escapeHtml(x.url)}" alt="" loading="lazy"></button>`).join("")}</span>` : ""}
+    ${dateText ? `<span class="mat-date" title="${m.status === "learned" ? "學會的日期" : "日期"}">${escapeHtml(dateText)}</span>` : ""}
+    ${m.type === "workbook" && m.status !== "prepared" ? `<button type="button" class="mat-mini mat-grade" onclick="gradeMaterial('${id}')">📝 評分${(()=>{ const a = assignmentsList().find(x=>x.source?.kind==="material" && x.source?.id===m.id); if(!a) return ""; const s = assignmentStats(a); return `（${s.done}/${s.total}）`; })()}</button>` : ""}
+    <button type="button" class="mat-cycle mat-tag-${escapeHtml(m.status)}" data-st="${escapeHtml(m.status)}" onclick="cycleMaterialStatus('${id}')" title="點一下換成「${escapeHtml(materialStatus(MATERIAL_CYCLE[m.status] || "given").name)}」">${escapeHtml(st.name)} ›</button>
+    <details class="mat-more"><summary aria-label="更多">⋯</summary>
+      <div class="mat-more-menu">
+        <span class="mat-status" role="group" aria-label="進度">${MATERIAL_STATUS.map(s=>`<button type="button" class="mat-st ${m.status===s.id ? "on" : ""}" data-st="${s.id}" onclick="setMaterialStatus('${id}','${s.id}')">${s.name}</button>`).join("")}</span>
+        <span class="mat-more-tools">
+          <label class="mat-mini mat-photo-add">📷 加照片<input type="file" accept="image/*,application/pdf,.pdf" multiple hidden onchange="addMaterialPhotos('${id}',this.files); this.value=''"></label>
+          <button type="button" class="mat-mini mat-edit-btn" onclick="editClassMaterial('${id}')">改名稱／備註</button>
+          <button type="button" class="mat-mini mat-del-btn" onclick="deleteClassMaterial('${id}')">刪除</button>
+        </span>
+      </div>
+    </details>
   </li>`;
 }
 function renderClassroomProgress(students){
@@ -14421,39 +14527,54 @@ function renderClassroomProgress(students){
   const date = iso8601Date(classContext.date);
   const termId = materialScope === "term" ? classContext.termId : "";
   const s = classProgressSummary(cid, termId);
+  const all = materialsOfClass(cid, termId);
   const todays = materialsOfClass(cid, "").filter(m=>iso8601Date(m.date)===date && m.status!=="prepared");
   const prepared = preparedMaterials(cid);
   const helpers = musicHelpers(cid);
   const others = students.filter(st=>!helpers.includes(st.id));
   const dt = materialDraft.type, dst = materialDraft.status || materialDefaultStatus(dt);
   const sug = materialTitleSuggestions(dt);
-  const listOf = (arr, empty, opt)=>arr.length ? `<ul class="mat-list">${arr.map(m=>materialItemHtml(m, opt)).join("")}</ul>` : `<div class="small-muted">${empty}</div>`;
+  const filters = MATERIAL_FILTERS.map(f=>({...f, n:all.filter(f.test).length})).filter(f=>f.id==="all" || f.n || f.id===materialFilter);
+  if(!filters.some(f=>f.id===materialFilter)) materialFilter = "all";
+  const filt = MATERIAL_FILTERS.find(f=>f.id===materialFilter);
+  const shown = all.filter(filt.test).slice().sort((a,b)=>String(b.status==="learned" ? (b.learnedDate||b.date) : b.date).localeCompare(String(a.status==="learned" ? (a.learnedDate||a.date) : a.date)) || String(b.at).localeCompare(String(a.at)));
+  const showNote = materialDraft.showNote || !!materialDraft.note;
+  const dayHtml = d=>{
+    const items = s.list.filter(m=>iso8601Date(m.date)===d);
+    const imgs = lessonImagesFor(cid, d);
+    return `<div class="prog-day" data-date="${escapeHtml(d)}">
+      <div class="prog-day-date">${escapeHtml(md(d))}</div>
+      <div class="prog-day-body">
+        <div class="prog-day-text">${items.map(m=>`<div>${materialType(m.type).icon} <b>${escapeHtml(materialType(m.type).name)}</b>：${escapeHtml(materialLine(m))}<span class="mat-tag mat-tag-${escapeHtml(m.status)}">${escapeHtml(materialStatus(m.status).name)}</span></div>`).join("")}${imgs.length ? `<div class="prog-day-imgcap">📎 <b>學習單／照片 ${imgs.length} 張</b>${imgs.some(x=>x.caption) ? `：${escapeHtml(imgs.filter(x=>x.caption).map(x=>x.caption).join("、"))}` : ""}</div>` : ""}</div>
+        ${imgs.length ? `<div class="prog-day-imgs">${imgs.map(x=>`<button type="button" class="prog-thumb" onclick="openLessonImage('${x.id}')" aria-label="看學習單"><img src="${escapeHtml(x.url)}" alt="" loading="lazy"></button>`).join("")}</div>` : ""}
+      </div>
+    </div>`;
+  };
+  const RECENT = 3;
   container.innerHTML = `
     <div class="progress-wrap">
-      <section class="prog-sec prog-helpers">
-        <h3>🎵 音樂小老師</h3>
-        <div class="helper-chips">
-          ${helpers.map(id=>{ const st = findById(state.students,id); return `<span class="helper-chip" data-sid="${escapeHtml(id)}">🎵 ${escapeHtml(st?.name || "")}<button type="button" aria-label="取消小老師" onclick="toggleMusicHelper('${escapeHtml(id)}')">✕</button></span>`; }).join("") || `<span class="small-muted">還沒有指定。</span>`}
-          ${others.length ? `<select class="helper-add" onchange="if(this.value)toggleMusicHelper(this.value)"><option value="">＋ 指定小老師…</option>${others.map(st=>`<option value="${escapeHtml(st.id)}">${escapeHtml(st.seat ? st.seat + " " : "")}${escapeHtml(st.name)}</option>`).join("")}</select>` : ""}
-        </div>
-        <div class="small-muted">小老師的點名卡片、開始上課小卡上會標「🎵 小老師」。可以指定不只一位。</div>
-      </section>
-
       <section class="prog-sec prog-add">
         <h3>➕ 今天（${escapeHtml(md(date))}）發了什麼、學了什麼</h3>
         <div class="mat-types" role="group" aria-label="種類">${MATERIAL_TYPES.map(t=>`<button type="button" class="mat-type ${dt===t.id ? "on" : ""}" data-type="${t.id}" onclick="setMaterialDraftType('${t.id}')">${t.icon} ${t.name}</button>`).join("")}</div>
-        <div class="mat-form">
+        <div class="mat-form ${showNote ? "has-note" : ""}">
           <input id="materialTitle" list="materialTitleList" placeholder="${dt==="score" ? "譜的名稱，例如：小星星" : dt==="workbook" ? "例如：習作第 3 課" : dt==="song" ? "例如：長音 4 拍、Do Re Mi" : "名稱"}" value="${escapeHtml(materialDraft.title)}" oninput="materialDraft.title=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();addClassMaterial()}">
           <datalist id="materialTitleList">${sug.map(t=>`<option value="${escapeHtml(t)}"></option>`).join("")}</datalist>
-          <input id="materialNote" placeholder="備註（頁數、段落…可空白）" value="${escapeHtml(materialDraft.note)}" oninput="materialDraft.note=this.value">
+          ${showNote ? `<input id="materialNote" placeholder="備註（頁數、段落…）" value="${escapeHtml(materialDraft.note)}" oninput="materialDraft.note=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();addClassMaterial()}">` : ""}
         </div>
         <div class="mat-form-bottom">
-          <span class="mat-status" role="group" aria-label="進度">${MATERIAL_STATUS.map(x=>`<button type="button" class="mat-st ${dst===x.id ? "on" : ""}" data-st="${x.id}" onclick="materialDraft.status='${x.id}';renderClassroomBodyKeepScroll()">${x.name}</button>`).join("")}</span>
-          <button type="button" class="btn primary mat-add" onclick="addClassMaterial()">＋ 記錄</button>
+          <span class="mat-form-opts">
+            ${showNote ? "" : `<button type="button" class="mat-mini mat-note-btn" onclick="materialDraft.title=document.getElementById('materialTitle')?.value||'';materialDraft.showNote=true;renderClassroomBodyKeepScroll();requestAnimationFrame(()=>document.getElementById('materialNote')?.focus())">＋ 備註</button>`}
+            <button type="button" class="mat-mini mat-draft-st mat-tag-${escapeHtml(dst)}" aria-expanded="${materialDraft.showStatus ? "true" : "false"}" onclick="materialDraft.title=document.getElementById('materialTitle')?.value||'';materialDraft.showStatus=!materialDraft.showStatus;renderClassroomBodyKeepScroll()">狀態：${escapeHtml(materialStatus(dst).name)} ▾</button>
+            ${materialDraft.showStatus ? `<span class="mat-status" role="group" aria-label="進度">${MATERIAL_STATUS.map(x=>`<button type="button" class="mat-st ${dst===x.id ? "on" : ""}" data-st="${x.id}" onclick="materialDraft.title=document.getElementById('materialTitle')?.value||'';materialDraft.status='${x.id}';materialDraft.showStatus=false;renderClassroomBodyKeepScroll()">${x.name}</button>`).join("")}</span>` : ""}
+          </span>
+          <span class="mat-form-go">
+            <label class="btn mat-add-photo ${lessonImageUploading ? "is-busy" : ""}" title="記錄並附上照片／PDF">📷<input type="file" accept="image/*,application/pdf,.pdf" multiple hidden onchange="addClassMaterialWithPhotos(this.files); this.value=''"></label>
+            <button type="button" class="btn primary mat-add" onclick="addClassMaterial()">＋ 記錄</button>
+          </span>
         </div>
         ${prepared.length ? `<div class="mat-prepared"><b>🖨️ 印好還沒發（${prepared.length}）</b>
           <div class="mat-prep-list">${prepared.map(m=>`<span class="mat-prep" data-mid="${escapeHtml(m.id)}">${materialType(m.type).icon} ${escapeHtml(materialLine(m))}<button type="button" class="mat-give" onclick="giveMaterialToday('${escapeHtml(m.id)}')">今天發了 ✓</button><button type="button" class="mat-mini" aria-label="刪除" onclick="deleteClassMaterial('${escapeHtml(m.id)}')">刪</button></span>`).join("")}</div></div>` : ""}
-        ${todays.length ? `<div class="mat-today"><b>今天記錄的</b>${listOf(todays, "", {edit:true})}</div>` : ""}
+        ${todays.length ? `<div class="mat-today"><b>今天記錄的</b><ul class="mat-list">${todays.map(m=>materialItemHtml(m)).join("")}</ul></div>` : ""}
         <div class="story-card lesson-images-card prog-images" id="lessonImagesCard">${lessonImagesHtml()}</div>
       </section>
 
@@ -14461,40 +14582,30 @@ function renderClassroomProgress(students){
 
       <section class="prog-sec prog-summary">
         <div class="prog-sum-head">
-          <h3>📋 這班的進度統整</h3>
+          <h3>📋 這班的曲目清單</h3>
           <div class="prog-sum-tools">
             <select onchange="materialScope=this.value;renderClassroomBodyKeepScroll()"><option value="term" ${materialScope==="term"?"selected":""}>${escapeHtml(termName(classContext.termId))}</option><option value="all" ${materialScope==="all"?"selected":""}>全部</option></select>
             <button type="button" class="btn" onclick="copyClassProgress()">📋 複製文字</button>
           </div>
         </div>
-        <div class="prog-counts">
-          <span class="prog-count"><b>${s.learned.length}</b> 學會了</span>
-          <span class="prog-count"><b>${s.practice.length}</b> 練習中</span>
-          <span class="prog-count"><b>${s.scores.length}</b> 份譜</span>
-          <span class="prog-count"><b>${s.workbooks.length}</b> 份習作</span>
-          ${s.images ? `<span class="prog-count"><b>${s.images}</b> 張學習單／照片</span>` : ""}
-          ${s.prepared.length ? `<span class="prog-count"><b>${s.prepared.length}</b> 印好還沒發</span>` : ""}
-        </div>
+        ${all.length ? `
+        <div class="prog-filters" role="group" aria-label="篩選">${filters.map(f=>`<button type="button" class="prog-filter ${materialFilter===f.id ? "on" : ""}" data-f="${f.id}" onclick="materialFilter='${f.id}';renderClassroomBodyKeepScroll()">${f.name} <b>${f.n}</b></button>`).join("")}${s.images ? `<span class="prog-img-count">📎 學習單／照片 ${s.images} 張</span>` : ""}</div>
+        <div class="small-muted">標籤點一下換下一個狀態（發下去了 → 練習中 → 學會了）；「⋯」可以直接選、加照片、改、刪。學會了的日期是學會那天。</div>
+        ${shown.length ? `<ul class="mat-list prog-list">${shown.map(m=>materialItemHtml(m, {date:true})).join("")}</ul>` : `<div class="small-muted">沒有。</div>`}` : ""}
         ${s.dates.length ? `
-        <div class="prog-cols">
-          <div><h4>✅ 學會了</h4>${listOf(s.learned, "還沒有標「學會了」的。", {date:"learned"})}</div>
-          <div><h4>🔄 練習中</h4>${listOf(s.practice, "沒有。", {date:true})}</div>
-          <div><h4>🎼 發過的譜</h4>${listOf(s.scores, "沒有。", {date:true})}</div>
-          <div><h4>📒 發過的習作</h4>${listOf(s.workbooks, "沒有。", {date:true})}</div>
-          ${s.others.length ? `<div><h4>📄 其他</h4>${listOf(s.others, "", {date:true})}</div>` : ""}
-        </div>
         <h4>📅 每堂紀錄</h4>
-        <div class="prog-timeline">${s.dates.map(d=>{
-          const items = s.list.filter(m=>iso8601Date(m.date)===d);
-          const imgs = lessonImagesFor(cid, d);
-          return `<div class="prog-day" data-date="${escapeHtml(d)}">
-            <div class="prog-day-date">${escapeHtml(md(d))}</div>
-            <div class="prog-day-body">
-              <div class="prog-day-text">${items.map(m=>`<div>${materialType(m.type).icon} <b>${escapeHtml(materialType(m.type).name)}</b>：${escapeHtml(materialLine(m))}<span class="mat-tag mat-tag-${escapeHtml(m.status)}">${escapeHtml(materialStatus(m.status).name)}</span></div>`).join("")}${imgs.length ? `<div class="prog-day-imgcap">📎 <b>學習單／照片 ${imgs.length} 張</b>${imgs.some(x=>x.caption) ? `：${escapeHtml(imgs.filter(x=>x.caption).map(x=>x.caption).join("、"))}` : ""}</div>` : ""}</div>
-              ${imgs.length ? `<div class="prog-day-imgs">${imgs.map(x=>`<button type="button" class="prog-thumb" onclick="openLessonImage('${x.id}')" aria-label="看學習單"><img src="${escapeHtml(x.url)}" alt="" loading="lazy"></button>`).join("")}</div>` : ""}
-            </div>
-          </div>`;
-        }).join("")}</div>` : `<div class="note">這個範圍還沒有紀錄。從上面「今天發了什麼」開始記（也可以拍學習單），這裡會自動整理。</div>`}
+        <div class="prog-timeline">${s.dates.slice(0, RECENT).map(dayHtml).join("")}</div>
+        ${s.dates.length > RECENT ? `<details class="prog-more"><summary>看全部（還有 ${s.dates.length - RECENT} 堂）</summary><div class="prog-timeline">${s.dates.slice(RECENT).map(dayHtml).join("")}</div></details>` : ""}` : `<div class="note">這個範圍還沒有紀錄。從上面「今天發了什麼」開始記（也可以拍學習單），這裡會自動整理。</div>`}
+      </section>
+
+      <section class="prog-sec prog-helpers">
+        <div class="helper-line"><b>🎵 音樂小老師</b>
+          <span class="helper-chips">
+            ${helpers.map(id=>{ const st = findById(state.students,id); return `<span class="helper-chip" data-sid="${escapeHtml(id)}">🎵 ${escapeHtml(st?.name || "")}<button type="button" aria-label="取消小老師" onclick="toggleMusicHelper('${escapeHtml(id)}')">✕</button></span>`; }).join("") || `<span class="small-muted">還沒有指定</span>`}
+            ${others.length ? `<select class="helper-add" aria-label="指定小老師" onchange="if(this.value)toggleMusicHelper(this.value)"><option value="">＋ 指定…</option>${others.map(st=>`<option value="${escapeHtml(st.id)}">${escapeHtml(st.seat ? st.seat + " " : "")}${escapeHtml(st.name)}</option>`).join("")}</select>` : ""}
+          </span>
+        </div>
+        <div class="small-muted">點名卡片、開始上課小卡上會標「🎵 小老師」，可以不只一位。</div>
       </section>
     </div>`;
 }
@@ -15070,10 +15181,11 @@ function refreshLessonImages(){
   box.innerHTML = lessonImagesHtml();
   if(open){ const d = box.querySelector(".lesson-image-earlier"); if(d) d.open = true; }
 }
-async function addLessonImages(files){
+async function addLessonImages(files, opts={}){
   const list = [...(files || [])].filter(f=>isPdfFile(f) || /^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp|gif)$/i.test(f.name || ""));
   if(!list.length) return;
-  const cid = classContext.classId, sid = classContext.schoolId, date = iso8601Date(classContext.date);
+  /* opts：materialId 掛在班級進度的某一項、date 那一項的日期、caption 圖片的預設說明 */
+  const cid = classContext.classId, sid = classContext.schoolId, date = opts.date || iso8601Date(classContext.date);
   if(!cid) return alert("請先選擇班級。");
   if(navigator.onLine === false) return alert("目前沒有網路，照片和 PDF 要連上網路才能上傳。");
   const failed = [], notes = [];
@@ -15082,7 +15194,7 @@ async function addLessonImages(files){
   const pdfs = list.filter(isPdfFile);
   if(pdfs.length){ lessonImageConverting++; refreshLessonImages(); }
   for(const f of list){
-    if(!isPdfFile(f)){ jobs.push({file:f, caption:"", label:f.name || "圖片"}); continue; }
+    if(!isPdfFile(f)){ jobs.push({file:f, caption:opts.caption || "", label:f.name || "圖片"}); continue; }
     try{
       const {pages,total} = await pdfToImageFiles(f);
       if(!pages.length) throw new Error("PDF 沒有頁面");
@@ -15098,7 +15210,7 @@ async function addLessonImages(files){
       const url = await uploadImageToImgBB(j.file, LESSON_IMAGE_MAX, .82);
       if(!url) throw new Error("沒有拿到圖片網址");
       state.lessonImages = lessonImagesList();
-      state.lessonImages.push({id:makeId(), classId:cid, schoolId:sid, date, url, caption:j.caption, at:new Date().toISOString()});
+      state.lessonImages.push({id:makeId(), classId:cid, schoolId:sid, date, url, caption:j.caption, at:new Date().toISOString(), ...(opts.materialId ? {materialId:opts.materialId} : {})});
       ok++;
       saveState();
     }catch(e){ console.warn("lesson image upload failed",e); failed.push(j.label); }
