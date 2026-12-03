@@ -1,8 +1,8 @@
 import {start,device} from "./lib.mjs"; const done=await start(); setTimeout(()=>{console.log("TIMEOUT");done(1)},150000);
 let fail=0;const ok=(n,c,x="")=>{console.log(c?"PASS":"FAIL",n,c?"":JSON.stringify(x));if(!c)fail++};
-/* 課程紀錄：學習單與照片
+/* 學習單與照片（2026-12-03 起併進「📚 班級進度」，課程紀錄頁只留一行摘要＋按鈕）
    - 每堂課（班級＋日期）可以拍照／選圖片，加說明；點縮圖放大
-   - 換一天：看得到「這個班之前的學習單與照片」（日期＋說明）
+   - 換一天：「📅 每堂紀錄」看得到這個班之前的學習單與照片（日期＋說明）
    - 上傳雲端後另一台看得到；刪除前先問；沒網路不上傳；上傳失敗會說哪張
    - PDF：每頁轉圖片（pdf.js 由 cdnjs 載入），說明預填「檔名 第N頁」，最多 10 頁
    - 不連外部圖床：測試把 uploadImageToImgBB 換成假的 */
@@ -10,17 +10,22 @@ const W=`await new Promise(r=>setTimeout(r,`, E=`));`;
 const PNG="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 const stub=`window.__uploads=[];window.uploadImageToImgBB=async(f,max,q)=>{__uploads.push({name:f.name,max});${W}50${E}if(/bad/.test(f.name))throw new Error("壞掉");return "${PNG}#"+f.name;};`;
 const file=n=>`new File([new Uint8Array([137,80,78,71])],"${n}",{type:"image/png"})`;
-const notes=`document.querySelector('.nav button[data-page="classroom"]').click();${W}300${E}classroomTab="notes";render();${W}500${E}`;
+const notes=`document.querySelector('.nav button[data-page="classroom"]').click();${W}300${E}classroomTab="progress";render();${W}500${E}`;
+const notesTab=`document.querySelector('.nav button[data-page="classroom"]').click();${W}300${E}classroomTab="notes";render();${W}500${E}`;
 const card=`(document.getElementById("lessonImagesCard")?.innerText||"").replace(/\\s+/g," ")`;
 const d=await device("new.html",{w:1180,h:820});
 
-// 1. 課程紀錄頁有「學習單與照片」
+// 1. 課程紀錄頁最上方：一行「今天發了什麼」＋按鈕；按了到「班級進度」，學習單與照片在「今天發了什麼」那一區
 const r1=JSON.parse(await d.ev(`hideDeviceLockWarning?.();localStorage.setItem("bt_backup_file_snooze_until",String(Date.now()+864e6));${stub}
-await firebaseUploadAll(true,true);${W}300${E}classContext.date=today();${notes}
-return JSON.stringify({t:${card},four:document.querySelectorAll(".lesson-core-card").length,accept:document.querySelector("#lessonImagesCard input[type=file]")?.accept,
- top:(()=>{const c=document.getElementById("lessonImagesCard");const first=document.querySelector(".lesson-core-card");return !!(c&&first&&(c.compareDocumentPosition(first)&Node.DOCUMENT_POSITION_FOLLOWING))})(),
- seen:(()=>{scrollTo(0,0);const r=document.getElementById("lessonImagesCard").getBoundingClientRect();return r.top>=0&&r.top<innerHeight-80})(),h:document.getElementById("lessonImagesCard").offsetHeight})`));
-ok("課程紀錄最上方有「學習單與照片」（在四格前面、一進來就看得到；沒照片時不佔大位置），原本四格還在",r1.top&&r1.seen&&r1.h<200&&/學習單與照片/.test(r1.t)&&/這堂課還沒有照片/.test(r1.t)&&r1.four===4&&r1.accept==="image/*,application/pdf,.pdf"&&/拍照／選圖片／PDF/.test(r1.t),r1);
+await firebaseUploadAll(true,true);${W}300${E}classContext.date=today();${notesTab}
+const strip=document.getElementById("lessonProgressStrip");const first=document.querySelector(".lesson-core-card");
+const r={noCard:!document.getElementById("lessonImagesCard"),strip:(strip?.innerText||"").replace(/\s+/g," "),four:document.querySelectorAll(".lesson-core-card").length,
+ top:!!(strip&&first&&(strip.compareDocumentPosition(first)&Node.DOCUMENT_POSITION_FOLLOWING)),sh:strip?.offsetHeight||0};
+strip.querySelector(".lps-go").click();${W}500${E}
+const c=document.getElementById("lessonImagesCard");r.tab=classroomTab;r.inAdd=!!c?.closest(".prog-add");r.t=${card};r.accept=c?.querySelector("input[type=file]")?.accept;r.h=c?.offsetHeight||0;
+const cr=c?.getBoundingClientRect();r.seen=!!cr&&cr.bottom>0&&cr.top<innerHeight;return JSON.stringify(r)`));
+ok("課程紀錄最上方是一行「📚 今天發了什麼」（在四格前面、不佔大位置），原本四格還在，不再有大張照片卡",r1.noCard&&r1.top&&r1.sh<140&&/今天發了什麼/.test(r1.strip)&&/還沒記/.test(r1.strip)&&r1.four===4,r1);
+ok("按「去記錄／拍學習單」：到班級進度，學習單與照片在「今天發了什麼」那區、看得到；沒照片時不佔大位置",r1.tab==="progress"&&r1.inAdd&&r1.seen&&r1.h<200&&/學習單與照片/.test(r1.t)&&/這堂課還沒有照片/.test(r1.t)&&r1.accept==="image/*,application/pdf,.pdf"&&/拍照／選圖片／PDF/.test(r1.t),r1);
 
 // 2. 選 3 張，其中 1 張失敗：成功的加進來，失敗的說是哪張；游標停在最後一張的說明
 const r2=JSON.parse(await d.ev(`__alerts.length=0;await addLessonImages([${file("a.png")},${file("bad.png")},${file("b.png")}]);${W}200${E}
@@ -41,23 +46,23 @@ ok("點縮圖放大，上方寫班級、日期、說明；可以關閉",r3.img&&
 await d.ev(`document.getElementById("lessonImagesCard").scrollIntoView({block:"start"})`);
 await d.shot("li-today");
 
-// 4. 下個禮拜：上方自動出現「上次上課」提醒（學習單縮圖＋回家功課），學習單卡片也直接展開上次的，不用點
+// 4. 下個禮拜：上方自動出現「上次上課」提醒（學習單縮圖＋回家功課）；班級進度的「每堂紀錄」有上次的學習單（張數、說明、縮圖）
 const setDate=off=>`{const x=new Date(today()+"T00:00:00");x.setDate(x.getDate()+${off});const nd=x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
 const di=document.querySelector('#app input[type=date]');di.value=nd;di.dispatchEvent(new Event("change",{bubbles:true}));}${W}500${E}`;
 const banner=`(document.getElementById("lastLessonReminder")?.innerText||"").replace(/\\s+/g," ")`;
 const r4=JSON.parse(await d.ev(`document.activeElement?.blur();const noneToday=!document.getElementById("lastLessonReminder");
 const rec=lessonRecord();rec.todayFlow=rec.todayFlow||{};rec.todayFlow.homework="長音4拍每天3次";rec.todayFlow.reminder="";saveState();
 ${setDate(7)}
-const last=document.querySelector("#lessonImagesCard .lesson-image-last");const b=document.getElementById("lastLessonReminder");
+const last=document.querySelector('.prog-day[data-date="'+today()+'"]');const b=document.getElementById("lastLessonReminder");
 const tabs=document.querySelector(".classroom-tabs");scrollTo(0,0);const br=b?.getBoundingClientRect();
-return JSON.stringify({noneToday,t:${card},lastHead:last?.querySelector(".lesson-image-last-head")?.innerText||"",lastN:last?.querySelectorAll(".lesson-image").length||0,lastShown:!!last&&last.offsetHeight>0&&!last.closest("details"),
-cap:[...(last?.querySelectorAll("figcaption")||[])].map(f=>f.innerText).join("|"),old:!!document.querySelector(".lesson-image-earlier"),
+return JSON.stringify({noneToday,t:${card},lastHead:(last?.innerText||"").replace(/\s+/g," "),lastN:last?.querySelectorAll(".prog-thumb").length||0,lastShown:!!last&&last.offsetHeight>0&&!last.closest("details"),
+cap:(last?.querySelector(".prog-day-imgcap")?.innerText||""),old:!!document.querySelector(".lesson-image-earlier"),more:!!document.querySelector("#lessonImagesCard .lesson-image-more"),
 b:${banner},bThumbs:b?.querySelectorAll(".llr-thumb").length||0,before:!!(b&&tabs&&(b.compareDocumentPosition(tabs)&Node.DOCUMENT_POSITION_FOLLOWING)),seen:!!br&&br.top>=0&&br.top<innerHeight-100})`));
 ok("這堂課（第一次發）不會出現「上次上課」提醒",r4.noneToday,r4);
 ok("下個禮拜：上方自動出現「🔔 上次上課（7 天前）」，有 2 張學習單縮圖和回家功課",/上次上課（\d+\/\d+，7 天前）/.test(r4.b)&&/發了 2 張學習單/.test(r4.b)&&r4.bThumbs===2&&/長音4拍每天3次/.test(r4.b)&&/節奏學習單 第3張/.test(r4.b)&&!/提醒事項/.test(r4.b),r4);
 ok("提醒在分頁上方、一進來就看得到",r4.before&&r4.seen,r4);
-ok("學習單卡片直接展開「上次上課發的學習單（2）」，不用點；這堂課本身還沒有照片",r4.lastShown&&r4.lastN===2&&/上次上課（\d+\/\d+，7 天前）發的學習單與照片（2）/.test(r4.lastHead)&&/這堂課還沒有照片/.test(r4.t)&&!r4.old,r4);
-ok("上次的學習單有說明",r4.cap.includes("節奏學習單 第3張"),r4);
+ok("「每堂紀錄」直接看得到上次那天的學習單（2 張縮圖），不用點；今天的照片區還沒有照片，並說以前的在每堂紀錄",r4.lastShown&&r4.lastN===2&&/學習單／照片 2 張/.test(r4.lastHead)&&/這堂課還沒有照片/.test(r4.t)&&r4.more&&!r4.old,r4);
+ok("上次的學習單有說明（文字寫在每堂紀錄裡）",r4.cap.includes("節奏學習單 第3張"),r4);
 await d.ev(`scrollTo(0,0)`);
 await d.shot("li-remind");
 
@@ -73,18 +78,18 @@ ok("按「✓ 已檢查」就收起來，重畫也不會再出現；算成要上
 ok("按過之後，再下一堂（中間沒有上課）也不會再跳同一份",r4b.next,r4b);
 
 // 4c. 沒按「已檢查」、中間上了一堂沒發新東西 → 不往前翻舊的
-const r4c=JSON.parse(await d.ev(`classroomTab="notes";state.lessonReminderDone=[];const x=new Date(today()+"T00:00:00");x.setDate(x.getDate()+7);const d7=x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
+const r4c=JSON.parse(await d.ev(`classroomTab="progress";state.lessonReminderDone=[];const x=new Date(today()+"T00:00:00");x.setDate(x.getDate()+7);const d7=x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
 const sid=studentsByClass(classContext.classId)[0].id;state.attendance.push({id:"att_t7",studentId:sid,classId:classContext.classId,date:d7,status:"present"});render();${W}300${E}
-const skip=!document.getElementById("lastLessonReminder");const card7=(document.querySelector("#lessonImagesCard .lesson-image-last-head")?.innerText||"");
+const skip=!document.getElementById("lastLessonReminder");const card7=document.querySelector('.prog-day[data-date="'+today()+'"]')?.querySelectorAll(".prog-thumb").length||0;
 state.attendance=state.attendance.filter(a=>a.id!=="att_t7");render();${W}300${E}const back=${banner};
 ${setDate(7)}const at7=${banner};
 enterStartClassMode();${W}900${E}const sb=document.querySelector(".v1529-left #lastLessonReminder");const st=(sb?.innerText||"").replace(/\\s+/g," ");
 const stFirst=document.querySelector(".v1529-left")?.firstElementChild?.id;const stThumbs=sb?.querySelectorAll(".llr-thumb").length||0;
 sb?.querySelector(".llr-ok").click();${W}100${E}const stGone=!document.getElementById("lastLessonReminder");renderStartClassMode();${W}300${E}const stStay=!document.getElementById("lastLessonReminder");
-exitStartClassMode();${W}400${E}classroomTab="notes";render();${W}300${E}const clsGone=!document.getElementById("lastLessonReminder");
+exitStartClassMode();${W}400${E}classroomTab="progress";render();${W}300${E}const clsGone=!document.getElementById("lastLessonReminder");
 return JSON.stringify({skip,card7,back,at7,st,stFirst,stThumbs,stGone,stStay,clsGone,done:state.lessonReminderDone.length})`));
 ok("沒按、中間上了一堂（有點名、沒發新學習單）：不再提醒更早那份",r4c.skip,r4c);
-ok("學習單卡片下方還是安靜地顯示最近一次發的（14 天前）",/14 天前/.test(r4c.card7),r4c);
+ok("「每堂紀錄」還是安靜地顯示最早那天（14 天前）的學習單",r4c.card7===2,r4c);
 ok("直接按「開始上課」：左邊最上面也有上次上課提醒（學習單縮圖、回家功課）",r4c.stFirst==="lastLessonReminder"&&r4c.stThumbs===2&&/7 天前/.test(r4c.st)&&/長音4拍每天3次/.test(r4c.st),r4c);
 ok("在開始上課按「已檢查」：收起來，回到上課介面也不會再跳",r4c.stGone&&r4c.stStay&&r4c.clsGone&&r4c.done===1,r4c);
 ok("中間那堂沒上課（沒點名）：還是提醒上一堂發的",/14 天前/.test(r4c.back)&&/發了 2 張學習單/.test(r4c.back),r4c);

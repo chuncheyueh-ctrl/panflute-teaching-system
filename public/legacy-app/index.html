@@ -2067,6 +2067,33 @@ body.dark-mode .mat-tag{background:#3a3f37;color:#e6ece5}
 body.dark-mode .mat-tag-practice{background:#22304a;color:#b9cdf5}
 body.dark-mode .mat-tag-learned{background:#1f3a2c;color:#9fe0bd}
 @media (max-width:700px){.mat-form{grid-template-columns:1fr}}
+/* 2026-12-03 統整：印好還沒發、照片併進班級進度、課程紀錄摘要、提醒 */
+.mat-st.on[data-st="prepared"]{background:#c77d2e !important;border-color:#c77d2e !important;color:#fff !important}
+.mat-tag-prepared{background:#fbebd9;color:#94561a}
+body.dark-mode .mat-tag-prepared{background:#4a3420;color:#f3c99a}
+.mat-prepared{display:flex;flex-direction:column;gap:6px;border-top:1px dashed var(--line);padding-top:10px}
+.mat-prep-list,.prep-rem-list,.ec-prep,.llr-mat-list,.ec-mat-list{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.mat-prep,.llr-mat,.ec-mat{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;padding:4px 6px 4px 12px;border-radius:999px;border:1.5px dashed #d79a58;background:#fff8ef;font-weight:850;color:var(--text)}
+.llr-mat,.ec-mat{border-style:solid;border-color:var(--line);background:var(--card);padding-right:10px}
+body.dark-mode .mat-prep{background:#3a2c1e;border-color:#a8743c}
+.mat-give,.llr-learned{width:auto !important;margin:0 !important;min-height:30px !important;padding:2px 10px !important;border-radius:999px !important;border:0 !important;background:#25b45b !important;color:#fff !important;font-size:12px !important;font-weight:900;box-shadow:none !important;cursor:pointer}
+.mat-prep .mat-mini{min-height:28px}
+.prog-images{margin:0 !important;border-width:1.5px !important;border-left-width:6px !important;padding:12px 14px !important;border-radius:14px !important}
+.prog-images h3{font-size:16px}
+.lesson-image-more{margin-top:6px}
+.prog-day-imgcap{color:var(--text)}
+.lesson-progress-strip{margin:0 0 16px;min-height:0 !important;height:auto !important;display:flex !important;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:2px solid var(--gold) !important;border-left-width:8px !important;background:linear-gradient(135deg,var(--gold-light),var(--card) 60%) !important;padding:12px 16px !important}
+.lps-text{flex:1;min-width:220px;color:var(--text);line-height:1.6}
+.lps-prep{display:inline-block;margin-left:8px;padding:0 8px;border-radius:999px;background:#fbebd9;color:#94561a;font-size:13px;font-weight:900}
+body.dark-mode .lps-prep{background:#4a3420;color:#f3c99a}
+.lps-go{width:auto !important;margin:0 !important}
+.prepared-reminder{border:2px dashed #d79a58 !important;border-left-width:8px !important;background:linear-gradient(135deg,#fff3e3,var(--card) 70%) !important;display:flex;flex-direction:column;gap:8px}
+.prepared-reminder.llr-compact{border-radius:22px;padding:12px 16px;margin:0 0 14px}
+body.dark-mode .prepared-reminder{background:linear-gradient(135deg,#3a2c1e,var(--card) 70%) !important}
+.ec-mat-add{display:flex;flex-direction:column;gap:6px}
+.ec-mat-types{display:flex;flex-wrap:wrap;gap:6px}
+.ec-mat-add .ec-row input{flex:1;min-width:180px;margin:0 !important}
+.ec-mat-go{width:auto !important;margin:0 !important}
 .ec-title{font-size:19px;font-weight:900}
 .ec-sec{display:flex;flex-direction:column;gap:8px}
 .ec-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
@@ -13346,7 +13373,7 @@ function renderClassroomNotes(note, previousNotes){
 
   document.getElementById("classroomBody").innerHTML = `
     <div id="lessonSyncStatus" class="lesson-sync-status" role="status"></div>
-    <section class="story-card lesson-images-card" id="lessonImagesCard">${lessonImagesHtml()}</section>
+    ${lessonProgressStripHtml()}
     <div class="adventure-board">
       <!-- 左上：本週主線 -->
       <section class="story-card lesson-core-card" id="lessonWeeklyPlanCard">
@@ -13445,6 +13472,22 @@ function lessonImageThumb(x,showDate){
     <figcaption>${showDate ? `<b>${escapeHtml(String(x.date).slice(5).replace("-","/"))}</b> ` : ""}${escapeHtml(x.caption || (showDate ? "" : "（沒有說明）"))}</figcaption>
   </figure>`;
 }
+/* 課程紀錄頁上方：今天發了什麼的一行摘要（詳細的在「📚 班級進度」） */
+function lessonProgressStripHtml(){
+  const cid = classContext.classId;
+  if(!cid) return "";
+  const date = iso8601Date(classContext.date);
+  const items = (typeof materialsOfClass === "function" ? materialsOfClass(cid, "") : []).filter(m=>iso8601Date(m.date)===date && m.status!=="prepared");
+  const prepared = typeof preparedMaterials === "function" ? preparedMaterials(cid) : [];
+  const imgs = lessonImagesFor(cid, date);
+  const parts = [];
+  if(items.length) parts.push(items.map(m=>`${materialType(m.type).icon} ${escapeHtml(m.title)}`).join("、"));
+  if(imgs.length) parts.push(`📎 學習單／照片 ${imgs.length} 張`);
+  return `<section class="story-card lesson-progress-strip" id="lessonProgressStrip">
+    <div class="lps-text"><b>📚 今天發了什麼</b>　${parts.length ? parts.join("　") : `<span class="small-muted">還沒記（譜、習作、學習單照片都在「班級進度」）</span>`}${prepared.length ? `<span class="lps-prep">🖨️ 印好還沒發 ${prepared.length} 份</span>` : ""}</div>
+    <button type="button" class="btn primary lps-go" onclick="classroomTab='progress'; render(); requestAnimationFrame(()=>document.querySelector('.prog-add')?.scrollIntoView({block:'start'}))">去記錄／拍學習單 →</button>
+  </section>`;
+}
 function lessonImagesHtml(){
   const cid = classContext.classId, date = iso8601Date(classContext.date);
   if(!cid) return `<h3>📎 學習單與照片</h3><div class="note">請先選擇班級。</div>`;
@@ -13458,7 +13501,7 @@ function lessonImagesHtml(){
         <input type="file" accept="image/*,application/pdf,.pdf" multiple hidden onchange="addLessonImages(this.files); this.value=''">
       </label>
     </div>
-    <div class="small-muted">${escapeHtml(className(cid))}｜${escapeHtml(date)}。發了學習單可以拍一張或選 PDF 存起來，之後就知道這堂課發的是哪一張。</div>
+    <div class="small-muted">${escapeHtml(className(cid))}｜${escapeHtml(date)}。學習單、譜可以拍一張或選 PDF 存起來，之後就知道這堂課發的是哪一張。</div>
     ${mine.length ? `<div class="lesson-image-grid">${mine.map(x=>`
       <div class="lesson-image-item">
         ${lessonImageThumb(x,false)}
@@ -13467,16 +13510,7 @@ function lessonImagesHtml(){
           <button type="button" class="lesson-image-del" aria-label="刪除這張" onclick="deleteLessonImage('${x.id}')">✕</button>
         </div>
       </div>`).join("")}</div>` : `<div class="note lesson-image-empty">這堂課還沒有照片。</div>`}
-    ${(()=>{
-      if(!earlier.length) return "";
-      const lastDate = earlier[0].date;
-      const last = earlier.filter(x=>x.date===lastDate).sort((a,b)=>String(a.at).localeCompare(String(b.at)));
-      const older = earlier.filter(x=>x.date!==lastDate);
-      return `<div class="lesson-image-last"><div class="lesson-image-last-head">🔔 上次上課（${escapeHtml(shortDateLabel(lastDate))}）發的學習單與照片（${last.length}）</div>
-        <div class="lesson-image-grid small">${last.map(x=>lessonImageThumb(x,false)).join("")}</div></div>
-        ${older.length ? `<details class="lesson-image-earlier"><summary>更早的學習單與照片（${older.length}）</summary>
-        <div class="lesson-image-grid small">${older.map(x=>lessonImageThumb(x,true)).join("")}</div></details>` : ""}`;
-    })()}`;
+    ${earlier.length ? `<div class="small-muted lesson-image-more">以前的學習單和照片在下面「📅 每堂紀錄」裡，按縮圖可以放大。</div>` : ""}`;
 }
 /* 上次上課提醒（2026-12-01，12-01 改版）
    - 只看「上一堂課」：這個班在目前日期之前最近一次有點名（或有發學習單、寫回家功課）的那天。
@@ -13493,6 +13527,7 @@ function previousLessonDate(cid, date){
   const dates = [
     ...ensureArray(state.attendance).filter(a=>a && a.classId===cid && a.date).map(a=>iso8601Date(a.date)),
     ...lessonImagesList().filter(x=>x.classId===cid).map(x=>x.date),
+    ...ensureArray(state.classMaterials).filter(m=>m && m.classId===cid && m.date && m.status!=="prepared").map(m=>iso8601Date(m.date)),
     ...ensureArray(state.lessonRecords).filter(r=>r && r.classId===cid && r.date && lessonFlowHas(r)).map(r=>iso8601Date(r.date))
   ].filter(d=>d < date).sort();
   return dates.length ? dates[dates.length-1] : null;
@@ -13505,10 +13540,11 @@ function lastLessonInfo(cid, date){
   const info = {
     date:last,
     images:lessonImagesFor(cid,last),
+    materials:ensureArray(state.classMaterials).filter(m=>m && m.classId===cid && m.status!=="prepared" && iso8601Date(m.date)===last).sort((a,b)=>String(a.at).localeCompare(String(b.at))),
     homework:String(rec?.todayFlow?.homework||"").trim(),
     reminder:String(rec?.todayFlow?.reminder||"").trim()
   };
-  return (info.images.length || info.homework || info.reminder) ? info : null;
+  return (info.images.length || info.materials.length || info.homework || info.reminder) ? info : null;
 }
 function lessonReminderDone(cid, date){
   return ensureArray(state.lessonReminderDone).some(x=>x && x.classId===cid && x.date===date);
@@ -13524,9 +13560,23 @@ function dismissLastLessonReminder(){
   document.getElementById("lastLessonReminder")?.remove();
 }
 function lastLessonReminderHtml(compact){
+  return lastLessonReminderBoxHtml(compact) + preparedReminderHtml(compact);
+}
+/* 印好還沒發：每次上這個班都提醒，按「今天發了」就收起來 */
+function preparedReminderHtml(compact){
+  const list = typeof preparedMaterials === "function" ? preparedMaterials(classContext.classId) : [];
+  if(!list.length) return "";
+  return `<section class="${compact ? "llr-compact" : "card col-12"} prepared-reminder" id="preparedReminder" role="note">
+    <div class="llr-head"><span>🖨️ 印好還沒發（${list.length}）</span></div>
+    <div class="prep-rem-list">${list.map(m=>`<span class="mat-prep" data-mid="${escapeHtml(m.id)}">${materialType(m.type).icon} ${escapeHtml(materialLine(m))}<button type="button" class="mat-give" onclick="giveMaterialToday('${escapeHtml(m.id)}')">今天發了 ✓</button></span>`).join("")}</div>
+  </section>`;
+}
+function lastLessonReminderBoxHtml(compact){
   const info = lastLessonInfo(classContext.classId, classContext.date);
   if(!info || lessonReminderDone(classContext.classId, info.date)) return "";
   const parts = [];
+  if(info.materials.length) parts.push(`<div class="llr-row llr-mats"><b>📚 發了／學了</b>
+    <div class="llr-mat-list">${info.materials.map(m=>`<span class="llr-mat" data-mid="${escapeHtml(m.id)}">${materialType(m.type).icon} ${escapeHtml(materialLine(m))}<span class="mat-tag mat-tag-${escapeHtml(m.status)}">${escapeHtml(materialStatus(m.status).name)}</span>${m.status==="practice" ? `<button type="button" class="llr-learned" onclick="setMaterialStatus('${escapeHtml(m.id)}','learned')" title="標成學會了（記今天）">學會了 ✓</button>` : ""}</span>`).join("")}</div></div>`);
   if(info.images.length) parts.push(`<div class="llr-row"><b>📎 發了 ${info.images.length} 張學習單／照片</b>
     <div class="llr-thumbs">${info.images.map(x=>`<button type="button" class="llr-thumb" onclick="openLessonImage('${x.id}')" title="${escapeHtml(x.caption||"")}"><img src="${escapeHtml(x.url)}" alt="${escapeHtml(x.caption||"學習單")}" loading="lazy"></button>`).join("")}</div>
     ${info.images.some(x=>x.caption) ? `<div class="llr-caps">${info.images.filter(x=>x.caption).map(x=>escapeHtml(x.caption)).join("、")}</div>` : ""}</div>`);
@@ -13739,16 +13789,30 @@ function renderEndClassPrompt(){
   const imgs = lessonImagesFor(cid, date);
   const typed = v.querySelector("#endClassHomework")?.value;
   const hw = typed !== undefined ? typed : (v.dataset.hw || "");
+  const matTyped = v.querySelector("#ecMatTitle")?.value || "";
+  const mats = materialsOfClass(cid, "").filter(m=>iso8601Date(m.date)===date && m.status!=="prepared");
+  const prepared = preparedMaterials(cid);
+  const sug = materialTitleSuggestions(ecMatType);
   v.innerHTML = `<div class="bt-modal ec-modal" role="dialog" aria-label="下課前記一下">
     <div class="ec-title">✅ 下課前，記一下這堂課</div>
-    <div class="ec-sec">
-      <b>📎 今天有發學習單嗎？</b>
+    <div class="ec-sec ec-mats">
+      <b>📚 今天發了什麼？（譜、習作、學習單）</b>
+      ${prepared.length ? `<div class="ec-prep"><span class="small-muted">🖨️ 印好還沒發：</span>${prepared.map(m=>`<span class="mat-prep" data-mid="${escapeHtml(m.id)}">${materialType(m.type).icon} ${escapeHtml(materialLine(m))}<button type="button" class="mat-give" onclick="giveMaterialToday('${escapeHtml(m.id)}')">今天發了 ✓</button></span>`).join("")}</div>` : ""}
+      ${mats.length ? `<div class="ec-mat-list">${mats.map(m=>`<span class="ec-mat" data-mid="${escapeHtml(m.id)}">${materialType(m.type).icon} ${escapeHtml(materialLine(m))}<span class="mat-tag mat-tag-${escapeHtml(m.status)}">${escapeHtml(materialStatus(m.status).name)}</span></span>`).join("")}</div>` : ""}
+      <div class="ec-mat-add">
+        <span class="ec-mat-types" role="group" aria-label="種類">${MATERIAL_TYPES.map(t=>`<button type="button" class="mat-type ${ecMatType===t.id ? "on" : ""}" data-type="${t.id}" onclick="ecSetMatType('${t.id}')">${t.icon} ${t.name}</button>`).join("")}</span>
+        <div class="ec-row">
+          <input id="ecMatTitle" list="ecMatTitleList" value="${escapeHtml(matTyped)}" placeholder="${ecMatType==="score" ? "譜的名稱，例如：小星星" : ecMatType==="workbook" ? "例如：習作第 3 課" : ecMatType==="song" ? "例如：長音 4 拍" : "名稱"}" onkeydown="if(event.key==='Enter'){event.preventDefault();ecAddMaterial()}">
+          <datalist id="ecMatTitleList">${sug.map(t=>`<option value="${escapeHtml(t)}"></option>`).join("")}</datalist>
+          <button type="button" class="btn ec-mat-go" onclick="ecAddMaterial()">＋ 記錄</button>
+        </div>
+      </div>
       <div class="ec-row">
         <label class="btn primary lesson-image-add ${lessonImageUploading ? "is-busy" : ""}">
           ${lessonImageConverting ? "PDF 轉換中…" : lessonImageUploading ? `上傳中…（${lessonImageUploading}）` : "📷 拍照／選圖片／PDF"}
           <input type="file" accept="image/*,application/pdf,.pdf" multiple hidden onchange="addLessonImages(this.files); this.value=''">
         </label>
-        <span class="ec-count">${imgs.length ? `已存 ${imgs.length} 張 ✓` : "還沒有"}</span>
+        <span class="ec-count">學習單照片：${imgs.length ? `已存 ${imgs.length} 張 ✓` : "還沒有"}</span>
       </div>
       ${imgs.length ? `<div class="llr-thumbs">${imgs.map(x=>`<button type="button" class="llr-thumb" onclick="openLessonImage('${x.id}')"><img src="${escapeHtml(x.url)}" alt=""></button>`).join("")}</div>` : ""}
     </div>
@@ -13763,9 +13827,23 @@ function renderEndClassPrompt(){
     </div>
   </div>`;
 }
+let ecMatType = "score";
+function ecSetMatType(t){ ecMatType = t; renderEndClassPrompt(); document.getElementById("ecMatTitle")?.focus(); }
+function ecAddMaterial(){
+  const el = document.getElementById("ecMatTitle");
+  const title = String(el?.value || "").trim();
+  if(!title){ el?.focus(); return showToast("先寫名稱，例如「小星星」「習作第 3 課」", {icon:"✏️ "}); }
+  if(!classContext.classId) return;
+  pushClassMaterial({type:ecMatType, title, status:materialDefaultStatus(ecMatType)});
+  if(el) el.value = "";
+  renderEndClassPrompt();
+  showToast(`已記錄：${materialType(ecMatType).icon} ${title}`);
+}
 function closeEndClassPrompt(){ document.getElementById("endClassPrompt")?.remove(); }
 function confirmEndClassPrompt(){
   if(lessonImageUploading || lessonImageConverting) return alert("學習單還在上傳，等一下再按。");
+  /* 打了名稱還沒按「記錄」：一起記下來 */
+  try{ const t = String(document.getElementById("ecMatTitle")?.value || "").trim(); if(t && classContext.classId) pushClassMaterial({type:ecMatType, title:t, status:materialDefaultStatus(ecMatType)}); }catch(e){}
   const hw = (document.getElementById("endClassHomework")?.value || "").trim();
   try{
     const rec = window.lessonRecord?.();
@@ -14054,8 +14132,11 @@ function renderCareCard(students, scopeLabel){
    2026-12-03 班級進度：記錄每堂發了哪些譜、習作，學了哪些曲目／技巧；統整這班的進度；音樂小老師
    - 資料 state.classMaterials：[{id, classId, schoolId, termId, date, type, title, note, status, learnedDate, at}]
      type：score 譜／workbook 習作／song 曲目・技巧／other 其他
-     status：given 發下去了／practice 練習中／learned 學會了
+     status：prepared 印好還沒發／given 發下去了／practice 練習中／learned 學會了
+     印好還沒發 → 改成發下去了（或練習中、學會了）時，日期改成那天（原本的日期記在 preparedDate）
    - 音樂小老師：班級上的 musicHelpers：[studentId]，可以不只一位
+   - 2026-12-03 統整：「學習單與照片」併進這一頁（照片一樣是 state.lessonImages，每堂課＝班級＋日期），
+     課程紀錄頁只留一行摘要；下課提醒可以直接記譜／習作；上次上課提醒會列出上一堂發了什麼
    ========================================================= */
 const MATERIAL_TYPES = [
   {id:"score", icon:"🎼", name:"譜"},
@@ -14064,12 +14145,13 @@ const MATERIAL_TYPES = [
   {id:"other", icon:"📄", name:"其他"}
 ];
 const MATERIAL_STATUS = [
+  {id:"prepared", name:"印好還沒發"},
   {id:"given", name:"發下去了"},
   {id:"practice", name:"練習中"},
   {id:"learned", name:"學會了"}
 ];
 function materialType(id){ return MATERIAL_TYPES.find(t=>t.id===id) || MATERIAL_TYPES[3]; }
-function materialStatus(id){ return MATERIAL_STATUS.find(s=>s.id===id) || MATERIAL_STATUS[0]; }
+function materialStatus(id){ return MATERIAL_STATUS.find(s=>s.id===id) || MATERIAL_STATUS[1]; }
 function classMaterials(){ return ensureArray(state.classMaterials); }
 function materialsOfClass(cid, termId){
   return classMaterials().filter(m=>m && m.classId===cid && (!termId || (m.termId || currentAcademicTermId(m.date))===termId))
@@ -14104,26 +14186,55 @@ function addClassMaterial(){
   const title = String(document.getElementById("materialTitle")?.value ?? materialDraft.title).trim();
   const note = String(document.getElementById("materialNote")?.value ?? materialDraft.note).trim();
   if(!title){ document.getElementById("materialTitle")?.focus(); return showToast("先寫名稱，例如「小星星」「習作第 3 課」", {icon:"✏️ "}); }
+  const type = materialDraft.type;
+  pushClassMaterial({type, title, note, status: materialDraft.status || materialDefaultStatus(type)});
+  materialDraft.title = ""; materialDraft.note = "";
+  materialRerender();
+  showToast(`已記錄：${materialType(type).icon} ${title}`);
+}
+function pushClassMaterial({type, title, note="", status}){
+  const cid = classContext.classId;
   const date = iso8601Date(classContext.date);
-  const status = materialDraft.status || materialDefaultStatus(materialDraft.type);
   const cls = findById(state.classes, cid);
   state.classMaterials = classMaterials();
-  state.classMaterials.push({id:makeId(), classId:cid, schoolId:cls?.schoolId || classContext.schoolId || "", termId:currentAcademicTermId(date), date,
-    type:materialDraft.type, title, note, status, learnedDate: status==="learned" ? date : "", at:new Date().toISOString()});
-  materialDraft.title = ""; materialDraft.note = "";
+  const m = {id:makeId(), classId:cid, schoolId:cls?.schoolId || classContext.schoolId || "", termId:currentAcademicTermId(date), date,
+    type, title, note, status, learnedDate: status==="learned" ? date : "", at:new Date().toISOString()};
+  state.classMaterials.push(m);
   saveState();
   try{ markDirty("班級進度"); }catch(e){}
+  return m;
+}
+/* 改了班級進度之後重畫：下課視窗開著就重畫視窗；開始上課畫開始上課；不然畫上課介面 */
+function materialRerender(){
+  try{ if(document.getElementById("endClassPrompt")) renderEndClassPrompt(); }catch(e){}
+  if(typeof startClassMode !== "undefined" && startClassMode){
+    if(!document.getElementById("endClassPrompt")) btRerender();
+    return;
+  }
   renderClassroomBodyKeepScroll();
-  showToast(`已記錄：${materialType(materialDraft.type).icon} ${title}`);
+}
+function preparedMaterials(cid=classContext.classId){
+  return materialsOfClass(cid, "").filter(m=>m.status==="prepared");
+}
+/* 印好還沒發 → 今天發下去 */
+function giveMaterialToday(id){
+  const m = classMaterials().find(x=>x.id===id);
+  if(!m) return;
+  setMaterialStatus(id, m.type === "song" ? "practice" : "given");
+  showToast(`今天發了：${materialType(m.type).icon} ${m.title}`);
 }
 function setMaterialStatus(id, status){
   const m = classMaterials().find(x=>x.id===id);
   if(!m) return;
+  if(m.status === "prepared" && status !== "prepared"){
+    const day = iso8601Date(classContext.date);
+    if(day !== iso8601Date(m.date)){ m.preparedDate = m.date; m.date = day; m.termId = currentAcademicTermId(day); }
+  }
   m.status = status;
   m.learnedDate = status === "learned" ? (m.learnedDate || iso8601Date(classContext.date)) : "";
   saveState();
   try{ markDirty("班級進度"); }catch(e){}
-  renderClassroomBodyKeepScroll();
+  materialRerender();
 }
 function deleteClassMaterial(id){
   const m = classMaterials().find(x=>x.id===id);
@@ -14131,7 +14242,7 @@ function deleteClassMaterial(id){
   state.classMaterials = classMaterials().filter(x=>x.id!==id);
   saveState();
   try{ markDirty("班級進度"); }catch(e){}
-  renderClassroomBodyKeepScroll();
+  materialRerender();
 }
 function editClassMaterial(id){
   const m = classMaterials().find(x=>x.id===id);
@@ -14144,7 +14255,7 @@ function editClassMaterial(id){
   m.title = title.trim(); m.note = note.trim();
   saveState();
   try{ markDirty("班級進度"); }catch(e){}
-  renderClassroomBodyKeepScroll();
+  materialRerender();
 }
 
 /* ---------- 音樂小老師 ---------- */
@@ -14174,14 +14285,18 @@ function materialLine(m){
 }
 function md(d){ const iso = iso8601Date(d); return `${Number(iso.slice(5,7))}/${Number(iso.slice(8,10))}`; }
 function classProgressSummary(cid, termId){
-  const list = materialsOfClass(cid, termId);
+  const all = materialsOfClass(cid, termId);
+  const prepared = all.filter(m=>m.status==="prepared");
+  const list = all.filter(m=>m.status!=="prepared");
   const by = type=>list.filter(m=>m.type===type);
+  const imgDates = lessonImagesList().filter(x=>x.classId===cid && (!termId || currentAcademicTermId(x.date)===termId)).map(x=>iso8601Date(x.date));
   return {
-    list,
+    list, prepared,
     scores:by("score"), workbooks:by("workbook"), songs:by("song"), others:by("other"),
     learned:list.filter(m=>m.status==="learned"),
     practice:list.filter(m=>m.status==="practice"),
-    dates:[...new Set(list.map(m=>iso8601Date(m.date)))].sort().reverse()
+    images:imgDates.length,
+    dates:[...new Set([...list.map(m=>iso8601Date(m.date)), ...imgDates])].sort().reverse()
   };
 }
 function classProgressText(cid, termId){
@@ -14195,8 +14310,14 @@ function classProgressText(cid, termId){
   lines.push(`發過的譜（${s.scores.length}）：${s.scores.map(m=>`${materialLine(m)} ${md(m.date)}`).join("、") || "沒有"}`);
   lines.push(`發過的習作（${s.workbooks.length}）：${s.workbooks.map(m=>`${materialLine(m)} ${md(m.date)}`).join("、") || "沒有"}`);
   if(s.others.length) lines.push(`其他（${s.others.length}）：${s.others.map(m=>`${materialLine(m)} ${md(m.date)}`).join("、")}`);
+  if(s.prepared.length) lines.push(`印好還沒發（${s.prepared.length}）：${s.prepared.map(m=>materialLine(m)).join("、")}`);
   lines.push("", "每堂紀錄：");
-  s.dates.forEach(d=>lines.push(`${md(d)}　${s.list.filter(m=>iso8601Date(m.date)===d).map(m=>`${materialType(m.type).name}：${materialLine(m)}`).join("；")}`));
+  s.dates.forEach(d=>{
+    const parts = s.list.filter(m=>iso8601Date(m.date)===d).map(m=>`${materialType(m.type).name}：${materialLine(m)}`);
+    const imgs = lessonImagesFor(cid, d);
+    if(imgs.length) parts.push(`學習單／照片 ${imgs.length} 張${imgs.some(x=>x.caption) ? `（${imgs.filter(x=>x.caption).map(x=>x.caption).join("、")}）` : ""}`);
+    lines.push(`${md(d)}　${parts.join("；")}`);
+  });
   return lines.join("\n");
 }
 function copyClassProgress(){
@@ -14225,7 +14346,8 @@ function renderClassroomProgress(students){
   const date = iso8601Date(classContext.date);
   const termId = materialScope === "term" ? classContext.termId : "";
   const s = classProgressSummary(cid, termId);
-  const todays = materialsOfClass(cid, "").filter(m=>iso8601Date(m.date)===date);
+  const todays = materialsOfClass(cid, "").filter(m=>iso8601Date(m.date)===date && m.status!=="prepared");
+  const prepared = preparedMaterials(cid);
   const helpers = musicHelpers(cid);
   const others = students.filter(st=>!helpers.includes(st.id));
   const dt = materialDraft.type, dst = materialDraft.status || materialDefaultStatus(dt);
@@ -14254,7 +14376,10 @@ function renderClassroomProgress(students){
           <span class="mat-status" role="group" aria-label="進度">${MATERIAL_STATUS.map(x=>`<button type="button" class="mat-st ${dst===x.id ? "on" : ""}" data-st="${x.id}" onclick="materialDraft.status='${x.id}';renderClassroomBodyKeepScroll()">${x.name}</button>`).join("")}</span>
           <button type="button" class="btn primary mat-add" onclick="addClassMaterial()">＋ 記錄</button>
         </div>
+        ${prepared.length ? `<div class="mat-prepared"><b>🖨️ 印好還沒發（${prepared.length}）</b>
+          <div class="mat-prep-list">${prepared.map(m=>`<span class="mat-prep" data-mid="${escapeHtml(m.id)}">${materialType(m.type).icon} ${escapeHtml(materialLine(m))}<button type="button" class="mat-give" onclick="giveMaterialToday('${escapeHtml(m.id)}')">今天發了 ✓</button><button type="button" class="mat-mini" aria-label="刪除" onclick="deleteClassMaterial('${escapeHtml(m.id)}')">刪</button></span>`).join("")}</div></div>` : ""}
         ${todays.length ? `<div class="mat-today"><b>今天記錄的</b>${listOf(todays, "", {edit:true})}</div>` : ""}
+        <div class="story-card lesson-images-card prog-images" id="lessonImagesCard">${lessonImagesHtml()}</div>
       </section>
 
       <section class="prog-sec prog-summary">
@@ -14270,8 +14395,10 @@ function renderClassroomProgress(students){
           <span class="prog-count"><b>${s.practice.length}</b> 練習中</span>
           <span class="prog-count"><b>${s.scores.length}</b> 份譜</span>
           <span class="prog-count"><b>${s.workbooks.length}</b> 份習作</span>
+          ${s.images ? `<span class="prog-count"><b>${s.images}</b> 張學習單／照片</span>` : ""}
+          ${s.prepared.length ? `<span class="prog-count"><b>${s.prepared.length}</b> 印好還沒發</span>` : ""}
         </div>
-        ${s.list.length ? `
+        ${s.dates.length ? `
         <div class="prog-cols">
           <div><h4>✅ 學會了</h4>${listOf(s.learned, "還沒有標「學會了」的。", {date:"learned"})}</div>
           <div><h4>🔄 練習中</h4>${listOf(s.practice, "沒有。", {date:true})}</div>
@@ -14286,11 +14413,11 @@ function renderClassroomProgress(students){
           return `<div class="prog-day" data-date="${escapeHtml(d)}">
             <div class="prog-day-date">${escapeHtml(md(d))}</div>
             <div class="prog-day-body">
-              <div class="prog-day-text">${items.map(m=>`<div>${materialType(m.type).icon} <b>${escapeHtml(materialType(m.type).name)}</b>：${escapeHtml(materialLine(m))}<span class="mat-tag mat-tag-${escapeHtml(m.status)}">${escapeHtml(materialStatus(m.status).name)}</span></div>`).join("")}</div>
+              <div class="prog-day-text">${items.map(m=>`<div>${materialType(m.type).icon} <b>${escapeHtml(materialType(m.type).name)}</b>：${escapeHtml(materialLine(m))}<span class="mat-tag mat-tag-${escapeHtml(m.status)}">${escapeHtml(materialStatus(m.status).name)}</span></div>`).join("")}${imgs.length ? `<div class="prog-day-imgcap">📎 <b>學習單／照片 ${imgs.length} 張</b>${imgs.some(x=>x.caption) ? `：${escapeHtml(imgs.filter(x=>x.caption).map(x=>x.caption).join("、"))}` : ""}</div>` : ""}</div>
               ${imgs.length ? `<div class="prog-day-imgs">${imgs.map(x=>`<button type="button" class="prog-thumb" onclick="openLessonImage('${x.id}')" aria-label="看學習單"><img src="${escapeHtml(x.url)}" alt="" loading="lazy"></button>`).join("")}</div>` : ""}
             </div>
           </div>`;
-        }).join("")}</div>` : `<div class="note">這個範圍還沒有紀錄。從上面「今天發了什麼」開始記，這裡會自動整理。</div>`}
+        }).join("")}</div>` : `<div class="note">這個範圍還沒有紀錄。從上面「今天發了什麼」開始記（也可以拍學習單），這裡會自動整理。</div>`}
       </section>
     </div>`;
 }
@@ -14302,7 +14429,14 @@ function iso8601Date(d){
 function refreshLessonImages(){
   try{ if(document.getElementById("endClassPrompt")) renderEndClassPrompt(); }catch(e){}
   const box = document.getElementById("lessonImagesCard");
-  if(!box) return;
+  if(!box){
+    const strip = document.getElementById("lessonProgressStrip");
+    if(strip) strip.outerHTML = lessonProgressStripHtml();
+    return;
+  }
+  /* 在班級進度頁：整頁重畫（每堂紀錄、數字一起更新）；正在打字時只換照片區，不打斷 */
+  const a = document.activeElement;
+  if(box.closest(".progress-wrap") && !(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))){ renderClassroomBodyKeepScroll(); return; }
   const open = box.querySelector(".lesson-image-earlier")?.open;
   box.innerHTML = lessonImagesHtml();
   if(open){ const d = box.querySelector(".lesson-image-earlier"); if(d) d.open = true; }
@@ -34695,7 +34829,7 @@ body.dark-mode .rc-view-switch button:not(.active){background:#262b25 !important
 /* 開始上課直立（≤900px 單欄，學生名單在上）：上次上課提醒移到最上面，不要被長名單擠到下面 */
 @media (max-width:900px){
   body.v1529-clean-compact .v1529-left{display:contents !important}
-  body.v1529-clean-compact .v1529-left > .last-lesson-reminder{order:0;margin:0}
+  body.v1529-clean-compact .v1529-left > .last-lesson-reminder,body.v1529-clean-compact .v1529-left > .prepared-reminder{order:0;margin:0}
   body.v1529-clean-compact .v1529-main{order:1}
   body.v1529-clean-compact .v1529-left > .v1529-panel{order:2}
 }
