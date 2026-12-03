@@ -14513,7 +14513,7 @@ function renderClassroomProgress(students){
    - 作業 state.assignments = [{id, classId, schoolId, termId, date, title, mode, source:{kind,id}, scores:{[學生id]:{g, s, late}}, at}]
      g：excellent 優／good 好／ok 普通／weak 待加強／missing 沒交／exempt 免交；s：自訂分數（有就以分數為準）；late：補交（最高 lateMax）
    - 兌換：學期成績四捨五入成整數查門檻表；這學期沒有成績 → 上學期；都沒有 → noScoreMax 點以下
-     獎品用原價（不看折扣）比；老師可以按「特別開放」，兌換紀錄標 specialUnlock
+     獎品用實際要付的點數比（有折扣就用折扣後的價格）；老師可以按「特別開放」，兌換紀錄標 specialUnlock
    ========================================================= */
 const GRADE_ITEMS = [
   {id:"written", name:"紙筆"},
@@ -14690,7 +14690,11 @@ function unlockCap(sid, classId){
   const hit = tiers.filter(t=>g.rounded >= t.min).pop();
   return {on:true, g, tiers, blocked:!hit, max: hit ? hit.max : 0};
 }
-function prizeLevelCost(reward){ return Number(reward?.cost ?? reward?.price ?? 0) || 0; }
+/* 用實際要付的點數（有到期折扣就用折扣後的價格） */
+function prizeLevelCost(reward){
+  try{ const p = RewardCore.discountInfo(reward)?.price; if(Number.isFinite(Number(p))) return Number(p); }catch(e){}
+  return Number(reward?.cost ?? reward?.price ?? 0) || 0;
+}
 function prizeUnlocked(cap, reward){
   if(!cap?.on) return true;
   if(cap.blocked) return false;
@@ -15042,7 +15046,7 @@ function renderGradingSettings(){
       </tbody></table>
       ${dis("tiers") ? "" : `<button type="button" class="btn gs-add-tier" onclick="gradeAddTier()">＋ 加一段</button>`}
       <div class="gs-row">${follow("noScoreMax")}<label>還沒有成績（也沒有上學期成績）時，可以換 <input class="gs-num" inputmode="decimal" data-key="noScoreMax" value="${cfg.noScoreMax}" ${dis("noScoreMax")} onchange="gradeSetNumber('noScoreMax',this.value)"> 點以下</label></div>
-      <div class="small-muted">獎品用原價比（不看折扣）。兌換時老師可以按「特別開放」，紀錄裡會標出來。</div>
+      <div class="small-muted">獎品用實際要付的點數比（有折扣就用折扣後的價格）。兌換時老師可以按「特別開放」，紀錄裡會標出來。</div>
     </section>`;
 }
 

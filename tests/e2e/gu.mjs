@@ -104,6 +104,11 @@ ok("按「特別開放」先確認，兌換紀錄標 specialUnlock",/特別開�
 ok("55 分：寫「還不能兌換」，全部鎖住",/55 分｜還不能兌換/.test(r5.s1.cur)&&r5.s1.locked.length===6,r5);
 ok("這學期沒成績：用上學期成績（96 分，不限）",/上學期成績 96 分｜獎品不限/.test(r5.prev.cur)&&r5.prev.locked.length===0,r5);
 ok("完全沒有成績：先開放 10 點以下",/還沒有成績｜先開放 10 點以下/.test(r5.none.cur)&&r5.none.locked.join()==="30,40,50,80",r5);
+const r5b=JSON.parse(await d.ev(`const x=new Date(today()+"T00:00:00");x.setDate(x.getDate()+3);const exp=x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
+state.rewards.push({id:"rwD",name:"快到期",cost:50,stock:9,active:true,expiryDate:exp},{id:"rwD2",name:"快到期大獎",cost:100,stock:9,active:true,expiryDate:exp});saveState();
+RewardCore.setRedeemContext("studentId",__s[0]);${W}300${E}const c=id=>document.querySelector('.reward-shop-card[data-rid="'+id+'"]');
+return JSON.stringify({price:RewardCore.discountInfo(state.rewards.find(r=>r.id==="rwD")).price,d1:c("rwD").classList.contains("is-locked"),d2:c("rwD2").classList.contains("is-locked"),need:c("rwD2").querySelector(".reward-lock")?.innerText})`));
+ok("用折扣後的價格比：原價 50、打 5 折 25 點 → 40 點以下可以換；原價 100 打折 50 點 → 鎖住，要 91 分",r5b.price===25&&!r5b.d1&&r5b.d2&&/成績 91 分可換/.test(r5b.need),r5b);
 await d.ev(`RewardCore.setRedeemContext("studentId",__s[0]);${W}200${E}document.querySelector(".reward-current").scrollIntoView({block:"start"})`);await d.shot("gu-shop");
 
 // 6. 三層設定：學校改比例 → 班級跟著；班級自訂平時 → 考試頁多一欄；跟著上一層；套用到同校其他班；關掉門檻
