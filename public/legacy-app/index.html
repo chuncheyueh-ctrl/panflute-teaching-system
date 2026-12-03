@@ -2067,6 +2067,32 @@ body.dark-mode .mat-tag{background:#3a3f37;color:#e6ece5}
 body.dark-mode .mat-tag-practice{background:#22304a;color:#b9cdf5}
 body.dark-mode .mat-tag-learned{background:#1f3a2c;color:#9fe0bd}
 @media (max-width:700px){.mat-form{grid-template-columns:1fr}}
+/* 2026-12-04 跨班比較、作業沒交、誰學會了 */
+.prog-compare{border:1px solid var(--line);border-radius:14px;padding:8px 12px;background:var(--card)}
+.prog-compare>summary{cursor:pointer;font-weight:900;color:var(--text)}
+.prog-compare-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:8px 0}
+.prog-compare-table{border-collapse:collapse;width:100%;min-width:420px}
+.prog-compare-table th,.prog-compare-table td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:center;color:var(--text);font-weight:800;white-space:nowrap}
+.prog-compare-table th:first-child,.prog-compare-table td:first-child{text-align:left;white-space:normal}
+.prog-compare-table .is-me{background:var(--gold-light)}
+.prog-compare-table .mat-tag{margin-left:0}
+.pc-none{color:var(--muted) !important}
+.pc-lb{display:block;font-size:11px;color:var(--muted)}
+.ga-often{padding:8px 12px;border-radius:12px;background:#fde4e4;color:#8f2d2d;font-weight:800}
+body.dark-mode .ga-often{background:#4a2222;color:#f5c4c4}
+.ga-miss-names{display:block;font-size:12px;font-weight:800;color:#b33a3a}
+body.dark-mode .ga-miss-names{color:#f5a3a3}
+.mat-who{border-color:#2f755e !important;color:#2f755e !important}
+body.dark-mode .mat-who{color:#9fe0bd !important}
+.lb-modal{max-width:620px}
+.lb-tools{display:flex;gap:6px;flex-wrap:wrap}
+.lb-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;max-height:min(56vh,520px);overflow:auto}
+.lb-row{width:auto !important;margin:0 !important;display:flex;align-items:center;gap:8px;min-height:44px !important;padding:6px 10px !important;border-radius:12px !important;border:1.5px solid var(--line) !important;background:var(--card) !important;color:var(--text) !important;font-weight:850;text-align:left;box-shadow:none !important;cursor:pointer}
+.lb-row small{margin-left:auto;color:var(--muted);font-weight:800}
+.lb-check{width:22px;height:22px;flex:0 0 22px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff}
+.lb-row.on{border-color:#25b45b !important;background:#effaf3 !important}
+.lb-row.on .lb-check{background:#25b45b;border-color:#25b45b}
+body.dark-mode .lb-row.on{background:#1f3a2c !important}
 /* 2026-12-04 班級進度版面整理 */
 .mat-cycle{width:auto !important;margin:0 !important;min-height:32px !important;padding:2px 12px !important;border-radius:999px !important;border:0 !important;font-size:13px !important;font-weight:900;box-shadow:none !important;cursor:pointer;white-space:nowrap;background:#eee !important;color:#555 !important}
 .mat-cycle.mat-tag-given{background:#ececec !important;color:#555 !important}
@@ -14205,6 +14231,7 @@ function careRows(students, termId){
   });
   const hwMiss = new Map();
   homeworkChecks().forEach(x=>{ if(x && ids.has(x.studentId) && x.done === false && inTerm(x, termId)) hwMiss.set(x.studentId, (hwMiss.get(x.studentId) || 0) + 1); });
+  const asMiss = typeof assignmentMissingAll === "function" ? assignmentMissingAll([...ids], termId) : new Map();
   return students.map(st=>{
     const reasons = [];
     const ab = absent.get(st.id) || 0;
@@ -14213,6 +14240,8 @@ function careRows(students, termId){
     if(fg.length) reasons.push({k:"forgot", t:`常忘帶：${fg.map(x=>`${x.short} ${x.count} 次`).join("、")}`});
     const hm = hwMiss.get(st.id) || 0;
     if(hm >= CARE_HOMEWORK) reasons.push({k:"homework", t:`功課沒做 ${hm} 次`});
+    const am = asMiss.get(st.id) || 0;
+    if(am >= CARE_HOMEWORK) reasons.push({k:"homework", t:`作業沒交 ${am} 份`});
     const q = careQuietCount(st.id, lastLog, attDates);
     if(q >= QUIET_LESSONS) reasons.push({k:"quiet", t:`${q} 堂沒有成長紀錄`});
     return {student:st, reasons};
@@ -14233,7 +14262,7 @@ function renderCareCard(students, scopeLabel){
   return `
     <section class="card col-12 care-card">
       <h3>💛 需要關心｜${escapeHtml(scopeLabel)}｜${escapeHtml(termName(termId))}</h3>
-      <div class="note">列出這學期：缺席 ${CARE_ABSENT} 次以上、常忘帶（${forgotAlertThreshold()} 次以上）、回家功課沒做 ${CARE_HOMEWORK} 次以上、出席 ${QUIET_LESSONS} 堂以上沒有成長紀錄的同學。請假、病假不算缺席。</div>
+      <div class="note">列出這學期：缺席 ${CARE_ABSENT} 次以上、常忘帶（${forgotAlertThreshold()} 次以上）、回家功課沒做或作業沒交 ${CARE_HOMEWORK} 次以上、出席 ${QUIET_LESSONS} 堂以上沒有成長紀錄的同學。請假、病假不算缺席。</div>
       ${rows.length ? `
       <div class="care-list">${rows.map(r=>`
         <div class="care-row" data-sid="${escapeHtml(r.student.id)}">
@@ -14426,6 +14455,8 @@ function classProgressText(cid, termId){
   const lines = [`【${sch?.name || ""} ${cls?.name || ""}｜班級進度${termId ? `｜${termName(termId)}` : ""}】`];
   if(helpers.length) lines.push(`音樂小老師：${helpers.join("、")}`);
   lines.push(`學會了（${s.learned.length}）：${s.learned.map(m=>`${m.title}（${md(m.learnedDate || m.date)}）`).join("、") || "還沒有"}`);
+  const partial = s.list.filter(m=>learnedByCount(m).n);
+  if(partial.length) lines.push(`個別學會：${partial.map(m=>{ const c = learnedByCount(m); const no = studentsByClass(cid).filter(st=>!(m.learnedBy||{})[st.id]).map(st=>st.name); return `${m.title} ${c.n}/${c.total}${no.length && no.length <= 8 ? `（還沒：${no.join("、")}）` : ""}`; }).join("；")}`);
   lines.push(`練習中（${s.practice.length}）：${s.practice.map(m=>m.title).join("、") || "沒有"}`);
   lines.push(`發過的譜（${s.scores.length}）：${s.scores.map(m=>`${materialLine(m)} ${md(m.date)}`).join("、") || "沒有"}`);
   lines.push(`發過的習作（${s.workbooks.length}）：${s.workbooks.map(m=>`${materialLine(m)} ${md(m.date)}`).join("、") || "沒有"}`);
@@ -14506,12 +14537,14 @@ function materialItemHtml(m, opts={}){
     <span class="mat-title">${t.icon} ${escapeHtml(m.title)}${m.note ? `<span class="mat-note">（${escapeHtml(m.note)}）</span>` : ""}</span>
     ${photos.length ? `<span class="mat-photos">${photos.map(x=>`<button type="button" class="mat-photo" onclick="openLessonImage('${x.id}')" aria-label="看照片"><img src="${escapeHtml(x.url)}" alt="" loading="lazy"></button>`).join("")}</span>` : ""}
     ${dateText ? `<span class="mat-date" title="${m.status === "learned" ? "學會的日期" : "日期"}">${escapeHtml(dateText)}</span>` : ""}
+    ${(()=>{ const lb = learnedByCount(m); return lb.n ? `<button type="button" class="mat-mini mat-who" onclick="openLearnedBy('${id}')" title="誰學會了">👥 ${lb.n}/${lb.total}</button>` : ""; })()}
     ${m.type === "workbook" && m.status !== "prepared" ? `<button type="button" class="mat-mini mat-grade" onclick="gradeMaterial('${id}')">📝 評分${(()=>{ const a = assignmentsList().find(x=>x.source?.kind==="material" && x.source?.id===m.id); if(!a) return ""; const s = assignmentStats(a); return `（${s.done}/${s.total}）`; })()}</button>` : ""}
     <button type="button" class="mat-cycle mat-tag-${escapeHtml(m.status)}" data-st="${escapeHtml(m.status)}" onclick="cycleMaterialStatus('${id}')" title="點一下換成「${escapeHtml(materialStatus(MATERIAL_CYCLE[m.status] || "given").name)}」">${escapeHtml(st.name)} ›</button>
     <details class="mat-more"><summary aria-label="更多">⋯</summary>
       <div class="mat-more-menu">
         <span class="mat-status" role="group" aria-label="進度">${MATERIAL_STATUS.map(s=>`<button type="button" class="mat-st ${m.status===s.id ? "on" : ""}" data-st="${s.id}" onclick="setMaterialStatus('${id}','${s.id}')">${s.name}</button>`).join("")}</span>
         <span class="mat-more-tools">
+          <button type="button" class="mat-mini mat-who-add" onclick="openLearnedBy('${id}')">👥 誰學會了</button>
           <label class="mat-mini mat-photo-add">📷 加照片<input type="file" accept="image/*,application/pdf,.pdf" multiple hidden onchange="addMaterialPhotos('${id}',this.files); this.value=''"></label>
           <button type="button" class="mat-mini mat-edit-btn" onclick="editClassMaterial('${id}')">改名稱／備註</button>
           <button type="button" class="mat-mini mat-del-btn" onclick="deleteClassMaterial('${id}')">刪除</button>
@@ -14592,6 +14625,7 @@ function renderClassroomProgress(students){
         <div class="prog-filters" role="group" aria-label="篩選">${filters.map(f=>`<button type="button" class="prog-filter ${materialFilter===f.id ? "on" : ""}" data-f="${f.id}" onclick="materialFilter='${f.id}';renderClassroomBodyKeepScroll()">${f.name} <b>${f.n}</b></button>`).join("")}${s.images ? `<span class="prog-img-count">📎 學習單／照片 ${s.images} 張</span>` : ""}</div>
         <div class="small-muted">標籤點一下換下一個狀態（發下去了 → 練習中 → 學會了）；「⋯」可以直接選、加照片、改、刪。學會了的日期是學會那天。</div>
         ${shown.length ? `<ul class="mat-list prog-list">${shown.map(m=>materialItemHtml(m, {date:true})).join("")}</ul>` : `<div class="small-muted">沒有。</div>`}` : ""}
+        ${renderProgressCompare(cid, termId)}
         ${s.dates.length ? `
         <h4>📅 每堂紀錄</h4>
         <div class="prog-timeline">${s.dates.slice(0, RECENT).map(dayHtml).join("")}</div>
@@ -14992,8 +15026,9 @@ function renderAssignmentsSection(cid){
     <div class="prog-sum-head"><h3>📝 作業成績（${escapeHtml(termName(termId))}）</h3>
       <button type="button" class="btn primary ga-new" onclick="addManualAssignment()">＋ 新增作業</button></div>
     <div class="small-muted">習作旁邊按「📝 評分」，或上次上課提醒的回家功課按「📝 評分」，也可以直接新增。作業平均就是學期成績裡的「作業」（${escapeHtml(gradeFormulaText(cfg))}）。</div>
-    ${list.length ? `<ul class="mat-list ga-assign-list">${list.map(a=>{ const s = assignmentStats(a); return `<li class="mat-item ga-assign" data-aid="${escapeHtml(a.id)}">
-      <span class="mat-title">${escapeHtml(a.title)}</span>
+    ${(()=>{ const mc = assignmentMissingCounts(cid, termId); const often = studentsByClass(cid).map(st=>({st, n:mc.get(st.id) || 0})).filter(x=>x.n >= CARE_HOMEWORK).sort((a,b)=>b.n-a.n); return often.length ? `<div class="ga-often">⚠️ 這學期沒交 ${CARE_HOMEWORK} 份以上：${often.map(x=>`<b>${escapeHtml(x.st.name)}</b>（${x.n} 份）`).join("、")}</div>` : ""; })()}
+    ${list.length ? `<ul class="mat-list ga-assign-list">${list.map(a=>{ const s = assignmentStats(a); const miss = assignmentMissingNames(a); return `<li class="mat-item ga-assign" data-aid="${escapeHtml(a.id)}">
+      <span class="mat-title">${escapeHtml(a.title)}${miss.length ? `<span class="ga-miss-names">沒交：${escapeHtml(miss.map(st=>st.name).join("、"))}</span>` : ""}</span>
       <span class="mat-date">${escapeHtml(md(a.date))}</span>
       <span class="ga-assign-stat">已評 ${s.done}/${s.total}${s.missing ? `｜沒交 ${s.missing}` : ""}${s.avg !== null ? `｜平均 ${s.avg}` : ""}</span>
       <button type="button" class="btn ga-open" onclick="openAssignment('${escapeHtml(a.id)}')">評分</button>
@@ -15161,6 +15196,134 @@ function renderGradingSettings(){
     </section>`;
 }
 
+
+/* =========================================================
+   2026-12-04 班級進度：跨班比較、作業沒交名單、個別學生學會了沒
+   - 跨班比較：同一個名稱（種類＋名稱）在各班到哪了；同校或全部班級；同一班有好幾筆取最前面的進度
+   - 作業沒交：沒交（沒有補交分數）累計 CARE_HOMEWORK 份以上列出來；也算進「需要關心」
+   - 個別學生：班級進度的某一項可以記「誰學會了」 m.learnedBy = {學生id: 日期}
+   ========================================================= */
+const MATERIAL_RANK = {prepared:0, given:1, practice:2, learned:3};
+let progCompareScope = "school", progCompareOpen = false;
+function compareClassesFor(cid){
+  const cls = findById(state.classes, cid);
+  return activeClasses().filter(c=>progCompareScope === "all" || c.schoolId === cls?.schoolId);
+}
+function progressCompareData(cid, termId){
+  const classes = compareClassesFor(cid);
+  const ids = new Set(classes.map(c=>c.id));
+  const rows = new Map();
+  classMaterials().forEach(m=>{
+    if(!m || !ids.has(m.classId) || !m.title) return;
+    if(termId && (m.termId || currentAcademicTermId(m.date)) !== termId) return;
+    const key = m.type + "|" + m.title.trim();
+    if(!rows.has(key)) rows.set(key, {key, type:m.type, title:m.title.trim(), cells:{}});
+    const r = rows.get(key), cur = r.cells[m.classId];
+    if(!cur || (MATERIAL_RANK[m.status] ?? 1) > (MATERIAL_RANK[cur.status] ?? 1)) r.cells[m.classId] = m;
+  });
+  const used = classes.filter(c=>[...rows.values()].some(r=>r.cells[c.id]));
+  const list = [...rows.values()].sort((a,b)=>(b.cells[cid] ? 1 : 0) - (a.cells[cid] ? 1 : 0) || Object.keys(b.cells).length - Object.keys(a.cells).length || a.title.localeCompare(b.title, "zh-Hant"));
+  if(used.length && !used.some(c=>c.id===cid)){ const me = findById(state.classes, cid); if(me) used.unshift(me); }
+  return {classes:used, rows:list};
+}
+function renderProgressCompare(cid, termId){
+  const {classes, rows} = progressCompareData(cid, termId);
+  if(classes.length < 2 || !rows.length) return "";
+  const me = cid;
+  return `<details class="prog-compare" ${progCompareOpen ? "open" : ""} ontoggle="progCompareOpen=this.open">
+    <summary>🏫 跨班比較（${classes.length} 班、${rows.length} 項）</summary>
+    <div class="prog-compare-tools">
+      <span class="mat-status" role="group" aria-label="比較範圍"><button type="button" class="mat-st ${progCompareScope==="school" ? "on" : ""}" data-scope="school" onclick="progCompareScope='school';renderClassroomBodyKeepScroll()">同校</button><button type="button" class="mat-st ${progCompareScope==="all" ? "on" : ""}" data-scope="all" onclick="progCompareScope='all';renderClassroomBodyKeepScroll()">全部班級</button></span>
+      <span class="small-muted">同一班有好幾筆時，取進度最前面的。「—」是那班還沒記。</span>
+    </div>
+    <div class="score-scroll"><table class="prog-compare-table">
+      <thead><tr><th>項目</th>${classes.map(c=>`<th class="${c.id===me ? "is-me" : ""}">${escapeHtml(progCompareScope==="all" && c.schoolId !== findById(state.classes,me)?.schoolId ? `${schoolName(c.schoolId)} ` : "")}${escapeHtml(c.name)}</th>`).join("")}</tr></thead>
+      <tbody>${rows.map(r=>`<tr data-key="${escapeHtml(r.key)}"><td class="pc-title">${materialType(r.type).icon} ${escapeHtml(r.title)}</td>${classes.map(c=>{ const m = r.cells[c.id]; if(!m) return `<td class="pc-none ${c.id===me ? "is-me" : ""}">—</td>`; const lb = learnedByCount(m); return `<td class="${c.id===me ? "is-me" : ""}"><span class="mat-tag mat-tag-${escapeHtml(m.status)}">${escapeHtml(materialStatus(m.status).name)}</span>${lb.n ? `<small class="pc-lb">${lb.n}/${lb.total}</small>` : ""}</td>`; }).join("")}</tr>`).join("")}</tbody>
+    </table></div>
+  </details>`;
+}
+
+/* ---------- 作業沒交 ---------- */
+function assignmentMissingNames(a){
+  return studentsByClass(a.classId).filter(st=>a.scores?.[st.id]?.g === "missing" && typeof a.scores[st.id].s !== "number");
+}
+function assignmentMissingCounts(cid, termId){
+  const map = new Map();
+  assignmentsOf(cid, termId).forEach(a=>assignmentMissingNames(a).forEach(st=>map.set(st.id, (map.get(st.id) || 0) + 1)));
+  return map;
+}
+function assignmentMissingAll(studentIds, termId){
+  const ids = new Set(studentIds), map = new Map();
+  assignmentsList().forEach(a=>{
+    if(!a || (termId && a.termId !== termId)) return;
+    Object.entries(a.scores || {}).forEach(([sid,e])=>{ if(ids.has(sid) && e?.g === "missing" && typeof e.s !== "number") map.set(sid, (map.get(sid) || 0) + 1); });
+  });
+  return map;
+}
+
+/* ---------- 個別學生學會了沒 ---------- */
+let learnedById = null;
+function learnedByCount(m){
+  const list = studentsByClass(m.classId);
+  const lb = m.learnedBy || {};
+  return {n:list.filter(st=>lb[st.id]).length, total:list.length};
+}
+function openLearnedBy(mid){
+  closeLearnedBy(true);
+  learnedById = mid;
+  const v = document.createElement("div");
+  v.id = "learnedBy"; v.className = "bt-modal-wrap";
+  v.addEventListener("click", e=>{ if(e.target===v) closeLearnedBy(); });
+  document.body.appendChild(v);
+  renderLearnedBy();
+}
+function closeLearnedBy(silent){
+  const had = !!document.getElementById("learnedBy");
+  document.getElementById("learnedBy")?.remove();
+  if(had && !silent) materialRerender();
+}
+function lbSave(){ saveState(); try{ markDirty("誰學會了"); }catch(e){} }
+function toggleLearnedBy(sid){
+  const m = classMaterials().find(x=>x.id===learnedById); if(!m) return;
+  m.learnedBy = {...(m.learnedBy || {})};
+  if(m.learnedBy[sid]) delete m.learnedBy[sid]; else m.learnedBy[sid] = iso8601Date(classContext.date);
+  lbSave(); renderLearnedBy();
+}
+function setLearnedByAll(on){
+  const m = classMaterials().find(x=>x.id===learnedById); if(!m) return;
+  const day = iso8601Date(classContext.date);
+  m.learnedBy = on ? Object.fromEntries(studentsByClass(m.classId).map(st=>[st.id, m.learnedBy?.[st.id] || day])) : {};
+  lbSave(); renderLearnedBy();
+}
+function learnedByMarkClass(){
+  const m = classMaterials().find(x=>x.id===learnedById); if(!m) return;
+  setMaterialStatus(m.id, "learned");
+  renderLearnedBy();
+}
+function renderLearnedBy(){
+  const v = document.getElementById("learnedBy");
+  const m = classMaterials().find(x=>x.id===learnedById);
+  if(!v) return;
+  if(!m){ v.remove(); return; }
+  const list = studentsByClass(m.classId);
+  const lb = m.learnedBy || {};
+  const yes = list.filter(st=>lb[st.id]), no = list.filter(st=>!lb[st.id]);
+  const keep = v.querySelector(".lb-list")?.scrollTop || 0;
+  v.innerHTML = `<div class="bt-modal lb-modal" role="dialog" aria-label="誰學會了">
+    <div class="hw-head"><b>👥 誰學會了：${materialType(m.type).icon} ${escapeHtml(m.title)}</b><button type="button" class="btn hw-close lb-close" onclick="closeLearnedBy()">完成</button></div>
+    <div class="hw-sum lb-sum"><b>${yes.length}／${list.length} 位學會了</b>${no.length && yes.length ? `｜還沒學會：${escapeHtml(no.map(st=>st.name).join("、"))}` : ""}</div>
+    <div class="lb-tools">
+      <button type="button" class="mat-mini lb-all" onclick="setLearnedByAll(true)">全部學會了</button>
+      <button type="button" class="mat-mini lb-none" onclick="setLearnedByAll(false)">全部清掉</button>
+      ${no.length === 0 && list.length && m.status !== "learned" ? `<button type="button" class="mat-mini lb-class" onclick="learnedByMarkClass()">整班標成「學會了」</button>` : ""}
+    </div>
+    <div class="lb-list">${list.map(st=>`<button type="button" class="lb-row ${lb[st.id] ? "on" : ""}" data-sid="${escapeHtml(st.id)}" onclick="toggleLearnedBy('${escapeHtml(st.id)}')">
+      <span class="lb-check">${lb[st.id] ? "✓" : ""}</span><span class="lb-name">${escapeHtml(st.seat ? st.seat + " " : "")}${escapeHtml(st.name)}</span>${lb[st.id] ? `<small>${escapeHtml(md(lb[st.id]))}</small>` : ""}
+    </button>`).join("")}</div>
+    <div class="small-muted">點名字打勾＝學會了（記今天）。再點一次取消。</div>
+  </div>`;
+  const l = v.querySelector(".lb-list"); if(l) l.scrollTop = keep;
+}
 
 function iso8601Date(d){
   const m = String(d || "").match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);

@@ -1,0 +1,84 @@
+import {start,device} from "./lib.mjs"; const done=await start(); setTimeout(()=>{console.log("TIMEOUT");done(1)},150000);
+let fail=0;const ok=(n,c,x="")=>{console.log(c?"PASS":"FAIL",n,c?"":JSON.stringify(x));if(!c)fail++};
+/* 2026-12-04 班級進度：跨班比較、作業沒交名單、個別學生學會了沒
+   - 跨班比較：同校（可切全部班級）同一項目在各班的進度；同一班好幾筆取最前面；只有一班有紀錄時不顯示
+   - 作業沒交：每份作業列出沒交的名字；這學期沒交 2 份以上列在上面；補交的不算；「需要關心」也列出
+   - 誰學會了：「⋯ → 👥 誰學會了」一位一位打勾，清單顯示 👥 n/全班；全部學會了可以整班標成學會了；複製文字寫出來 */
+const W=`await new Promise(r=>setTimeout(r,`, E=`));`;
+const go=pg=>`document.querySelector('.nav button[data-page="${pg}"]').click();${W}500${E}`;
+const T=sel=>`(document.querySelector(${JSON.stringify(sel)})?.innerText||"").replace(/\\s+/g," ")`;
+const d=await device("new.html",{w:1180,h:820});
+await d.ev(`hideDeviceLockWarning?.();localStorage.setItem("bt_backup_file_snooze_until",String(Date.now()+864e6));${W}300${E}window.__confirmAnswer=true;
+window.__cid=classContext.classId;const cls=findById(state.classes,__cid);window.__sch=cls.schoolId;
+const base=studentsByClass(__cid)[0];while(studentsByClass(__cid).length<4){const id="px"+studentsByClass(__cid).length;state.students.push({...base,id,name:"同學"+id,seat:String(50+studentsByClass(__cid).length)});state.enrollments.push({id:makeId(),studentId:id,classId:__cid});}
+window.__s=studentsByClass(__cid).map(s=>s.id);window.__n=__s.length;
+state.classMaterials=[];state.assignments=[];
+const otherSch=state.schools.find(s=>s.id!==__sch)?.id||(()=>{const id=makeId();state.schools.push({id,name:"別校",active:true,order:9});return id})();
+state.classes.push({id:"pxB",schoolId:__sch,name:"同校B班",order:20,active:true},{id:"pxC",schoolId:otherSch,name:"別校C班",order:21,active:true});
+const term=currentAcademicTermId(today());const mk=(cid,type,title,status,at)=>({id:makeId(),classId:cid,schoolId:findById(state.classes,cid).schoolId,termId:term,date:today(),type,title,note:"",status,learnedDate:status==="learned"?today():"",at});
+state.classMaterials.push(mk(__cid,"score","小星星","learned","1"),mk(__cid,"score","老鷹之歌","practice","2"),mk("pxB","score","小星星","given","3"),mk("pxB","score","小星星","practice","4"),mk("pxB","workbook","習作第 1 課","given","5"),mk("pxC","score","小星星","learned","6"));
+saveState();${go("classroom")}classroomTab="progress";render();${W}300${E}`);
+
+// 1. 跨班比較
+const r1=JSON.parse(await d.ev(`const c=document.querySelector(".prog-compare");const sum=c?.querySelector("summary").innerText;const closed=!c.open;c.open=true;${W}100${E}
+const table=()=>{const t=document.querySelector(".prog-compare-table");return {head:[...t.querySelectorAll("thead th")].map(x=>x.innerText.replace(/\\s+/g," ")),rows:[...t.querySelectorAll("tbody tr")].map(r=>[...r.children].map(x=>x.innerText.replace(/\\s+/g," ")).join("|")),me:[...t.querySelectorAll("thead th")].findIndex(x=>x.classList.contains("is-me"))}};
+const school=table();document.querySelector('.prog-compare [data-scope="all"]').click();${W}300${E}const stillOpen=document.querySelector(".prog-compare").open;const all=table();
+document.querySelector('.prog-compare [data-scope="school"]').click();${W}300${E}
+const keep=state.classMaterials;state.classMaterials=keep.filter(m=>m.classId===__cid);render();${W}300${E}const single=!document.querySelector(".prog-compare");state.classMaterials=keep;render();${W}300${E}
+return JSON.stringify({sum,closed,school,all,stillOpen,single,cname:className(__cid)})`));
+ok("曲目清單下面有「🏫 跨班比較（2 班、3 項）」，平常收起來",/跨班比較（2 班、3 項）/.test(r1.sum)&&r1.closed,r1);
+ok("同校：欄位是這班和 B 班（這班標出來）；這班有的排前面",r1.school.head.join("|")===`項目|${r1.cname}|同校B班`&&r1.school.me===1&&/^🎼 小星星|🎼 老鷹之歌/.test(r1.school.rows.slice(0,2).join("|")),r1.school);
+ok("每格寫進度：小星星 這班學會了、B 班練習中（兩筆取前面的）；沒記的寫「—」",r1.school.rows.includes("🎼 小星星|學會了|練習中")&&r1.school.rows.includes("🎼 老鷹之歌|練習中|—")&&r1.school.rows.includes("📒 習作第 1 課|—|發下去了"),r1.school.rows);
+ok("切「全部班級」：別校的班也列出來（前面寫學校名），打開的狀態不會跳掉",r1.all.head.length===4&&/C班/.test(r1.all.head[3])&&r1.all.rows.includes("🎼 小星星|學會了|練習中|學會了")&&r1.stillOpen,r1.all);
+ok("只有這班有紀錄時，不顯示跨班比較",r1.single,r1);
+
+// 2. 作業沒交
+const r2=JSON.parse(await d.ev(`const a1=ensureAssignment({title:"作業一"}),a2=ensureAssignment({title:"作業二"}),a3=ensureAssignment({title:"作業三"});
+a1.scores={[__s[0]]:{g:"missing"},[__s[1]]:{g:"missing"},[__s[2]]:{g:"good"}};a2.scores={[__s[0]]:{g:"missing"},[__s[1]]:{s:80,late:true},[__s[2]]:{g:"good"}};a3.scores={[__s[0]]:{g:"ok"},[__s[1]]:{g:"exempt"}};saveState();render();${W}300${E}
+const sec=document.querySelector(".prog-assign");const often=${T(".prog-assign .ga-often")};
+const row=t=>[...sec.querySelectorAll(".ga-assign")].find(x=>x.innerText.includes(t))?.querySelector(".ga-miss-names")?.innerText||"";
+const name=id=>findById(state.students,id).name;
+${go("stats")}statsTab="care";render();${W}300${E}const care=[...document.querySelectorAll(".care-row")].map(x=>x.dataset.sid+"="+x.innerText.replace(/\\s+/g," "));
+return JSON.stringify({often,r1:row("作業一"),r2:row("作業二"),r3:row("作業三"),n0:name(__s[0]),n1:name(__s[1]),care,s0:__s[0],s1:__s[1]})`));
+ok("每份作業列出沒交的名字；補交的不算沒交",r2.r1===`沒交：${r2.n0}、${r2.n1}`&&r2.r2===`沒交：${r2.n0}`&&r2.r3==="",r2);
+ok("上面列出「這學期沒交 2 份以上：○○（2 份）」，只沒交 1 份的不列",r2.often===`⚠️ 這學期沒交 2 份以上：${r2.n0}（2 份）`,r2);
+ok("「需要關心」也列出「作業沒交 2 份」",r2.care.some(x=>x.startsWith(r2.s0+"=")&&/作業沒交 2 份/.test(x))&&!r2.care.some(x=>x.startsWith(r2.s1+"=")&&/作業沒交/.test(x)),r2.care);
+
+// 3. 誰學會了
+const r3=JSON.parse(await d.ev(`${go("classroom")}classroomTab="progress";render();${W}300${E}
+const item=()=>[...document.querySelectorAll(".prog-summary .prog-list .mat-item")].find(x=>x.innerText.includes("老鷹之歌"));
+const noBadge=!item().querySelector(".mat-who");item().querySelector(".mat-who-add").click();${W}300${E}
+const m=state.classMaterials.find(x=>x.title==="老鷹之歌"&&x.classId===__cid);const head=${T("#learnedBy .hw-head")};
+const row=i=>document.querySelector('#learnedBy .lb-row[data-sid="'+__s[i]+'"]');
+row(0).click();${W}150${E}row(1).click();${W}150${E}const sum=${T("#learnedBy .lb-sum")};const date=m.learnedBy[__s[0]];
+row(1).click();${W}150${E}const un=!m.learnedBy[__s[1]];row(1).click();${W}150${E}
+const noClassBtn=!document.querySelector("#learnedBy .lb-class");
+document.querySelector("#learnedBy .lb-close").click();${W}300${E}const badge=item().querySelector(".mat-who")?.innerText;
+const copy=classProgressText(__cid,classContext.termId);
+document.querySelector(".prog-compare").open=true;const cell=[...document.querySelectorAll(".prog-compare-table tbody tr")].find(r=>r.innerText.includes("老鷹之歌")).children[1].innerText.replace(/\\s+/g," ");
+item().querySelector(".mat-who").click();${W}300${E}document.querySelector("#learnedBy .lb-all").click();${W}150${E}const allSum=${T("#learnedBy .lb-sum")};
+document.querySelector("#learnedBy .lb-class").click();${W}300${E}const st=m.status;const btnGone=!document.querySelector("#learnedBy .lb-class");
+document.querySelector("#learnedBy .lb-none").click();${W}150${E}const none=Object.keys(m.learnedBy).length;closeLearnedBy();${W}300${E}const badgeGone=!item().querySelector(".mat-who");
+return JSON.stringify({noBadge,head,sum,date,un,noClassBtn,badge,copy,cell,allSum,st,btnGone,none,badgeGone,n:__n,names:__s.slice(2).map(id=>findById(state.students,id).name),t:today(),dirty:syncStatus.dirty})`));
+ok("「⋯ → 👥 誰學會了」打開名單（標題寫項目名稱）",r3.noBadge&&/誰學會了：🎼 老鷹之歌/.test(r3.head),r3);
+ok("點名字打勾＝學會了（記今天），摘要寫「2／N 位學會了｜還沒學會：…」；再點取消",new RegExp("2／"+r3.n+" 位學會了｜還沒學會："+r3.names.join("、")).test(r3.sum)&&r3.date===r3.t&&r3.un&&r3.noClassBtn,r3);
+ok("清單那一項顯示「👥 2/N」；跨班比較的格子也寫 2/N；複製文字有「個別學會」",r3.badge===`👥 2/${r3.n}`&&r3.cell===`練習中 2/${r3.n}`&&new RegExp(`個別學會：老鷹之歌 2/${r3.n}（還沒：${r3.names.join("、")}）`).test(r3.copy),r3);
+ok("「全部學會了」後可以「整班標成學會了」；「全部清掉」後清單不再顯示人數",new RegExp(`${r3.n}／${r3.n} 位學會了`).test(r3.allSum)&&r3.st==="learned"&&r3.btnGone&&r3.none===0&&r3.badgeGone&&r3.dirty,r3);
+await d.ev(`document.querySelector(".prog-assign").scrollIntoView({block:"start"});`);await d.shot("px-assign");
+await d.ev(`document.querySelector(".prog-compare").open=true;document.querySelector(".prog-compare").scrollIntoView({block:"start"});scrollBy(0,-80)`);await d.shot("px-compare");
+
+// 4. 深色、iPad
+await d.ev(`toggleThemeMode();${W}200${E}render();${W}300${E}openLearnedBy(state.classMaterials.find(x=>x.title==="老鷹之歌"&&x.classId===__cid).id);${W}300${E}document.querySelector('#learnedBy .lb-row').click();${W}150${E}`);
+const r4=JSON.parse(await d.ev(`const bright=el=>{if(!el)return "missing";const m=getComputedStyle(el).backgroundColor.match(/\\d+(\\.\\d+)?/g)||[];const [r,g,b,a]=m.map(Number);return (a===undefined||a>0.5)&&(r+g+b)/3>200};
+const res={};[["#learnedBy .lb-modal","modal"],["#learnedBy .lb-row.on","on"],["#learnedBy .lb-row:not(.on)","off"],[".prog-assign .ga-often","often"],[".prog-compare","cmp"]].forEach(([s,k])=>{const v=bright(document.querySelector(s));if(v)res[k]=v;});
+closeLearnedBy();toggleThemeMode();return JSON.stringify(res)`));
+ok("深色模式：誰學會了視窗、沒交提醒、跨班比較沒有亮底",Object.keys(r4).length===0,r4);
+const p=await device("new.html",{w:820,h:1180});
+const r5=JSON.parse(await p.ev(`hideDeviceLockWarning?.();${W}300${E}const cid=classContext.classId;const term=currentAcademicTermId(today());
+state.classMaterials=[{id:"q1",classId:cid,schoolId:"",termId:term,date:today(),type:"score",title:"小星星",note:"",status:"practice",learnedDate:"",at:"1"}];saveState();${go("classroom")}classroomTab="progress";render();${W}300${E}
+openLearnedBy("q1");${W}300${E}const m=document.querySelector("#learnedBy .lb-modal").getBoundingClientRect();const w=document.documentElement.scrollWidth>innerWidth+1;
+return JSON.stringify({fit:m.left>=-1&&m.right<=innerWidth+1,w})`));
+ok("iPad 直立：誰學會了視窗不超出畫面",r5.fit&&!r5.w,r5);
+await p.shot("px-ipad-learned");
+
+console.log("errs",d.errs,p.errs,"fails",fail);done(fail||d.errs.length||p.errs.length?1:0);
