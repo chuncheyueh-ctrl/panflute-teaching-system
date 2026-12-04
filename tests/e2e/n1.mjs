@@ -61,9 +61,10 @@ await type(A,"lessonWeeklyTitle","下載後再改");await sleep(2500);ok("下載
 set("battleSystem/sessionLock",null);
 const C=await device("new.html");await C.ev(`await firebaseDownloadAll()`);
 await A.ev(`state.students[0].name="新名字";markDirty("x");await firebaseUploadAll(true,true)`);await sleep(3500);set("battleSystem/sessionLock",null);
-ok("舊裝置被擋",await C.ev(`state.points[state.students[0].id]=99;saveState();markDirty("p");return await guardedFirebaseUpload(true)`)===false);
-ok("雲端沒被蓋",get("battleSystem/main/state/students/0/name")==="新名字");
-set("battleSystem/sessionLock",null);ok("A自己可再傳",await A.ev(`markDirty("y");return await guardedFirebaseUpload(true)`)===true);
+const c12=await C.ev(`state.points[state.students[0].id]=99;saveState();markDirty("p");const r=await guardedFirebaseUpload(true);return JSON.stringify({r,sid:state.students[0].id,name:state.students[0].name})`);const c12o=JSON.parse(c12);
+ok("舊裝置上傳不會蓋掉雲端：自動合併後才上傳",c12o.r===true&&c12o.name==="新名字",c12o);
+ok("雲端沒被蓋（A 改的名字還在），C 改的點數也上去了",get("battleSystem/main/state/students/0/name")==="新名字"&&get("battleSystem/main/state/points/"+c12o.sid)===99,get("battleSystem/main/state/points/"+c12o.sid));
+set("battleSystem/sessionLock",null);ok("A自己可再傳（雲端被 C 合併過，A 也會合併）",await A.ev(`markDirty("y");return await guardedFirebaseUpload(true)`)===true);
 // 13 denied
 console.log("errs",A.errs,B.errs,C.errs);console.log("fails",fail);
 await open(A);await A.shot("new-notes");

@@ -68,6 +68,6 @@ await P.ev(`addPoints(studentsByClass(classContext.classId)[1].id,1,"桌機加�
 const i3=JSON.parse(await I.ev(`${W}2500${E}hideUploadReminder();dismissCloudNewerNotice?.();enterStartClassMode();${W}1200${E}hideDeviceLockWarning?.();
 const sid=studentsByClass(classContext.classId)[0].id;addPoints(sid,1,"iPad 下課前加點");${W}800${E}exitStartClassMode();${W}1800${E}
 return JSON.stringify({newer:syncStatus.cloudIsNewer,up:${box},cloud:(document.getElementById("cloudNewerBox")?.innerText||"").replace(/\s+/g," ")})`));
-ok("雲端有較新資料：只顯示雲端較新的提醒（查看處理方式），不疊「下課了」",i3.newer&&!i3.up&&/查看處理方式/.test(i3.cloud),i3);
+ok("雲端有較新資料：只顯示雲端較新的提醒（🔀 合併兩邊），不疊「下課了」",i3.newer&&!i3.up&&/合併兩邊/.test(i3.cloud),i3);
 
 console.log("errs",P.errs,I.errs,S.errs,"fails",fail);done(fail||P.errs.length||I.errs.length||S.errs.length?1:0);

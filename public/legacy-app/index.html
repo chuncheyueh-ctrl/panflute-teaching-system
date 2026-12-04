@@ -2067,6 +2067,22 @@ body.dark-mode .mat-tag{background:#3a3f37;color:#e6ece5}
 body.dark-mode .mat-tag-practice{background:#22304a;color:#b9cdf5}
 body.dark-mode .mat-tag-learned{background:#1f3a2c;color:#9fe0bd}
 @media (max-width:700px){.mat-form{grid-template-columns:1fr}}
+/* 2026-12-04 兩台裝置合併 */
+.sm-modal{max-width:640px}
+.sm-sides{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:12px;background:var(--gold-light);color:var(--text);font-weight:750}
+.sm-ask-head{font-weight:900;color:var(--text);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sm-all{display:flex;gap:6px;margin-left:auto}
+.sm-list{display:flex;flex-direction:column;gap:8px;max-height:min(50vh,460px);overflow:auto}
+.sm-row{border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:6px}
+.sm-label{font-weight:900;color:var(--text)}
+.sm-picks{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.sm-pick{width:auto !important;margin:0 !important;min-height:44px !important;padding:6px 10px !important;border-radius:10px !important;border:2px solid var(--line) !important;background:var(--card) !important;color:var(--text) !important;font-weight:750;text-align:left;box-shadow:none !important;cursor:pointer}
+.sm-pick.on{border-color:#25b45b !important;background:#effaf3 !important}
+body.dark-mode .sm-pick.on{background:#1f3a2c !important}
+body.dark-mode .sm-sides{background:#3a3524}
+.sm-actions{display:flex;justify-content:flex-end}
+.smr-list{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto;color:var(--text);font-weight:700}
+@media (max-width:560px){.sm-picks{grid-template-columns:1fr}}
 /* 2026-12-04 跨班比較、作業沒交、誰學會了 */
 .prog-compare{border:1px solid var(--line);border-radius:14px;padding:8px 12px;background:var(--card)}
 .prog-compare>summary{cursor:pointer;font-weight:900;color:var(--text)}
@@ -7572,6 +7588,7 @@ async function firebaseUploadAll(silent=false, force=false) {
     /* 上傳的內容就是新的比對基準；上傳前還沒存檔的修改不會在上傳後被誤判成新修改 */
     if(uploadedFp !== null) __stateBodyBase = uploadedFp;
     state.backupMeta.cloudBaseMs = payload.updatedAt;
+    try{ await saveSyncBase(payload.state, payload.updatedAt); }catch(e){}
     await writeCloudHistory(payload);
 
     syncStatus.syncing = false;
@@ -7751,6 +7768,7 @@ async function firebaseDownloadAll() {
     state.backupMeta.lastFirebaseDownloadMs = Date.now();
     state.backupMeta.lastLocalChangeMs = Number(data.updatedAt || Date.now());
     state.backupMeta.cloudBaseMs = Number(data.updatedAt || 0);
+    try{ saveSyncBase(data.state, data.updatedAt); }catch(e){}
     hideCloudWarning();
     clearPendingSyncInfo(state.backupMeta);
     hideUploadReminder();
@@ -8408,7 +8426,7 @@ async function forceUseLocalAndUpload(){
   return firebaseUploadAll(false,true);
 }
 
-function showSyncConflictDialog(){
+function showSyncConflictDialog(noMerge=false){
   try{ yieldBackupFileReminder(); }catch(e){}
   let box = document.getElementById("cloudWarningBox");
   if(!box){
@@ -8425,9 +8443,10 @@ function showSyncConflictDialog(){
       本機：${escapeHtml(safeFormatDateTime(state.backupMeta?.lastLocalChangeAt || state.backupMeta?.lastFirebaseUploadAt || ""))}
     </div>
     <div class="note" style="margin-top:8px">
-      如果你確定 iPad / 目前裝置才是最新資料，請按「強制上傳本機」。系統會先保留本機安全備份。
+      ${syncStatus.dirty && !noMerge ? "兩台都有修改時，建議按「🔀 合併兩邊」，兩邊的修改都會留下。" : "如果你確定 iPad / 目前裝置才是最新資料，請按「強制上傳本機」。"}系統會先保留本機安全備份。
     </div>
     <div class="sync-conflict-actions">
+      ${syncStatus.dirty && !noMerge ? `<button class="btn primary sync-merge-btn" onclick="syncMergeNow()">🔀 合併兩邊</button>` : ""}
       <button class="btn gold" onclick="firebaseDownloadAll()">⬇️ 讀取雲端</button>
       <button class="btn primary" onclick="forceUseLocalAndUpload()">⬆️ 強制上傳本機</button>
       <button class="btn red" onclick="hideCloudWarning()">取消</button>
@@ -8663,6 +8682,12 @@ async function guardedFirebaseUpload(silent=false){
   }
 
   if(fresh.cloudIsNewer){
+    /* 兩邊都有修改：先試著自動合併 */
+    if(syncStatus.dirty){
+      hideCloudWarning();
+      const r = await mergeWithCloud(silent);
+      if(r !== "nobase") return r;
+    }
     if(!silent){
       showSyncConflictDialog();
     }
@@ -8712,7 +8737,7 @@ function renderSyncStatus(){
     <span style="opacity:.72;font-weight:700">本機上次：${escapeHtml(safeFormatDateTime(last))}</span>
     <span class="sync-actions">
       ${syncStatus.cloudIsNewer && !syncStatus.syncing
-        ? `<button onclick="${syncStatus.dirty ? "showSyncConflictDialog()" : "firebaseDownloadAll()"}">⬇️ 讀取雲端</button>
+        ? `<button onclick="${syncStatus.dirty ? "syncMergeNow()" : "firebaseDownloadAll()"}">${syncStatus.dirty ? "🔀 合併兩邊" : "⬇️ 讀取雲端"}</button>
       <button onclick="guardedFirebaseUpload()">⬆️ 上傳雲端</button>`
         : `<button onclick="guardedFirebaseUpload()">⬆️ 上傳雲端</button>
       <button onclick="firebaseDownloadAll()">⬇️ 讀取雲端</button>`}
@@ -8814,9 +8839,10 @@ function showCloudNewerNotice(force=false){
   box.innerHTML = syncStatus.dirty
     ? `<div>⚠️ 雲端有較新的資料，但這台也有 ${n} 筆還沒上傳的修改。</div>
        ${who ? `<div class="cloud-newer-sub">${escapeHtml(who)} 上傳</div>` : ""}
-       <div class="cloud-newer-sub">直接讀取會蓋掉這台的修改，請先看處理方式。</div>
+       <div class="cloud-newer-sub">可以把兩邊的修改合在一起再上傳，兩邊都不會不見。</div>
        <div class="upload-reminder-actions">
-         <button class="btn gold" onclick="document.getElementById('cloudNewerBox')?.remove();showSyncConflictDialog()">查看處理方式</button>
+         <button class="btn gold sync-merge-btn" onclick="syncMergeNow()">🔀 合併兩邊</button>
+         <button class="btn" onclick="document.getElementById('cloudNewerBox')?.remove();showSyncConflictDialog()">其他處理方式</button>
          <button class="btn" onclick="dismissCloudNewerNotice()">稍後</button>
        </div>`
     : `<div>☁️ 雲端有較新的資料${who ? `（${escapeHtml(who)} 上傳）` : ""}</div>
@@ -15323,6 +15349,398 @@ function renderLearnedBy(){
     <div class="small-muted">點名字打勾＝學會了（記今天）。再點一次取消。</div>
   </div>`;
   const l = v.querySelector(".lb-list"); if(l) l.scrollTop = keep;
+}
+
+/* =========================================================
+   2026-12-04 兩台裝置自動合併
+   情境：iPad 上課後忘了上傳，隔天學校桌機又改、又上傳 → 以前只能二選一（讀取雲端／強制上傳），另一邊的修改不見。
+   做法：每次上傳／讀取雲端後，在這台存一份「上次同步時的樣子」（基準，存在 IndexedDB），
+        兩邊都有修改時，比對「基準→這台」和「基準→雲端」各改了什麼，合在一起再上傳。
+   - 只有一邊新增／修改／刪除：照那一邊
+   - 兩邊都新增（不同筆）：都留
+   - 點數、獎品庫存：兩邊的增減加起來
+   - 同一筆兩邊都改：成績（考試成績、作業分數）問老師；其他用比較晚改的那邊，列在摘要
+   - 一邊刪掉、另一邊有改：保留，提醒
+   - 同一位學生同一天的出席、同一場考試的成績兩邊各記一筆：只留一筆（成績不一樣時問老師）
+   - 課程紀錄（lessonRecords）有自己的即時同步，交給 LessonSync 處理
+   ========================================================= */
+const SYNC_BASE_KEY = "bt_sync_base_v1";
+const SYNC_SKIP_KEYS = ["backupMeta", "lessonRecords", "currentPerformanceId"];
+const SYNC_ADDITIVE = [/^points\.[^.\[]+$/, /^rewards\[\]\.stock$/];
+/* 上面那些欄位的上層：兩邊剛好改成一樣（例如都 +3）也要往下比，加起來才對 */
+const SYNC_ADDITIVE_PARENTS = ["", "points", "rewards", "rewards[]"];
+const SYNC_ASK = [/^scoreRecords\[\]\./, /^assignments\[\]\.scores\./];
+const SYNC_DEDUPE = {
+  attendance:{key:r=>[r.studentId, r.classId, iso8601Date(r.date)].join("|"), ask:false},
+  scoreRecords:{key:r=>[r.examId, r.classId, r.studentId].join("|"), ask:true}
+};
+const SYNC_LABELS = {attendance:"出席", points:"點數", pointLogs:"點數紀錄", students:"學生", classes:"班級", schools:"學校", enrollments:"班級名單",
+  growthLogs:"成長日誌", redeemLogs:"兌換", rewards:"獎品", scoreRecords:"成績", scoreExams:"考試", assignments:"作業", classMaterials:"班級進度",
+  lessonImages:"學習單照片", courseNotes:"課程紀錄", examLogs:"升級考試", homeworkChecks:"回家功課", forgotLogs:"忘帶", settings:"設定",
+  gradeSettings:"成績設定", performances:"演出", studentQuickTags:"學生標記"};
+/* Firebase 會丟掉空的清單／物件：比對前一律把空值拿掉（跟 stateFingerprint 一樣），不然會被當成修改 */
+function syncStrip(v){
+  if(Array.isArray(v)) return v.length ? v.map(x=>x && typeof x === "object" ? (syncStrip(x) ?? (Array.isArray(x) ? [] : {})) : x) : undefined;
+  if(v && typeof v === "object"){
+    const o = {};
+    Object.keys(v).forEach(k=>{ const x = syncStrip(v[k]); if(x !== undefined) o[k] = x; });
+    return Object.keys(o).length ? o : undefined;
+  }
+  return v === "" || v === null ? undefined : v;
+}
+function syncBody(st){
+  const o = {};
+  Object.keys(st || {}).forEach(k=>{ if(!SYNC_SKIP_KEYS.includes(k) && !k.startsWith("__")) o[k] = st[k]; });
+  return JSON.parse(JSON.stringify(o));
+}
+async function saveSyncBase(st, ms){
+  try{ await BTMainStore.put(SYNC_BASE_KEY, JSON.stringify({ms:Number(ms) || 0, state:syncBody(st)})); }
+  catch(e){ console.warn("saveSyncBase failed", e); }
+}
+async function loadSyncBase(){
+  try{ const raw = await BTMainStore.get(SYNC_BASE_KEY); return raw ? JSON.parse(raw) : null; }
+  catch(e){ return null; }
+}
+
+/* ---------- 比對工具 ---------- */
+function syncCanon(v){
+  v = syncStrip(v);
+  return JSON.stringify(v === undefined ? null : v, (k,x)=>{
+    if(x && typeof x === "object" && !Array.isArray(x)){ const o = {}; Object.keys(x).sort().forEach(key=>{ if(x[key] !== undefined) o[key] = x[key]; }); return o; }
+    return x;
+  });
+}
+const syncEq = (a,b)=>syncCanon(a) === syncCanon(b);
+const syncIsObj = v=>!!v && typeof v === "object" && !Array.isArray(v);
+const syncHasId = v=>syncIsObj(v) && (typeof v.id === "string" || typeof v.id === "number") && v.id !== "";
+function syncIdArray(...arrs){
+  const all = arrs.flatMap(a=>Array.isArray(a) ? a : []);
+  return all.length > 0 && all.every(syncHasId);
+}
+function syncPrimArray(...arrs){
+  return arrs.every(a=>!Array.isArray(a) || a.every(x=>x === null || typeof x !== "object"));
+}
+
+function syncMerge(base, local, cloud, opts={}){
+  const ctx = {newer:opts.newer || "local", ask:[], auto:[], kept:[]};
+  const merged = syncMergeValue(base, local, cloud, [], "", ctx);
+  syncDedupe(merged, local, cloud, ctx);
+  return {merged, ctx};
+}
+function syncMergeValue(b, l, c, path, pat, ctx){
+  const additive = SYNC_ADDITIVE.some(re=>re.test(pat));
+  if(!additive && !SYNC_ADDITIVE_PARENTS.includes(pat) && syncEq(l, c)) return l;
+  if(syncEq(b, l)) return syncEq(l, c) ? l : c;
+  if(syncEq(b, c)) return l;
+  if(additive && [b,l,c].every(x=>x === undefined || x === null || x === "" || isFinite(Number(x)))){
+    const v = (Number(c) || 0) + (Number(l) || 0) - (Number(b) || 0);
+    return /stock$/.test(pat) ? Math.max(0, v) : v;
+  }
+  if(syncEq(l, c) && !syncIsObj(l) && !Array.isArray(l)) return l;
+  if(syncIsObj(l) && syncIsObj(c) && (b === undefined || b === null || syncIsObj(b))) return syncMergeObj(syncIsObj(b) ? b : {}, l, c, path, pat, ctx);
+  if(Array.isArray(l) && Array.isArray(c) && (b === undefined || b === null || Array.isArray(b))){
+    const bb = Array.isArray(b) ? b : [];
+    if(syncIdArray(bb, l, c)) return syncMergeIdArray(bb, l, c, path, pat, ctx);
+    if(syncPrimArray(bb, l, c)){
+      const removedL = bb.filter(x=>!l.some(y=>syncEq(x,y))), addedL = l.filter(x=>!bb.some(y=>syncEq(x,y)));
+      const out = c.filter(x=>!removedL.some(y=>syncEq(x,y)));
+      addedL.forEach(x=>{ if(!out.some(y=>syncEq(x,y))) out.push(x); });
+      return out;
+    }
+  }
+  return syncConflict(b, l, c, path, pat, ctx);
+}
+function syncConflict(b, l, c, path, pat, ctx){
+  const item = {path:path.slice(), pat, b, l, c};
+  if(SYNC_ASK.some(re=>re.test(pat))){ item.pick = ctx.newer; ctx.ask.push(item); }
+  else ctx.auto.push(item);
+  return ctx.newer === "local" ? l : c;
+}
+function syncMergeObj(b, l, c, path, pat, ctx){
+  const out = {};
+  const keys = [...Object.keys(c), ...Object.keys(l).filter(k=>!(k in c))];
+  keys.forEach(k=>{
+    const hb = k in b, hl = k in l, hc = k in c;
+    const p = [...path, k], pt = pat ? pat + "." + k : k;
+    if(hl && hc){ const v = syncMergeValue(b[k], l[k], c[k], p, pt, ctx); if(v !== undefined) out[k] = v; return; }
+    if(hl){
+      if(!hb){ out[k] = l[k]; return; }                       /* 這台新增 */
+      if(syncStrip(l[k]) === undefined){ out[k] = l[k]; return; } /* 空值（雲端存檔時丟掉的），不是刪除 */
+      if(syncEq(b[k], l[k])) return;                          /* 雲端刪掉、這台沒動 */
+      out[k] = l[k]; ctx.kept.push({path:p, pat:pt, v:l[k], side:"local"}); return;
+    }
+    if(!hb || syncStrip(c[k]) === undefined){ out[k] = c[k]; return; }
+    if(syncEq(b[k], c[k])) return;
+    out[k] = c[k]; ctx.kept.push({path:p, pat:pt, v:c[k], side:"cloud"});
+  });
+  return out;
+}
+function syncMergeIdArray(b, l, c, path, pat, ctx){
+  const mb = new Map(b.map(x=>[String(x.id), x])), ml = new Map(l.map(x=>[String(x.id), x])), mc = new Map(c.map(x=>[String(x.id), x]));
+  const order = [...c.map(x=>String(x.id)), ...l.map(x=>String(x.id)).filter(id=>!mc.has(id))];
+  const out = [];
+  order.forEach(id=>{
+    const hb = mb.has(id), hl = ml.has(id), hc = mc.has(id);
+    const p = [...path, {id}], pt = pat + "[]";
+    if(hl && hc){ out.push(syncMergeValue(mb.get(id), ml.get(id), mc.get(id), p, pt, ctx)); return; }
+    const side = hl ? "local" : "cloud", v = hl ? ml.get(id) : mc.get(id);
+    if(!hb){ out.push(v); return; }
+    if(syncEq(mb.get(id), v)) return;                         /* 另一邊刪掉、這邊沒動 */
+    out.push(v); ctx.kept.push({path:p, pat:pt, v, side});
+  });
+  return out;
+}
+/* 兩邊各新增一筆「同一件事」：只留一筆 */
+function syncDedupe(merged, local, cloud, ctx){
+  Object.entries(SYNC_DEDUPE).forEach(([key, rule])=>{
+    if(!Array.isArray(merged[key])) return;
+    const inL = new Set(ensureArray(local[key]).map(x=>String(x?.id))), inC = new Set(ensureArray(cloud[key]).map(x=>String(x?.id)));
+    const groups = new Map();
+    merged[key].forEach(r=>{ if(!r) return; const k = rule.key(r); if(!groups.has(k)) groups.set(k, []); groups.get(k).push(r); });
+    const drop = new Set();
+    groups.forEach(list=>{
+      if(list.length < 2) return;
+      const lr = list.find(r=>inL.has(String(r.id)) && !inC.has(String(r.id)));
+      const cr = list.find(r=>inC.has(String(r.id)) && !inL.has(String(r.id)));
+      if(!lr || !cr) return;
+      const strip = r=>{ const o = {...r}; ["id","at","updatedAt","createdAt"].forEach(f=>delete o[f]); return o; };
+      if(syncEq(strip(lr), strip(cr))){ drop.add(String(lr.id)); return; }
+      if(rule.ask){ ctx.ask.push({dup:key, path:[key], pat:key + "[]", l:lr, c:cr, pick:ctx.newer}); drop.add(String((ctx.newer === "local" ? cr : lr).id)); }
+      else{ drop.add(String((ctx.newer === "local" ? cr : lr).id)); ctx.auto.push({dup:key, path:[key], pat:key + "[]", l:lr, c:cr}); }
+    });
+    if(drop.size) merged[key] = merged[key].filter(r=>!drop.has(String(r?.id)));
+  });
+}
+/* 老師選了另一邊：把值寫回合併結果 */
+function syncApplyPick(merged, item){
+  if(item.dup){
+    const want = item.pick === "local" ? item.l : item.c, other = item.pick === "local" ? item.c : item.l;
+    const arr = ensureArray(merged[item.dup]).filter(r=>String(r.id) !== String(other.id) && String(r.id) !== String(want.id));
+    arr.push(want); merged[item.dup] = arr; return;
+  }
+  const value = item.pick === "local" ? item.l : item.c;
+  let obj = merged;
+  for(let i=0;i<item.path.length;i++){
+    const seg = item.path[i], last = i === item.path.length - 1;
+    if(typeof seg === "object"){
+      if(!Array.isArray(obj)) return;
+      const idx = obj.findIndex(x=>String(x?.id) === seg.id);
+      if(idx < 0) return;
+      if(last){ obj[idx] = value; return; }
+      obj = obj[idx];
+    }else{
+      if(!obj || typeof obj !== "object") return;
+      if(last){ if(value === undefined) delete obj[seg]; else obj[seg] = value; return; }
+      obj = obj[seg];
+    }
+  }
+}
+
+/* ---------- 摘要文字 ---------- */
+function syncDiffCount(from, to){
+  const by = {};
+  let total = 0;
+  const keys = new Set([...Object.keys(from || {}), ...Object.keys(to || {})]);
+  keys.forEach(k=>{
+    if(SYNC_SKIP_KEYS.includes(k) || k === "activityLogs" || k.startsWith("__")) return;
+    const a = from?.[k], b = to?.[k];
+    if(syncEq(a, b)) return;
+    let n = 1;
+    if(Array.isArray(a) || Array.isArray(b)){
+      const aa = ensureArray(a), bb = ensureArray(b);
+      if(syncIdArray(aa, bb)){
+        const ma = new Map(aa.map(x=>[String(x.id), x])), mb2 = new Map(bb.map(x=>[String(x.id), x]));
+        n = 0;
+        new Set([...ma.keys(), ...mb2.keys()]).forEach(id=>{ if(!syncEq(ma.get(id), mb2.get(id))) n++; });
+      }
+    }else if(syncIsObj(a) || syncIsObj(b)){
+      const oa = syncIsObj(a) ? a : {}, ob = syncIsObj(b) ? b : {};
+      n = 0;
+      new Set([...Object.keys(oa), ...Object.keys(ob)]).forEach(x=>{ if(!syncEq(oa[x], ob[x])) n++; });
+    }
+    if(!n) return;
+    const label = SYNC_LABELS[k] || "其他";
+    by[label] = (by[label] || 0) + n;
+    total += n;
+  });
+  return {total, by};
+}
+function syncDiffText(d){
+  return Object.entries(d.by).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`${k} ${n} 筆`).join("、") || "沒有";
+}
+function syncFindIn(st, path){
+  let obj = st, item = null;
+  for(const seg of path){
+    if(typeof seg === "object"){ obj = ensureArray(obj).find(x=>String(x?.id) === seg.id); if(!item) item = obj; }
+    else obj = obj?.[seg];
+    if(obj === undefined) break;
+  }
+  return item;
+}
+const SYNC_FIELD_NAMES = {written:"紙筆", practical:"術科", extra:"其他", regular:"平時", mark:"標記", g:"等第", s:"分數", late:"遲交", note:"備註", title:"名稱", name:"名稱", status:"狀態", date:"日期"};
+function syncItemLabel(item, st){
+  const top = item.path[0];
+  const stName = id=>findById(st.students, id)?.name || "（學生）";
+  if(item.dup === "scoreRecords" || top === "scoreRecords"){
+    const rec = item.dup ? item.l : syncFindIn(st, item.path) || {};
+    const ex = ensureArray(st.scoreExams).find(e=>e.id === rec.examId);
+    const field = item.dup ? "" : SYNC_FIELD_NAMES[item.path[item.path.length-1]] || "";
+    return `${stName(rec.studentId)}｜${ex?.name || ex?.title || "考試"}${field ? " " + field : ""}`;
+  }
+  if(top === "assignments"){
+    const a = syncFindIn(st, item.path) || {};
+    const sid = item.path[3];
+    const field = item.path.length > 4 ? SYNC_FIELD_NAMES[item.path[4]] || "" : "";
+    return `${stName(sid)}｜作業「${a.title || ""}」${field ? " " + field : ""}`;
+  }
+  const label = SYNC_LABELS[top] || "其他";
+  const obj = syncFindIn(st, item.path);
+  const name = obj ? (obj.name || obj.title || (obj.studentId ? stName(obj.studentId) : "")) : "";
+  const last = item.path[item.path.length-1];
+  const field = typeof last === "string" && item.path.length > 1 ? SYNC_FIELD_NAMES[last] || "" : "";
+  return [label, name, field].filter(Boolean).join("｜");
+}
+function syncValueText(v, item){
+  if(item.dup){
+    const r = v || {};
+    return ["written","practical","extra"].filter(f=>typeof r[f] === "number").map(f=>`${SYNC_FIELD_NAMES[f]} ${r[f]}`).join("、") || (r.mark === "absent" ? "缺考" : "空白");
+  }
+  if(v === undefined || v === null || v === "") return "空白";
+  if(syncIsObj(v)){
+    if("g" in v || "s" in v) return typeof v.s === "number" ? `${v.s} 分${v.late ? "（遲交）" : ""}` : ({excellent:"優",good:"甲",ok:"乙",weak:"丙",missing:"沒交",exempt:"免交"}[v.g] || String(v.g || "空白"));
+    return "（有修改）";
+  }
+  if(v === "absent") return "缺考";
+  if(typeof v === "boolean") return v ? "是" : "否";
+  return String(v).slice(0, 30);
+}
+
+/* ---------- 流程 ---------- */
+let __syncMerge = null;
+async function mergeWithCloud(silent=false){
+  if(typeof firebaseDb === "undefined") return "nobase";
+  const base = await loadSyncBase();
+  const baseMs = Number(state.backupMeta?.cloudBaseMs || 0);
+  if(!base || !baseMs || Number(base.ms) !== baseMs) return "nobase";
+  try{ window.LessonSync?.flush(); }catch(e){}
+  syncStatus.checking = true; renderSyncStatus();
+  let data;
+  try{ data = (await firebaseDb.ref("battleSystem/main").once("value")).val(); }
+  catch(err){ syncStatus.checking = false; syncStatus.lastError = err?.message || String(err); renderSyncStatus(); if(!silent) alert("讀取雲端失敗，先不合併：" + syncStatus.lastError); return false; }
+  syncStatus.checking = false; renderSyncStatus();
+  if(!data?.state) return "nobase";
+  const cloudMs = Number(data.updatedAt || 0);
+  const local = syncBody(state), cloud = syncBody(migrateState(data.state));
+  const localMs = Number(state.backupMeta?.lastLocalChangeMs || 0);
+  const {merged, ctx} = syncMerge(base.state, local, cloud, {newer: localMs >= cloudMs ? "local" : "cloud"});
+  __syncMerge = {merged, ctx, data, cloudMs, local, cloud, base:base.state, device:String(data.deviceName || "另一台裝置"), silent};
+  if(ctx.ask.length){
+    if(silent){ showCloudNewerNotice(true); return false; }
+    renderSyncMergeDialog();
+    return false;
+  }
+  return applySyncMerge(silent);
+}
+async function applySyncMerge(silent=false){
+  const m = __syncMerge; if(!m) return false;
+  closeSyncMergeDialog();
+  m.ctx.ask.forEach(item=>{ if(item.pick !== (m.ctx.newer)) syncApplyPick(m.merged, item); });
+  /* 讀取後到現在雲端又變了：重新合併一次 */
+  try{
+    const now = Number((await firebaseDb.ref("battleSystem/main/updatedAt").once("value")).val() || 0);
+    if(now !== m.cloudMs){ __syncMerge = null; return mergeWithCloud(silent); }
+  }catch(e){}
+  try{ createLocalSafetyBackup("before-merge"); }catch(e){}
+  const fromCloud = syncDiffCount(m.base, m.cloud), fromLocal = syncDiffCount(m.base, m.local);
+  const next = {...m.merged, backupMeta:state.backupMeta, lessonRecords:ensureArray(m.data.state.lessonRecords)};
+  Object.keys(state).forEach(k=>{ if(k.startsWith("__") || k === "currentPerformanceId") next[k] = state[k]; });
+  replaceWholeState(migrateState(next));
+  ensureBackupMeta();
+  state.backupMeta.cloudBaseMs = m.cloudMs;
+  state.backupMeta.lastMerge = {at:localIsoLikeString(), device:m.device, fromCloud:fromCloud.total, fromLocal:fromLocal.total, auto:m.ctx.auto.length, kept:m.ctx.kept.length};
+  syncStatus.cloudIsNewer = false;
+  syncStatus.dirty = true;
+  hideCloudWarning();
+  saveState();
+  __syncMerge = null;
+  const ok = await firebaseUploadAll(true, true);
+  render();
+  const extra = [m.ctx.auto.length ? `${m.ctx.auto.length} 筆兩邊都改的用了比較晚的` : "", m.ctx.kept.length ? `${m.ctx.kept.length} 筆一邊刪掉、一邊有改，先保留` : ""].filter(Boolean).join("；");
+  if(ok){
+    showToast(`🔀 已合併${m.device}的 ${fromCloud.total} 筆修改並上傳` + (extra ? `（${extra}）` : ""));
+    if(m.ctx.auto.length || m.ctx.kept.length) showSyncMergeReport(m);
+  }else if(!silent) alert("合併好了，但上傳失敗，請確認網路後再按「⬆️ 上傳雲端」。");
+  return ok;
+}
+async function syncMergeNow(){
+  hideCloudWarning();
+  document.getElementById("cloudNewerBox")?.remove();
+  const lockOk = await checkDeviceLockBeforeUpload(false);
+  if(!lockOk) return false;
+  const r = await mergeWithCloud(false);
+  if(r === "nobase"){
+    alert("這台還沒有「上次同步」的紀錄（更新後第一次、或很久以前同步的），沒辦法自動合併。\n請選擇要用雲端還是這台的資料（都會先做本機備份）。");
+    showSyncConflictDialog(true);
+    return false;
+  }
+  return r;
+}
+
+/* ---------- 畫面 ---------- */
+function closeSyncMergeDialog(){ document.getElementById("syncMergeBox")?.remove(); }
+function syncMergePick(i, side){
+  const item = __syncMerge?.ctx.ask[i]; if(!item) return;
+  item.pick = side;
+  renderSyncMergeDialog();
+}
+function syncMergePickAll(side){
+  (__syncMerge?.ctx.ask || []).forEach(item=>item.pick = side);
+  renderSyncMergeDialog();
+}
+function renderSyncMergeDialog(){
+  const m = __syncMerge; if(!m) return;
+  let box = document.getElementById("syncMergeBox");
+  if(!box){
+    box = document.createElement("div");
+    box.id = "syncMergeBox"; box.className = "bt-modal-wrap";
+    document.body.appendChild(box);
+  }
+  const fromCloud = syncDiffCount(m.base, m.cloud), fromLocal = syncDiffCount(m.base, m.local);
+  const keep = box.querySelector(".sm-list")?.scrollTop || 0;
+  const me = getDeviceName();
+  box.innerHTML = `<div class="bt-modal sm-modal" role="dialog" aria-label="合併兩台的修改">
+    <div class="hw-head"><b>🔀 合併兩台的修改</b><button type="button" class="btn sm-cancel" onclick="closeSyncMergeDialog()">取消</button></div>
+    <div class="sm-sides">
+      <div><b>${escapeHtml(m.device)}</b>（${escapeHtml(syncShortTime(m.cloudMs) || "")} 上傳）：${escapeHtml(syncDiffText(fromCloud))}</div>
+      <div><b>這台（${escapeHtml(me)}）</b>：${escapeHtml(syncDiffText(fromLocal))}</div>
+    </div>
+    <div class="sm-ask-head">⚠️ ${m.ctx.ask.length} 筆成績兩邊都改了，請選要留哪一個：
+      <span class="sm-all"><button type="button" class="mat-mini sm-all-local" onclick="syncMergePickAll('local')">全部用這台</button><button type="button" class="mat-mini sm-all-cloud" onclick="syncMergePickAll('cloud')">全部用${escapeHtml(m.device)}</button></span></div>
+    <div class="sm-list">${m.ctx.ask.map((item,i)=>`<div class="sm-row" data-i="${i}">
+      <div class="sm-label">${escapeHtml(syncItemLabel(item, m.merged))}</div>
+      <div class="sm-picks">
+        <button type="button" class="sm-pick ${item.pick === "local" ? "on" : ""}" data-side="local" onclick="syncMergePick(${i},'local')">這台：<b>${escapeHtml(syncValueText(item.l, item))}</b></button>
+        <button type="button" class="sm-pick ${item.pick === "cloud" ? "on" : ""}" data-side="cloud" onclick="syncMergePick(${i},'cloud')">${escapeHtml(m.device)}：<b>${escapeHtml(syncValueText(item.c, item))}</b></button>
+      </div>
+    </div>`).join("")}</div>
+    ${m.ctx.auto.length || m.ctx.kept.length ? `<div class="small-muted">另外 ${[m.ctx.auto.length ? `${m.ctx.auto.length} 筆兩邊都改的會用比較晚改的那邊` : "", m.ctx.kept.length ? `${m.ctx.kept.length} 筆一邊刪掉、一邊有改，會先保留` : ""].filter(Boolean).join("；")}，合併後會列出來。</div>` : ""}
+    <div class="sm-actions"><button type="button" class="btn primary sm-go" onclick="applySyncMerge()">🔀 合併並上傳</button></div>
+    <div class="small-muted">合併前會先做一份本機備份。</div>
+  </div>`;
+  const l = box.querySelector(".sm-list"); if(l) l.scrollTop = keep;
+}
+function showSyncMergeReport(m){
+  let box = document.getElementById("syncMergeReport");
+  if(!box){ box = document.createElement("div"); box.id = "syncMergeReport"; box.className = "bt-modal-wrap"; document.body.appendChild(box); }
+  box.addEventListener("click", e=>{ if(e.target === box) box.remove(); });
+  const rows = [
+    ...m.ctx.auto.map(item=>`<li class="smr-auto">${escapeHtml(syncItemLabel(item, state))}：用了${item.dup ? "" : ""}${escapeHtml(m.ctx.newer === "local" ? "這台" : m.device)}的「${escapeHtml(syncValueText(m.ctx.newer === "local" ? item.l : item.c, item))}」（另一邊是「${escapeHtml(syncValueText(m.ctx.newer === "local" ? item.c : item.l, item))}」）</li>`),
+    ...m.ctx.kept.map(item=>`<li class="smr-kept">${escapeHtml(syncItemLabel(item, state))}：${escapeHtml(item.side === "local" ? m.device : "這台")}刪掉了，但${escapeHtml(item.side === "local" ? "這台" : m.device)}有改，先保留。不要的話再自己刪。</li>`)
+  ];
+  box.innerHTML = `<div class="bt-modal sm-modal" role="dialog" aria-label="合併結果">
+    <div class="hw-head"><b>🔀 合併好了，這幾筆請看一下</b><button type="button" class="btn smr-close" onclick="document.getElementById('syncMergeReport')?.remove()">知道了</button></div>
+    <ul class="smr-list">${rows.slice(0, 40).join("")}${rows.length > 40 ? `<li>…還有 ${rows.length - 40} 筆</li>` : ""}</ul>
+  </div>`;
 }
 
 function iso8601Date(d){
