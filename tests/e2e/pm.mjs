@@ -66,12 +66,13 @@ ok("上一堂只記了「發了歡樂頌」也會出現上次上課提醒",/3 �
 const r6=JSON.parse(await d.ev(`document.querySelectorAll(".bt-toast").forEach(t=>t.remove());enterStartClassMode();${W}900${E}
 const left=document.querySelector(".v1529-left");const kids=[...left.children].map(c=>c.id||c.className.split(" ")[0]);const stPrep=${T(".v1529-left #preparedReminder")};
 [...document.querySelectorAll("#app button")].find(b=>/儲存並結束課堂/.test(b.innerText)).click();${W}300${E}
-const t0=${T("#endClassPrompt")};
-document.querySelector('#endClassPrompt .mat-prep .mat-give').click();${W}300${E}const t1=${T("#endClassPrompt")};const wb=state.classMaterials.find(x=>x.title==="習作第 4 課");
+const stepT=id=>(document.querySelector('#endClassPrompt .ecq-step[data-step="'+id+'"]')?.textContent||"").replace(/\s+/g," ");
+const t0=stepT("mats");
+document.querySelector('#endClassPrompt .mat-prep .mat-give').click();${W}300${E}const t1=stepT("mats");const wb=state.classMaterials.find(x=>x.title==="習作第 4 課");
 document.getElementById("endClassHomework").value="老鷹之歌吹 3 次";
 document.querySelector('#endClassPrompt .mat-type[data-type="score"]').click();${W}200${E}
 const i=document.getElementById("ecMatTitle");i.value="小蜜蜂";i.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}));${W}300${E}
-const t2=${T("#endClassPrompt")};const hwKept=document.getElementById("endClassHomework").value;const cleared=document.getElementById("ecMatTitle").value;
+const t2=stepT("mats");const hwKept=document.getElementById("endClassHomework").value;const cleared=document.getElementById("ecMatTitle").value;
 document.querySelector('#endClassPrompt .mat-type[data-type="workbook"]').click();${W}200${E}
 document.getElementById("ecMatTitle").value="習作第 5 課";document.querySelector("#endClassPrompt .ec-go").click();${W}800${E}
 const td=state.classMaterials.filter(x=>x.classId===__cid&&x.date===today()).map(x=>x.type+":"+x.title+":"+x.status);

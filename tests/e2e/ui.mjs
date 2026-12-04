@@ -81,7 +81,7 @@ document.querySelector('.nav button[data-page="classroom"]').click();${W}300${E}
 r.heads=[...document.querySelectorAll(".lesson-core-card > h3")].map(h=>h.innerText);r.flowEditors=document.querySelectorAll("#lessonTodayFlowCard .v940-today-editor, #lessonTodayFlowCard #lessonTodayFlowCore").length;return JSON.stringify(r)`));
 ok("設定中心：分成「常用」「進階」兩排，12 個分頁都在",r5.groups.length===2&&/^常用 學生 課程/.test(r5.groups[0])&&/^進階 分級制度/.test(r5.groups[1])&&(r5.groups.join(" ").match(/ /g)||[]).length>=12,r5);
 ok("設定中心：點進階分頁能切換",r5.tab==="fields"&&r5.active==="能力欄位",r5);
-ok("課程紀錄四張卡片標題不再寫左上／右上",r5.heads.join("|")==="📌 本週主線|⏱ 今天課堂流程|📚 固定課綱|🌟 成長亮點",r5);
+ok("課程紀錄四張卡片標題不再寫左上／右上（2026-12-05 順序：今天→本週→課綱→成長亮點）",r5.heads.join("|")==="⏱ 今天課堂流程|📌 本週主線|📚 固定課綱|🌟 成長亮點",r5);
 
 // 6. 深色切換
 const r6=JSON.parse(await d.ev(`classroomTab="rollcall";render();${W}300${E}document.querySelector("#syncStatusBar .sync-theme").click();${W}300${E}

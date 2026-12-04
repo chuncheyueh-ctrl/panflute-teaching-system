@@ -62,7 +62,8 @@ await ev(`await __prep(${JSON.stringify(hhmm(nowMin-5))});return 1`);
 const r6=await look();ok("只晚 5 分鐘不動",r6.start===hhmm(nowMin-5)&&!r6.toast.includes("開始計時"),r6);
 
 // 6. 版面：任務清單在最上面，屬性與工具改成一排小按鈕；局部重畫後順序不變
-const lay=async()=>JSON.parse(await ev(`const p=document.querySelector(".v1529-left .v1529-panel");const y=sel=>{const e=p.querySelector(":scope > "+sel);return e?Math.round(e.getBoundingClientRect().top):null};
+/* 2026-12-05：屬性、任務說明、開始時間、工具收進「⚙️」（預設收起來）；打開後順序照舊 */
+const lay=async()=>JSON.parse(await ev(`const p=document.querySelector(".v1529-left .v1529-panel");const more=p.querySelector(":scope > details.sc-more");if(more)more.open=true;await new Promise(r=>setTimeout(r,100));const y=sel=>{const e=p.querySelector(":scope > "+sel)||more?.querySelector(":scope > "+sel);return e?Math.round(e.getBoundingClientRect().top):null};
 const btns=[...p.querySelectorAll(".st120-attr-btn")].map(b=>b.getBoundingClientRect());const tb=[...p.querySelectorAll(".st107-toolbar button")].map(b=>b.getBoundingClientRect());const pw=p.getBoundingClientRect().width;
 return JSON.stringify({flow:y(".st106-flow"),copilot:y(".st1064-copilot"),attr:y(".st120-task-attr-picker"),quest:y(".st120-quest-box"),time:y(".st106-time-row"),toolbar:y(".st107-toolbar"),notes:y(".st106-note-box"),
  attrRows:new Set(btns.map(b=>Math.round(b.top))).size,attrMaxW:Math.max(...btns.map(b=>b.width))/pw,tbRows:new Set(tb.map(b=>Math.round(b.top))).size,n:btns.length})`));

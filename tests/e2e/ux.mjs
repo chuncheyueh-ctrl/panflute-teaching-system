@@ -14,7 +14,7 @@ studentsByClass(cid).forEach(s=>{const nx=nextLevel(s);if(nx)state.levelContents
 saveState();`);
 
 // ---------- 升級考試 ----------
-const e1=JSON.parse(await d.ev(`${go("exam")}
+const e1=JSON.parse(await d.ev(`${go("exam")}setExamView("single");await new Promise(r=>setTimeout(r,300));
 const items=[...document.querySelectorAll(".exam-roster-item")];const st=studentsByClass(examContext.classId);
 const checks=[...document.querySelectorAll(".exam-main .exam-check-card")].map(c=>c.innerText.replace(/\\s+/g," "));
 const more=document.querySelector(".exam-more");const down=[...document.querySelectorAll(".exam-main button")].find(b=>/降級/.test(b.textContent));

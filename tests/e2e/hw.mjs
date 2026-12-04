@@ -40,10 +40,11 @@ ok("今天沒排課：寫「課表上今天沒有排課」；完全沒設定課�
 // 1. 下課提醒
 const r1=JSON.parse(await d.ev(`classContext.classId=__cid;classContext.date=today();render();${W}300${E}enterStartClassMode();${W}900${E}
 [...document.querySelectorAll("#app button")].find(b=>/儲存並結束課堂/.test(b.innerText)).click();${W}300${E}
-const m=document.getElementById("endClassPrompt");const t0=(m?.innerText||"").replace(/\\s+/g," ");
+const m=document.getElementById("endClassPrompt");const stepT=id=>(document.querySelector('#endClassPrompt .ecq-step[data-step="'+id+'"]')?.textContent||"").replace(/\\s+/g," ");
+const t0=(m?.querySelector(".ec-title")?.innerText||"")+" | "+stepT("mats")+" | "+stepT("hw");
 await addLessonImages([new File([new Uint8Array([137,80,78,71])],"sheet.png",{type:"image/png"})]);${W}300${E}
 const ta=document.getElementById("endClassHomework");ta.value="長音4拍每天3次";
-const t1=(document.getElementById("endClassPrompt")?.innerText||"").replace(/\\s+/g," ");const thumbs=document.querySelectorAll("#endClassPrompt .llr-thumb").length;
+const t1=stepT("mats");const thumbs=document.querySelectorAll("#endClassPrompt .llr-thumb").length;
 [...document.querySelectorAll("#endClassPrompt button")].find(b=>/回去上課/.test(b.innerText)).click();${W}200${E}
 const closed=!document.getElementById("endClassPrompt");const still=!!document.querySelector(".v1529-shell");const notSaved=!String(lessonRecord().todayFlow?.homework||"").includes("長音");
 return JSON.stringify({t0,t1,thumbs,closed,still,notSaved,imgs:lessonImagesFor(__cid,today()).length})`));
