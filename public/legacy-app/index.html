@@ -237,6 +237,22 @@ textarea{min-height:95px;resize:vertical;line-height:1.6}
 .status-sick{background:#efe7fb;color:#6a4fa3}
 .check-list{display:flex;gap:8px;flex-wrap:wrap}
 .check-chip{background:white;border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-size:14px;font-weight:900}
+/* 2026-12-05 跨校學生 */
+.check-chip.other-school{border-style:dashed;background:rgba(240,190,60,.12)}
+.cross-badge{margin-top:4px;font-size:12px;font-weight:800;color:#9a6b00}
+.stu-list-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.js-modal{max-width:620px;width:calc(100vw - 32px);display:flex;flex-direction:column;gap:10px;max-height:86vh}
+.js-modal #joinStudentSearch{width:100%;font-size:16px}
+.js-list{overflow:auto;display:flex;flex-direction:column;gap:6px;min-height:80px}
+.js-row{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.js-info{flex:1;min-width:0;display:flex;flex-direction:column}
+.js-info small{color:var(--muted,#777);font-size:12px;overflow-wrap:anywhere}
+.js-seat{display:flex;align-items:center;gap:4px;font-size:12px;white-space:nowrap}
+.js-seat input{width:52px;font-size:16px;padding:4px 6px}
+.js-foot{display:flex;justify-content:flex-end}
+@media (max-width:560px){.js-row{flex-wrap:wrap}.js-info{flex-basis:100%}}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .cross-badge{color:#f0c34a}}
+:root[data-theme="dark"] .cross-badge{color:#f0c34a}
 .small-muted{color:var(--muted);font-size:12px;font-weight:800}
 .two-line{line-height:1.55}
 .history-list{display:flex;flex-direction:column;gap:10px}
@@ -9268,7 +9284,114 @@ function studentsByClass(classId){
   return enrollmentsByClass(classId)
     .map(e => findById(state.students, e.studentId))
     .filter(s => s && s.active !== false)
-    .sort((a,b) => (Number(a.seat)||9999) - (Number(b.seat)||9999));
+    .sort((a,b) => (Number(seatOf(a,classId))||9999) - (Number(seatOf(b,classId))||9999));
+}
+/* =========================================================
+   跨校學生（2026-12-05）
+   ---------------------------------------------------------
+   學生和班級本來就是多對多（state.enrollments：{studentId, classId, seat?}），
+   同一位學生可以同時在不同學校的班，點數、等級、成長日誌、考試紀錄共用一份。
+   - 座號每間學校可以不同：跨校學生的座號存在 enrollment.seat（同校各班一起改），
+     沒有設定時用學生本身的座號 student.seat
+   - 設定中心 → 學生：「➕ 加入現有學生」把別班／別校的學生加進目前這班，沿用舊紀錄
+   ========================================================= */
+function seatOf(st, classId){
+  if(!st) return "";
+  const cid = classId || (typeof classContext !== "undefined" ? classContext?.classId : "");
+  const e = cid ? state.enrollments.find(x => x.studentId === st.id && x.classId === cid) : null;
+  if(e && e.seat != null) return String(e.seat);      /* 有這個欄位（就算是空的）就用這班的座號 */
+  return st.seat || "";
+}
+function studentSchoolIds(studentId){
+  return [...new Set(classesOfStudent(studentId, true).map(c => c.schoolId).filter(Boolean))];
+}
+function isCrossSchool(studentId){ return studentSchoolIds(studentId).length > 1; }
+/* 也在哪些學校（不含 schoolId 這間） */
+function otherSchoolNames(studentId, schoolId){
+  return studentSchoolIds(studentId).filter(id => id !== schoolId).map(id => schoolName(id));
+}
+function classLabelWithSchool(c){ return `${schoolName(c.schoolId)}｜${c.name || "未命名課程"}`; }
+/* 設定中心改座號：跨校學生只改這間學校的座號 */
+function setStudentSeat(studentId, schoolId, value){
+  const st = findById(state.students, studentId);
+  if(!st) return;
+  value = String(value || "").trim();
+  if(isCrossSchool(studentId)){
+    const cids = new Set(classesOfStudent(studentId, true).filter(c => c.schoolId === schoolId).map(c => c.id));
+    state.enrollments.forEach(e => { if(e.studentId === studentId && cids.has(e.classId)) e.seat = value; });
+  }else{
+    st.seat = value;
+    state.enrollments.forEach(e => { if(e.studentId === studentId) delete e.seat; });
+  }
+  saveState();
+  try{ markDirty("修改座號"); }catch(e){}
+}
+let joinStudentQuery = "";
+function openJoinStudent(classId){
+  joinStudentQuery = "";
+  document.getElementById("joinStudentBox")?.remove();
+  const box = document.createElement("div");
+  box.id = "joinStudentBox";
+  box.className = "bt-modal-wrap";
+  box.dataset.cid = classId;
+  box.setAttribute("role", "dialog");
+  box.setAttribute("aria-modal", "true");
+  box.onclick = e => { if(e.target === box) box.remove(); };
+  document.body.appendChild(box);
+  renderJoinStudent();
+  setTimeout(() => box.querySelector("#joinStudentSearch")?.focus(), 30);
+}
+function joinStudentCandidates(classId){
+  const q = joinStudentQuery.trim().toLowerCase();
+  return state.students
+    .filter(s => s.active !== false && !studentEnrolledIn(s.id, classId))
+    .filter(s => !q || String(s.name || "").toLowerCase().includes(q))
+    .sort((a,b) => String(a.name || "").localeCompare(String(b.name || ""), "zh-Hant"));
+}
+function renderJoinStudent(){
+  const box = document.getElementById("joinStudentBox");
+  if(!box) return;
+  const cid = box.dataset.cid, cls = findById(state.classes, cid);
+  const list = joinStudentCandidates(cid);
+  const rows = list.slice(0, 60).map(s => {
+    const where = classesOfStudent(s.id, true).map(classLabelWithSchool).join("、") || "目前沒有班級";
+    return `<div class="js-row" data-sid="${escapeHtml(s.id)}">
+      <div class="js-info"><b>${escapeHtml(s.name || "未命名")}</b><small>${escapeHtml(where)}｜${escapeHtml(levelLabel(s))}｜⭐ ${Number(state.points?.[s.id] || 0)}</small></div>
+      <label class="js-seat">這班座號<input inputmode="numeric" class="js-seat-in" placeholder="選填"></label>
+      <button type="button" class="btn primary small js-go" onclick="joinStudentTo('${escapeHtml(s.id)}')">加入</button>
+    </div>`;
+  }).join("");
+  const keep = document.activeElement?.id === "joinStudentSearch";
+  box.innerHTML = `<div class="bt-modal js-modal">
+    <h3>➕ 加入現有學生到「${escapeHtml(cls ? classLabelWithSchool(cls) : "")}」</h3>
+    <div class="note">跨校或換班的學生不用重新建立：加入後點數、等級、成長日誌、考試紀錄都沿用同一份。原本的班級不會被移除。</div>
+    <input id="joinStudentSearch" type="search" placeholder="輸入名字搜尋" value="${escapeHtml(joinStudentQuery)}" oninput="joinStudentQuery=this.value;renderJoinStudent()">
+    <div class="js-list">${rows || `<div class="small-muted">${joinStudentQuery ? "找不到這個名字。" : "沒有可以加入的學生。"}</div>`}${list.length > 60 ? `<div class="small-muted">還有 ${list.length - 60} 位，請輸入名字縮小範圍。</div>` : ""}</div>
+    <div class="js-foot"><button type="button" class="btn ghost" onclick="document.getElementById('joinStudentBox')?.remove()">關閉</button></div>
+  </div>`;
+  if(keep){ const i = box.querySelector("#joinStudentSearch"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+}
+function joinStudentTo(studentId){
+  const box = document.getElementById("joinStudentBox");
+  const cid = box?.dataset.cid;
+  const st = findById(state.students, studentId), cls = findById(state.classes, cid);
+  if(!st || !cls || studentEnrolledIn(studentId, cid)) return;
+  const seat = String(box.querySelector(`.js-row[data-sid="${CSS.escape(studentId)}"] .js-seat-in`)?.value || "").trim();
+  const sameSchool = classesOfStudent(studentId, true).some(c => c.schoolId === cls.schoolId);
+  const e = {studentId, classId: cid};
+  if(seat) e.seat = seat;
+  else if(!sameSchool && st.seat) e.seat = "";          /* 新學校先不帶原本的座號 */
+  const wasCross = isCrossSchool(studentId);
+  state.enrollments.push(e);
+  /* 第一次變成跨校：把原本的座號固定到原學校的班，之後兩校各改各的 */
+  if(!wasCross && isCrossSchool(studentId) && st.seat){
+    state.enrollments.forEach(x => { if(x.studentId === studentId && x.classId !== cid && (x.seat == null || x.seat === "")) x.seat = st.seat; });
+  }
+  saveState();
+  try{ markDirty("加入現有學生"); }catch(e){}
+  showToast?.(`已把「${st.name}」加入 ${classLabelWithSchool(cls)}`);
+  render();
+  renderJoinStudent();
 }
 function schoolName(id){ return findById(state.schools,id)?.name || "未指定學校"; }
 function className(id){ return findById(state.classes,id)?.name || "未指定課程"; }
@@ -9291,7 +9414,7 @@ function levelLabel(student){
 }
 function studentLine(student,classId){
   const cls = findById(state.classes,classId) || classesOfStudent(student.id)[0];
-  return `${schoolName(cls?.schoolId)} / ${cls?.name || "未指定課程"} / ${student.seat || "-"}號 / ${levelLabel(student)}`;
+  return `${schoolName(cls?.schoolId)} / ${cls?.name || "未指定課程"} / ${seatOf(student, cls?.id) || "-"}號 / ${levelLabel(student)}`;
 }
 function studentEnrolledIn(studentId,classId){
   return state.enrollments.some(e => e.studentId === studentId && e.classId === classId);
@@ -9591,6 +9714,7 @@ function toggleEnrollment(studentId,classId,checked){
     state.enrollments = state.enrollments.filter(e => !(e.studentId === studentId && e.classId === classId));
   }
   saveState();
+  try{ markDirty("修改課程歸屬"); }catch(e){}
   render();
 }
 
@@ -10971,10 +11095,10 @@ function rewardLogStudentName(studentId){
 }
 
 function rewardLogClassNameByStudent(studentId){
-  const enroll = (state.enrollments || []).find(e=>e.studentId===studentId);
-  const cls = findById(state.classes || [], enroll?.classId);
-  const school = findById(state.schools || [], cls?.schoolId);
-  return `${school?.name || "未指定學校"}｜${cls?.name || "未指定課程"}`;
+  const list = classesOfStudent(studentId, true);
+  if(!list.length) return "未指定學校｜未指定課程";
+  const cur = typeof classContext !== "undefined" ? list.find(c => c.id === classContext?.classId) : null;
+  return (cur ? [cur, ...list.filter(c => c !== cur)] : list).map(classLabelWithSchool).join("、");
 }
 
 function renderRewards(){
@@ -11903,7 +12027,7 @@ function renderPerfGroup(song,a){
           const on = chosen.has(st.id);
           const isGone = !students.includes(st);
           return `<div class="perf-roster-row ${on?"on":""}" data-sid="${st.id}">
-            <label><input type="checkbox" ${on?"checked":""} onchange="PerformanceCore.toggleStudent('${song.id}','${a.id}','${st.id}',this.checked)"><span>${st.seat?`<small>${escapeHtml(String(st.seat))}</small> `:""}${escapeHtml(st.name)}${isGone?` <small class="perf-gone">（已不在這班）</small>`:""}</span></label>
+            <label><input type="checkbox" ${on?"checked":""} onchange="PerformanceCore.toggleStudent('${song.id}','${a.id}','${st.id}',this.checked)"><span>${seatOf(st, a.classId)?`<small>${escapeHtml(String(seatOf(st, a.classId)))}</small> `:""}${escapeHtml(st.name)}${isGone?` <small class="perf-gone">（已不在這班）</small>`:""}</span></label>
             ${perfPartSelect(song,a,st.id,!on)}
           </div>`;
         }).join("") || `<div class="note">這個班目前沒有學生。</div>`}
@@ -12050,8 +12174,11 @@ const StudentPortal = {
   },
 
   studentClass(studentId){
-    const enroll = (state.enrollments || []).find(e=>e.studentId===studentId);
-    return findById(state.classes || [], enroll?.classId) || null;
+    const list = classesOfStudent(studentId, true);
+    const sid = (typeof studentPortalSession !== "undefined" && studentPortalSession?.studentId === studentId) ? studentPortalSession.schoolId : "";
+    return (sid && list.find(c => c.schoolId === sid && c.active !== false))
+      || (sid && list.find(c => c.schoolId === sid))
+      || list.find(c => c.active !== false) || list[0] || null;
   },
 
   studentSchool(studentId){
@@ -13049,7 +13176,7 @@ function renderClassroomAttendanceTable(students){
               <tr>
                 <td>
                   <b>${escapeHtml(student.name)}</b><br>
-                  <span class="small-muted">${escapeHtml(student.seat || "-")}號｜出席率 ${rate}%</span>
+                  <span class="small-muted">${escapeHtml(seatOf(student) || "-")}號｜出席率 ${rate}%</span>
                 </td>
                 ${dates.map(d=>{
                   const status = attendanceStatus(student.id,classContext.classId,d);
@@ -14041,7 +14168,7 @@ function renderHomeworkCheck(){
       const r = homeworkCheckFor(cid, info.date, st.id);
       const miss = homeworkMissedCount(cid, st.id);
       return `<div class="hw-row" data-sid="${escapeHtml(st.id)}">
-        <span class="hw-name">${escapeHtml(st.seat ? st.seat + " " : "")}${escapeHtml(st.name)}${miss >= 2 ? `<span class="hw-miss" title="這個班累計沒做 ${miss} 次">⚠️ 沒做 ${miss} 次</span>` : ""}</span>
+        <span class="hw-name">${escapeHtml(seatOf(st) ? seatOf(st) + " " : "")}${escapeHtml(st.name)}${miss >= 2 ? `<span class="hw-miss" title="這個班累計沒做 ${miss} 次">⚠️ 沒做 ${miss} 次</span>` : ""}</span>
         <button type="button" class="hw-btn hw-yes ${r?.done===true ? "on" : ""}" onclick="setHomeworkCheck('${escapeHtml(st.id)}',true)">✓ 做了</button>
         <button type="button" class="hw-btn hw-no ${r?.done===false ? "on" : ""}" onclick="setHomeworkCheck('${escapeHtml(st.id)}',false)">✗ 沒做</button>
       </div>`;
@@ -14247,7 +14374,7 @@ function renderPickStudent(){
   if(st){
     main = `<div class="pick-photo">${studentPhotoHtml(st, "pick-photo-img", {fallbackClass:"pick-photo-fallback"})}</div>
       <div class="pick-name">${escapeHtml(st.name)}</div>
-      ${st.seat ? `<div class="pick-seat">座號 ${escapeHtml(st.seat)}</div>` : ""}`;
+      ${seatOf(st) ? `<div class="pick-seat">座號 ${escapeHtml(seatOf(st))}</div>` : ""}`;
   }else if(!pool.length){
     main = `<div class="pick-empty">今天沒有出席的同學可以抽。<br>先點名再抽。</div>`;
   }else{
@@ -14767,7 +14894,7 @@ function renderClassroomProgress(students){
         <div class="helper-line"><b>🎵 音樂小老師</b>
           <span class="helper-chips">
             ${helpers.map(id=>{ const st = findById(state.students,id); return `<span class="helper-chip" data-sid="${escapeHtml(id)}">🎵 ${escapeHtml(st?.name || "")}<button type="button" aria-label="取消小老師" onclick="toggleMusicHelper('${escapeHtml(id)}')">✕</button></span>`; }).join("") || `<span class="small-muted">還沒有指定</span>`}
-            ${others.length ? `<select class="helper-add" aria-label="指定小老師" onchange="if(this.value)toggleMusicHelper(this.value)"><option value="">＋ 指定…</option>${others.map(st=>`<option value="${escapeHtml(st.id)}">${escapeHtml(st.seat ? st.seat + " " : "")}${escapeHtml(st.name)}</option>`).join("")}</select>` : ""}
+            ${others.length ? `<select class="helper-add" aria-label="指定小老師" onchange="if(this.value)toggleMusicHelper(this.value)"><option value="">＋ 指定…</option>${others.map(st=>`<option value="${escapeHtml(st.id)}">${escapeHtml(seatOf(st) ? seatOf(st) + " " : "")}${escapeHtml(st.name)}</option>`).join("")}</select>` : ""}
           </span>
         </div>
         <div class="small-muted">點名卡片、開始上課小卡上會標「🎵 小老師」，可以不只一位。</div>
@@ -15136,7 +15263,7 @@ function renderAssignment(){
       const custom = typeof e?.s === "number";
       const input = `<input class="ga-score" type="text" inputmode="decimal" autocomplete="off" aria-label="${escapeHtml(st.name)} 分數" placeholder="${score ? "分數" : "自訂"}" value="${custom ? e.s : ""}" onchange="gaSetScore('${escapeHtml(st.id)}',this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();this.blur()}">`;
       return `<div class="ga-row" data-sid="${escapeHtml(st.id)}">
-        <span class="ga-name">${escapeHtml(st.seat ? st.seat + " " : "")}${escapeHtml(st.name)}</span>
+        <span class="ga-name">${escapeHtml(seatOf(st) ? seatOf(st) + " " : "")}${escapeHtml(st.name)}</span>
         ${score ? input : ""}
         <span class="ga-grades">${GRADE_LEVELS.map(l=>`<button type="button" class="ga-g ga-${l.id} ${e?.g===l.id && !custom ? "on" : ""}" data-g="${l.id}" onclick="gaSetGrade('${escapeHtml(st.id)}','${l.id}')">${l.name}</button>`).join("")}<button type="button" class="ga-g ga-exempt ${e?.g==="exempt" ? "on" : ""}" data-g="exempt" onclick="gaSetGrade('${escapeHtml(st.id)}','exempt')" title="請假、病假、轉入，不列入平均">免交</button></span>
         ${score ? "" : input}
@@ -15187,7 +15314,7 @@ function renderSemesterGradeCard(){
     <div class="score-scroll"><table class="score-table semester-table">
       <thead><tr><th>座號</th><th>姓名</th>${used.map(i=>`<th>${i.name}<small> ${pct[i.id]}%</small></th>`).join("")}<th>學期成績</th>${cfg.unlockOn ? "<th>可以換</th>" : ""}</tr></thead>
       <tbody>${rows.map(({st,g,cap})=>`<tr data-sid="${escapeHtml(st.id)}">
-        <td>${escapeHtml(st.seat || "")}</td><td class="score-name">${escapeHtml(st.name)}</td>
+        <td>${escapeHtml(seatOf(st, scoreContext.classId) || "")}</td><td class="score-name">${escapeHtml(st.name)}</td>
         ${used.map(i=>`<td>${g.items[i.id] ?? "—"}</td>`).join("")}
         <td class="sg-total"><b>${g.total ?? "—"}</b>${g.total !== null && g.partial ? `<small>（目前）</small>` : ""}</td>
         ${cfg.unlockOn ? `<td class="sg-cap">${cap ?? "—"}</td>` : ""}
@@ -15449,7 +15576,7 @@ function renderLearnedBy(){
       ${no.length === 0 && list.length && m.status !== "learned" ? `<button type="button" class="mat-mini lb-class" onclick="learnedByMarkClass()">整班標成「學會了」</button>` : ""}
     </div>
     <div class="lb-list">${list.map(st=>`<button type="button" class="lb-row ${lb[st.id] ? "on" : ""}" data-sid="${escapeHtml(st.id)}" onclick="toggleLearnedBy('${escapeHtml(st.id)}')">
-      <span class="lb-check">${lb[st.id] ? "✓" : ""}</span><span class="lb-name">${escapeHtml(st.seat ? st.seat + " " : "")}${escapeHtml(st.name)}</span>${lb[st.id] ? `<small>${escapeHtml(md(lb[st.id]))}</small>` : ""}
+      <span class="lb-check">${lb[st.id] ? "✓" : ""}</span><span class="lb-name">${escapeHtml(seatOf(st) ? seatOf(st) + " " : "")}${escapeHtml(st.name)}</span>${lb[st.id] ? `<small>${escapeHtml(md(lb[st.id]))}</small>` : ""}
     </button>`).join("")}</div>
     <div class="small-muted">點名字打勾＝學會了（記今天）。再點一次取消。</div>
   </div>`;
@@ -16054,7 +16181,7 @@ function renderExamGroup(g){
         const focus = st.id === examContext.studentId;
         const masked = examPrivacy && !focus;
         return `<div class="exg-row ${focus ? "is-focus" : ""} ${masked ? "is-masked" : ""} ${sum.pass ? "is-ready" : ""}" data-sid="${escapeHtml(st.id)}">
-          <button type="button" class="exg-name" onclick="examFocus('${escapeHtml(st.id)}')">${masked ? `<b>${escapeHtml(st.seat || "")} ●●●</b>` : `<b>${escapeHtml(st.seat ? st.seat + " " : "")}${escapeHtml(st.name)}</b><small>${escapeHtml(displayLevelPlain(st))}</small>${fail ? `<small class="exg-fail">上次差：${escapeHtml((fail.missing || []).join("、") || "（沒記）")}</small>` : ""}`}</button>
+          <button type="button" class="exg-name" onclick="examFocus('${escapeHtml(st.id)}')">${masked ? `<b>${escapeHtml(seatOf(st, examContext.classId) || "")} ●●●</b>` : `<b>${escapeHtml(seatOf(st, examContext.classId) ? seatOf(st, examContext.classId) + " " : "")}${escapeHtml(st.name)}</b><small>${escapeHtml(displayLevelPlain(st))}</small>${fail ? `<small class="exg-fail">上次差：${escapeHtml((fail.missing || []).join("、") || "（沒記）")}</small>` : ""}`}</button>
           ${fields.map(f=>`<button type="button" class="exg-cell ${list[f.id] ? "on" : ""}" data-fid="${escapeHtml(f.id)}" ${masked ? "disabled" : ""} aria-pressed="${!!list[f.id]}" aria-label="${escapeHtml(f.name)}" onclick="examToggleCell('${escapeHtml(st.id)}','${g.next.stageId}',${g.next.level},'${escapeHtml(f.id)}')"><span class="exg-fname">${escapeHtml(f.name)}</span><span class="exg-mark">${masked ? "" : list[f.id] ? "✓" : ""}</span></button>`).join("")}
           <span class="exg-prog">${masked ? "" : `${sum.checked}/${sum.total}`}</span>
           <span class="exg-acts">${masked ? "" : `<button type="button" class="mat-mini exg-all" onclick="examCheckAll('${escapeHtml(st.id)}','${g.next.stageId}',${g.next.level})">${sum.pass ? "全清" : "全勾"}</button><button type="button" class="btn primary exg-pass" ${sum.pass ? "" : "disabled"} onclick="openExamResult('${escapeHtml(st.id)}','pass')">✅ 通過</button><button type="button" class="btn exg-fail-btn" onclick="openExamResult('${escapeHtml(st.id)}','fail')">未通過</button>`}</span>
@@ -16213,7 +16340,7 @@ function ecqGoodHtml(){
   const list = ecqStudents(), types = ecqGoodTypes();
   if(!ecq.goodType && types[0]) ecq.goodType = types[0].id;
   const typed = document.getElementById("ecGoodText")?.value || "";
-  return `<div class="ecq-stus">${list.map(st=>`<button type="button" class="ecq-stu ${ecq.good.includes(st.id) ? "on" : ""}" data-sid="${escapeHtml(st.id)}" onclick="ecqToggle('good','${escapeHtml(st.id)}')">${escapeHtml(st.seat ? st.seat + " " : "")}${escapeHtml(st.name)}</button>`).join("")}</div>
+  return `<div class="ecq-stus">${list.map(st=>`<button type="button" class="ecq-stu ${ecq.good.includes(st.id) ? "on" : ""}" data-sid="${escapeHtml(st.id)}" onclick="ecqToggle('good','${escapeHtml(st.id)}')">${escapeHtml(seatOf(st) ? seatOf(st) + " " : "")}${escapeHtml(st.name)}</button>`).join("")}</div>
     <div class="ecq-row ecq-gtypes">${types.map(t=>`<button type="button" class="mat-type ${ecq.goodType===t.id ? "on" : ""}" data-type="${escapeHtml(t.id)}" onclick="ecq.goodType='${escapeHtml(t.id)}';renderEndClassPrompt()">${escapeHtml(t.name)} +${Number(t.defaultXp || t.xp || 10)}</button>`).join("")}</div>
     <div class="exr-phrases">${ECQ_GOOD_PHRASES.map(p=>`<button type="button" class="mat-mini ecq-phrase" onclick="examAddPhrase('ecGoodText', this.textContent)">${escapeHtml(p)}</button>`).join("")}</div>
     <div class="ec-row"><input id="ecGoodText" value="${escapeHtml(typed)}" placeholder="一句話（可以空白）"><button type="button" class="btn primary ecq-good-go" onclick="ecqSaveGood()">記下來${ecq.good.length ? `（${ecq.good.length} 位）` : ""}</button></div>
@@ -16224,7 +16351,7 @@ function ecqCareHtml(){
       <div class="small-muted">平常收起來：投影時學生會看到畫面。${ecq.careDone ? `這堂已記 ${ecq.careDone} 筆。` : ""}記下來的會列在「統計排行 → 需要關心」。</div></div>`;
   const list = ecqStudents();
   const typed = document.getElementById("ecCareText")?.value || "";
-  return `<div class="ecq-stus">${list.map(st=>`<button type="button" class="ecq-stu ecq-care-stu ${ecq.care.includes(st.id) ? "on" : ""}" data-sid="${escapeHtml(st.id)}" onclick="ecqToggle('care','${escapeHtml(st.id)}')">${escapeHtml(st.seat ? st.seat + " " : "")}${escapeHtml(st.name)}</button>`).join("")}</div>
+  return `<div class="ecq-stus">${list.map(st=>`<button type="button" class="ecq-stu ecq-care-stu ${ecq.care.includes(st.id) ? "on" : ""}" data-sid="${escapeHtml(st.id)}" onclick="ecqToggle('care','${escapeHtml(st.id)}')">${escapeHtml(seatOf(st) ? seatOf(st) + " " : "")}${escapeHtml(st.name)}</button>`).join("")}</div>
     <div class="ecq-row">${ECQ_CARE_REASONS.map(r=>`<button type="button" class="mat-type ecq-reason ${ecq.careReason===r ? "on" : ""}" onclick="ecq.careReason=(ecq.careReason==='${r}'?'':'${r}');renderEndClassPrompt()">${escapeHtml(r)}</button>`).join("")}</div>
     <div class="ec-row"><input id="ecCareText" value="${escapeHtml(typed)}" placeholder="補充一句（可以空白）"><button type="button" class="btn primary ecq-care-go" onclick="ecqSaveCare()">記下來</button></div>
     <div class="ecq-row"><button type="button" class="mat-mini ecq-care-close" onclick="ecq.careOpen=false;ecq.care=[];renderEndClassPrompt()">收起來</button></div>`;
@@ -16997,7 +17124,7 @@ function scoreExportTable(){
   if(exam){
     const rows = scoreSorted(scoreExamRows(exam));
     const head = ["座號","姓名","狀態","紙筆測驗","紙筆名次",second,short+"名次","總分","總名次","已發點數"];
-    const body = rows.map(r=>[r.student.seat || "", r.student.name, SCORE_MARKS[r.mark] || "",
+    const body = rows.map(r=>[seatOf(r.student, scoreContext.classId) || "", r.student.name, SCORE_MARKS[r.mark] || "",
       r.mark === "absent" ? "" : (r.written ?? ""), scoreRankPlain(r.writtenRank),
       r.mark === "absent" ? "" : (r.practical ?? ""), scoreRankPlain(r.practicalRank),
       r.total ?? "", scoreRankPlain(r.totalRank), scoreBonusGiven(exam.id,r.student.id) || ""]);
@@ -17008,7 +17135,7 @@ function scoreExportTable(){
   perExam.forEach(x=>head.push(`${x.exam.name} 紙筆`,`${x.exam.name} ${short}`,`${x.exam.name} 總分`));
   head.push("紙筆平均","紙筆名次",short+"平均",short+"名次","總成績平均","總成績名次");
   const body = scoreSorted(rows).map(r=>{
-    const line = [r.student.seat || "", r.student.name];
+    const line = [seatOf(r.student, scoreContext.classId) || "", r.student.name];
     r.cells.forEach(c=>{
       if(c.mark === "absent") line.push("缺考","缺考","缺考");
       else line.push(c.written ?? "", c.practical ?? "", c.total ?? "");
@@ -17145,7 +17272,7 @@ function renderScoreExamCard(exam){
       <div class="score-scroll"><table class="score-table ${sub ? "" : "score-hide-sub"}">
         <thead><tr><th>座號</th><th>姓名</th><th>紙筆測驗</th>${sub ? `<th>紙筆名次</th>` : ""}<th>${scoreSecondLabel()}</th>${sub ? `<th>${scoreSecondShort()}名次</th>` : ""}${extra ? `<th class="score-extra-th">${gradeItemName(extra)}<small>（學期成績用）</small></th>` : ""}<th>總分</th><th>總名次</th><th>發點數</th></tr></thead>
         <tbody>${scoreSorted(rows).map(r=>`<tr class="${r.mark ? "score-row-" + r.mark : ""}">
-          <td>${escapeHtml(r.student.seat || "")}</td>
+          <td>${escapeHtml(seatOf(r.student, scoreContext.classId) || "")}</td>
           <td class="score-name"><span class="score-name-wrap"><span>${escapeHtml(r.student.name)}</span>${markSelect(r)}</span></td>
           <td>${input(r,"written")}</td>
           ${sub ? `<td id="score_written_${r.student.id}">${scoreRankText(r.writtenRank)}</td>` : ""}
@@ -17180,7 +17307,7 @@ function renderScoreSummaryCard(){
           <tr>${perExam.map(()=>`<th>紙筆</th><th>${scoreSecondShort()}</th><th>總分</th>`).join("")}${"<th>平均</th><th>名次</th>".repeat(3)}</tr>
         </thead>
         <tbody>${scoreSorted(rows).map(r=>`<tr>
-          <td>${escapeHtml(r.student.seat || "")}</td>
+          <td>${escapeHtml(seatOf(r.student, scoreContext.classId) || "")}</td>
           <td class="score-name">${escapeHtml(r.student.name)}</td>
           ${r.cells.map(c=>`<td>${scoreCellText(c,"written")}</td><td>${scoreCellText(c,"practical")}</td><td>${scoreCellText(c,"total")}</td>`).join("")}
           ${["written","practical","total"].map(k=>`<td><b>${scoreText(r[k+"Avg"])}</b></td><td>${scoreRankText(r[k+"Rank"])}</td>`).join("")}
@@ -17299,7 +17426,7 @@ function renderExam(){
           ${students.length ? students.map(s=>{
             const stt = examStudentStatus(s);
             return `<button type="button" class="exam-roster-item ${s.id===student?.id ? "active" : ""}" data-sid="${s.id}" onclick="examPickStudent('${s.id}')">
-              <span class="exam-roster-seat">${escapeHtml(s.seat || "")}</span>
+              <span class="exam-roster-seat">${escapeHtml(seatOf(s, examContext.classId) || "")}</span>
               <span class="exam-roster-name"><b>${escapeHtml(s.name)}</b><small>${escapeHtml(displayLevelPlain(s))}</small></span>
               <span class="exam-roster-badge ${stt.cls}">${escapeHtml(stt.text)}</span>
             </button>`;
@@ -17311,7 +17438,7 @@ function renderExam(){
         ${student ? `
           <div class="exam-head">
             <div>
-              <div class="exam-student-name">${escapeHtml(student.name)} <small>${escapeHtml(student.seat || "")}號</small></div>
+              <div class="exam-student-name">${escapeHtml(student.name)} <small>${escapeHtml(seatOf(student, examContext.classId) || "")}號</small></div>
               <div class="exam-level-line">${escapeHtml(displayLevelPlain(student))} → ${next ? `<b>${escapeHtml(targetStage?.name || "")}第${next.level}${escapeHtml(targetStage?.unit || "級")}</b>${showName ? `「${escapeHtml(content.name)}」` : ""}` : "<b>已達最高等級</b>"}</div>
             </div>
             <button class="btn exam-next" ${idx >= 0 && idx < students.length - 1 ? "" : "disabled"} onclick="examNextStudent()">下一位 ▶</button>
@@ -17540,7 +17667,7 @@ function renderRewardStudentFilters(){
         </div>
         <div class="f4">
           <label>學生</label>
-          <select onchange="rewardContext.studentId=this.value; render()">${optionList(students,rewardContext.studentId,s=>`${s.name}（${s.seat||"-"}號）`)}</select>
+          <select onchange="rewardContext.studentId=this.value; render()">${optionList(students,rewardContext.studentId,s=>`${s.name}（${seatOf(s)||"-"}號）`)}</select>
         </div>
       </div>
     </section>
@@ -18046,7 +18173,7 @@ function renderHistoryFilters({student=true,course=true}={}){
           <label>課程</label>
           <select onchange="historyContext.classId=this.value; historyContext.studentId=null; render()">${optionList(classesBySchool(historyContext.schoolId),historyContext.classId)}</select>
         </div>
-        ${student ? `<div class="f4"><label>學生</label><select onchange="historyContext.studentId=this.value; render()">${optionList(students,historyContext.studentId,s=>`${s.name}（${s.seat||"-"}號）`)}</select></div>` : ""}
+        ${student ? `<div class="f4"><label>學生</label><select onchange="historyContext.studentId=this.value; render()">${optionList(students,historyContext.studentId,s=>`${s.name}（${seatOf(s, historyContext.classId)||"-"}號）`)}</select></div>` : ""}
       </div>
     </section>
   `;
@@ -18869,7 +18996,7 @@ function renderStudentSettings(){
     </section>
 
     <section class="card">
-      <h3>學生列表｜${escapeHtml(schoolName(selectedSchoolId))}｜${escapeHtml(className(selectedClassId))}</h3>
+      <div class="stu-list-head"><h3>學生列表｜${escapeHtml(schoolName(selectedSchoolId))}｜${escapeHtml(className(selectedClassId))}</h3>${selectedClassId ? `<button type="button" class="btn gold small join-student-btn" onclick="openJoinStudent('${selectedClassId}')">➕ 加入現有學生（別班／別校）</button>` : ""}</div>
       <table class="table">
         <tr><th>照片</th><th>姓名</th><th>座號</th><th>目前等級</th><th>課程歸屬</th><th>點數</th><th>操作</th></tr>
         ${studentList.map(s=>`
@@ -18879,8 +19006,8 @@ function renderStudentSettings(){
               <input style="margin-top:6px" value="${escapeHtml(s.photo || "")}" placeholder="照片網址" onchange="findById(state.students,'${s.id}').photo=this.value.trim(); saveState(); render()">
               <input style="margin-top:6px" type="file" accept="image/*" onchange="handleStudentPhoto(this.files[0],'${s.id}')">
             </td>
-            <td><input value="${escapeHtml(s.name)}" onchange="findById(state.students,'${s.id}').name=this.value; saveState()"></td>
-            <td><input value="${escapeHtml(s.seat || "")}" onchange="findById(state.students,'${s.id}').seat=this.value; saveState()"></td>
+            <td><input value="${escapeHtml(s.name)}" onchange="findById(state.students,'${s.id}').name=this.value; saveState()">${otherSchoolNames(s.id, selectedSchoolId).length ? `<div class="cross-badge" title="點數、等級、紀錄兩校共用">🔁 也在 ${escapeHtml(otherSchoolNames(s.id, selectedSchoolId).join("、"))}</div>` : ""}</td>
+            <td><input value="${escapeHtml(seatOf(s, selectedClassId))}" onchange="setStudentSeat('${s.id}','${selectedSchoolId}',this.value)"></td>
             <td>${escapeHtml(levelLabel(s))}</td>
             <td class="two-line">
               <div class="check-list">
@@ -18888,6 +19015,12 @@ function renderStudentSettings(){
                   <label class="check-chip">
                     <input type="checkbox" ${studentEnrolledIn(s.id,c.id) ? "checked" : ""} onchange="toggleEnrollment('${s.id}','${c.id}',this.checked)">
                     ${escapeHtml(c.name)}
+                  </label>
+                `).join("")}
+                ${classesOfStudent(s.id, true).filter(c=>c.schoolId!==selectedSchoolId).map(c=>`
+                  <label class="check-chip other-school">
+                    <input type="checkbox" checked onchange="toggleEnrollment('${s.id}','${c.id}',this.checked)">
+                    ${escapeHtml(classLabelWithSchool(c))}
                   </label>
                 `).join("")}
               </div>
@@ -18933,7 +19066,9 @@ function addStudent(){
 
 function deleteStudent(id){
   const st = findById(state.students,id);
-  if(!confirm(`確定刪除「${st?.name || "這位學生"}」？\n點數、點名、考試、兌換等紀錄會一起刪除。`)) return;
+  const others = classesOfStudent(id, true);
+  const cross = isCrossSchool(id) ? `\n\n⚠️ 這位學生也在：${others.map(classLabelWithSchool).join("、")}。刪除會連這些學校的紀錄一起刪掉；只想移出某一班，請取消「課程歸屬」的勾選。` : "";
+  if(!confirm(`確定刪除「${st?.name || "這位學生"}」？\n點數、點名、考試、兌換等紀錄會一起刪除。${cross}`)) return;
   purgeStudents([id]);
   saveState();
   render();
@@ -34177,7 +34312,7 @@ ST160_StateGuard.install();
       <button type="button" class="v1529-card is-compact ${isSelected?'selected':''} ${off?'muted':''} ${pointsMode?'tap-points':''}" data-v1529-card="1" data-student-id="${esc(st.id)}" onclick="${tap}">
         <span class="v1529-att" role="button" style="--att:${esc(att.color)}" aria-label="${esc(st.name || '')}：${esc(att.label)}，點一下切換出席狀態" onclick="event.stopPropagation();v1529CycleAttendance('${esc(st.id)}')">${esc(att.label)}</span>
         ${pointsMode ? `<span class="v1529-more" role="button" aria-label="打開${esc(st.name || '')}的詳細面板" onclick="event.stopPropagation();v1529SelectStudent('${esc(st.id)}')">⋯</span>` : ''}
-        <span class="v1529-cname">${st.seat ? `<small>${esc(st.seat)}</small>` : ''}${esc(st.name || '未命名')}</span>
+        <span class="v1529-cname">${seatOf(st) ? `<small>${esc(seatOf(st))}</small>` : ''}${esc(st.name || '未命名')}</span>
         <span class="v1529-cpts">🎁 ${points(st)}　✨ ${xp(st)}</span>
         ${typeof helperBadgeHtml === 'function' ? helperBadgeHtml(st.id) : ''}
         ${typeof forgotBadgeHtml === 'function' ? forgotBadgeHtml(st.id) : ''}
