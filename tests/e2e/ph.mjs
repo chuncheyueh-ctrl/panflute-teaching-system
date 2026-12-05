@@ -1,6 +1,6 @@
 import {start,device} from "./lib.mjs"; const done=await start(); setTimeout(()=>{console.log("TIMEOUT");done(1)},150000);
 let fail=0;const ok=(n,c,x="")=>{console.log(c?"PASS":"FAIL",n,c?"":JSON.stringify(x));if(!c)fail++};
-/* 2026-12-05 學生照片存在這台裝置
+/* 2026-12-05 學生照片、獎品圖、課堂照片存在這台裝置（課堂照片只存最近 60 天）
    ImgBB 忙的時候會回「service unavailable」藍色圖，縮圖就變成那張。
    - 載入成功過的照片存進 Cache Storage，之後先用這台的，不再下載
    - 503、不是圖片、副檔名和格式對不上：不存，先顯示預設圖示，稍後再試
@@ -74,5 +74,44 @@ ok("學生資料還沒載入（名單是空的）時不清",r6.n0===0,r6);
 const r7=JSON.parse(await d.ev(`${go("classroom")}enterStartClassMode();${W}1500${E}hideDeviceLockWarning?.();
 const i=[...document.querySelectorAll("img[data-pc]")].find(x=>x.dataset.pc===${JSON.stringify(U3)});return JSON.stringify({blob:!!i?.src.startsWith("blob:"),w:i?.naturalWidth})`));
 ok("開始上課的學生卡也用這台存的照片",r7.blob&&r7.w===40,r7);
+
+// 8. 獎品圖：一樣存在這台；載不到時藏起來（不顯示藍色圖或破圖），好了再出現
+const U6="https://i.ibb.co/ph6/r.jpg", U7="https://i.ibb.co/ph7/r2.jpg";
+mode="ok";
+const r8=JSON.parse(await d.ev(`exitStartClassMode?.();${W}300${E}const rw=state.rewards.filter(r=>r.active!==false);rw[0].imageUrl=${JSON.stringify(U6)};rw[1].imageUrl=${JSON.stringify(U7)};saveState();
+${go("rewards")}rewardTab="shop";render();${W}800${E}const cache=await caches.open("bt-student-photos-v1");const keys=(await cache.keys()).map(r=>r.url);
+const i=[...document.querySelectorAll("img[data-pc]")].find(x=>x.dataset.pc===${JSON.stringify(U6)});return JSON.stringify({blob:!!i?.src.startsWith("blob:"),w:i?.naturalWidth,keys})`));
+ok("獎品圖：顯示這台存的、存進 Cache Storage",r8.blob&&r8.w===40&&r8.keys.includes(U6),r8);
+mode="unavailable";
+const U8="https://i.ibb.co/ph8/r3.jpg";
+const r8b=JSON.parse(await d.ev(`state.rewards.filter(r=>r.active!==false)[1].imageUrl=${JSON.stringify(U8)};saveState();render();${W}800${E}
+const i=[...document.querySelectorAll("img[data-pc]")].find(x=>x.dataset.pc===${JSON.stringify(U8)});return JSON.stringify({has:!!i,broken:i?.classList.contains("pc-broken"),vis:i&&getComputedStyle(i).visibility})`));
+ok("獎品圖遇到 ImgBB 回替代圖：藏起來（不顯示藍色圖）",r8b.has&&r8b.broken&&r8b.vis==="hidden",r8b);
+mode="ok";
+const r8c=JSON.parse(await d.ev(`await photoResolve(${JSON.stringify(U8)});${W}300${E}
+const i=[...document.querySelectorAll("img[data-pc]")].find(x=>x.dataset.pc===${JSON.stringify(U8)});return JSON.stringify({broken:i?.classList.contains("pc-broken"),blob:!!i?.src.startsWith("blob:"),w:i?.naturalWidth})`));
+ok("再試一次成功：同一張圖直接出現（不用重畫頁面）",!r8c.broken&&r8c.blob&&r8c.w===40,r8c);
+
+// 9. 課堂照片：最近 60 天存、更早的照舊直接載入；捲到附近才下載
+const U9="https://i.ibb.co/ph9/l.jpg", U10="https://i.ibb.co/ph10/old.jpg", U11="https://i.ibb.co/ph11/lazy.jpg";
+const r9=JSON.parse(await d.ev(`const dd=n=>{const x=new Date(today()+"T00:00:00");x.setDate(x.getDate()-n);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
+state.lessonImages=state.lessonImages||[];
+state.lessonImages.push({id:"phL1",classId:classContext.classId,schoolId:classContext.schoolId,date:dd(59),url:${JSON.stringify(U9)},caption:"近",at:new Date().toISOString()});
+state.lessonImages.push({id:"phL2",classId:classContext.classId,schoolId:classContext.schoolId,date:dd(61),url:${JSON.stringify(U10)},caption:"舊",at:new Date().toISOString()});saveState();
+openLessonImage("phL1");${W}600${E}const a=document.querySelector("#lessonImageViewer img");const A={pc:a?.dataset.pc,blob:!!a?.src.startsWith("blob:"),w:a?.naturalWidth};
+openLessonImage("phL2");${W}600${E}const b=document.querySelector("#lessonImageViewer img");const B={pc:b?.dataset.pc||"",src:b?.src};closeLessonImage();
+const cache=await caches.open("bt-student-photos-v1");const keys=(await cache.keys()).map(r=>r.url);return JSON.stringify({A,B,keys})`));
+ok("59 天前的課堂照片：存進這台、顯示存的",r9.A.pc===U9&&r9.A.blob&&r9.A.w===40&&r9.keys.includes(U9),r9);
+ok("61 天前的課堂照片：照舊直接載入網址，不存",r9.B.pc===""&&r9.B.src===U10&&!r9.keys.includes(U10),r9);
+const before=hits[U11]||0;
+const r9b=JSON.parse(await d.ev(`const box=document.createElement("div");box.id="phLazy";box.style.cssText="position:absolute;top:6000px;left:0;width:50px";
+box.innerHTML='<img style="width:40px;height:40px" '+cachedImgAttrs(${JSON.stringify(U11)},{lazy:true,lessonDate:today()})+'>';document.body.appendChild(box);${W}600${E}
+const cache=await caches.open("bt-student-photos-v1");const k0=(await cache.keys()).map(r=>r.url).includes(${JSON.stringify(U11)});
+box.scrollIntoView();${W}800${E}const k1=(await cache.keys()).map(r=>r.url).includes(${JSON.stringify(U11)});const i=box.querySelector("img");
+const r=JSON.stringify({k0,k1,blob:i.src.startsWith("blob:")});box.remove();window.scrollTo(0,0);return r`));
+ok("班級進度這類很多張的地方：捲到附近才下載、存起來",!r9b.k0&&r9b.k1&&r9b.blob&&before===0&&hits[U11]===1,{r9b,hits:hits[U11]});
+const r9c=JSON.parse(await d.ev(`const cache=await caches.open("bt-student-photos-v1");await cache.put(${JSON.stringify(U10)},new Response(new Blob(["x"],{type:"image/jpeg"}),{headers:{"content-type":"image/jpeg"}}));
+const n=await photoCachePrune();const keys=(await cache.keys()).map(r=>r.url);return JSON.stringify({n,keys})`));
+ok("清理時：超過 60 天的課堂照片清掉；近的課堂照片、獎品圖、學生照片留著",!r9c.keys.includes(U10)&&r9c.keys.includes(U9)&&r9c.keys.includes(U6)&&r9c.keys.includes(U8)&&r9c.keys.includes(U3)&&!r9c.keys.includes(U11),r9c);
 
 console.log("errs",d.errs,"fails",fail);done(fail||d.errs.length?1:0);

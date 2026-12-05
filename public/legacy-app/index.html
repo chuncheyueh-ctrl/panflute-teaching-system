@@ -238,6 +238,7 @@ textarea{min-height:95px;resize:vertical;line-height:1.6}
 .check-list{display:flex;gap:8px;flex-wrap:wrap}
 .check-chip{background:white;border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-size:14px;font-weight:900}
 /* 2026-12-05 跨校學生 */
+img.pc-broken{visibility:hidden}
 .check-chip.other-school{border-style:dashed;background:rgba(240,190,60,.12)}
 .cross-badge{margin-top:4px;font-size:12px;font-weight:800;color:#9a6b00}
 .stu-list-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
@@ -10616,7 +10617,7 @@ function studentPhotoHtml(st, cls, opts={}){
 }
 
 /* =========================================================
-   學生照片存在這台裝置（2026-12-05）
+   學生照片、獎品圖、課堂照片存在這台裝置（2026-12-05）
    ---------------------------------------------------------
    ImgBB 忙不過來時會回一張「imgbb.com service unavailable」的藍色圖（不是載入失敗），
    所以縮圖有時候會變成那張圖。
@@ -10626,6 +10627,7 @@ function studentPhotoHtml(st, cls, opts={}){
      都不存，先顯示預設圖示，過 20／40／60 秒再試
    - 連不上或瀏覽器不支援：照舊直接載入網址
    - 換了照片之後，舊照片會在開啟後自動清掉
+   - 課堂照片只存最近 60 天的課（PHOTO_LESSON_DAYS），超過的會清掉、改回直接載入
    ========================================================= */
 const PHOTO_CACHE_NAME = "bt-student-photos-v1";
 const PHOTO_BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
@@ -10645,7 +10647,7 @@ function photoTypeOk(url, type){
 function photoApply(url, blobUrl, mode){
   document.querySelectorAll("img[data-pc]").forEach(img => {
     if(img.dataset.pc !== url) return;
-    if(blobUrl){ if(img.src !== blobUrl) img.src = blobUrl; }
+    if(blobUrl){ img.classList.remove("pc-broken"); if(img.src !== blobUrl) img.src = blobUrl; }
     else if(mode === "direct"){ if(!img.dataset.pcDirect){ img.dataset.pcDirect = "1"; img.src = url; } }
     else img.src = "data:,";          /* 觸發 onerror → 換成預設圖示 */
   });
@@ -10657,6 +10659,38 @@ function photoDone(url, blob){
   photoApply(url, u);
   return u;
 }
+/* 獎品圖、課堂照片用：回傳 <img> 的 src 等屬性。lazy：捲到附近才下載（課堂照片是 1600px 原圖） */
+let photoLazyObserver = null;
+const PHOTO_LESSON_DAYS = 60;
+/* 課堂照片只存最近 60 天的課（照片大，一張 200–400KB）；更早的照舊直接載入 */
+function photoLessonCutoff(){
+  const d = new Date(today() + "T00:00:00");
+  d.setDate(d.getDate() - PHOTO_LESSON_DAYS);
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+function photoLessonRecent(date){ return !!date && String(date) >= photoLessonCutoff(); }
+function cachedImgAttrs(url, {lazy=false, lessonDate=null}={}){
+  url = String(url || "").trim();
+  if(!photoCacheable(url) || (lessonDate !== null && !photoLessonRecent(lessonDate))) return `src="${escapeHtml(url)}"${lazy ? ` loading="lazy"` : ""}`;
+  const blob = photoBlobUrls.get(url);
+  if(!blob){
+    if(lazy && typeof IntersectionObserver !== "undefined"){
+      queueMicrotask(() => {
+        photoLazyObserver = photoLazyObserver || new IntersectionObserver(list => list.forEach(en => {
+          if(!en.isIntersecting) return;
+          photoLazyObserver.unobserve(en.target);
+          photoResolve(en.target.dataset.pc);
+        }), {rootMargin:"400px"});
+        document.querySelectorAll("img[data-pc-lazy]").forEach(img => {
+          if(img.dataset.pc === url && !img.dataset.pcObs){ img.dataset.pcObs = "1"; photoLazyObserver.observe(img); }
+        });
+      });
+    }else queueMicrotask(() => photoResolve(url));
+  }
+  return `data-pc="${escapeHtml(url)}"${lazy ? " data-pc-lazy" : ""} src="${blob || PHOTO_BLANK}" onerror="photoImgBroken(this)"`;
+}
+/* 載不到（ImgBB 回替代圖、連不上）：先藏起來，不顯示藍色圖或破圖；之後重試成功會再出現 */
+function photoImgBroken(img){ img.classList.add("pc-broken"); }
 function photoRetryCount(url){ return photoRetry.get(url) || 0; }
 function photoScheduleRetry(url){
   const n = (photoRetry.get(url) || 0) + 1;
@@ -10694,8 +10728,12 @@ function photoResolve(url){
 async function photoCachePrune(){
   if(typeof caches === "undefined") return 0;
   try{
-    const keep = new Set((state.students || []).map(studentPhotoUrl).filter(Boolean));
-    if(!keep.size) return 0;           /* 資料還沒載入時不要清 */
+    const keep = new Set([
+      ...(state.students || []).map(studentPhotoUrl),
+      ...(state.rewards || []).map(r => RewardCore.imageUrl(r)),
+      ...(state.lessonImages || []).filter(x => photoLessonRecent(x?.date)).map(x => x?.url)
+    ].filter(Boolean).map(u => String(u).trim()));
+    if(!(state.students || []).length) return 0;     /* 資料還沒載入時不要清 */
     const cache = await caches.open(PHOTO_CACHE_NAME);
     let n = 0;
     for(const req of await cache.keys()){
@@ -11384,7 +11422,7 @@ function renderRewardShopV75(rewards,categories){
           const need = locked ? prizeNeedScore(cap, r) : null;
           return `
             <div class="reward-shop-card ${can && !locked ? "" : "is-off"} ${locked ? "is-locked" : ""}" data-rid="${r.id}">
-              ${RewardCore.imageUrl(r) ? `<img class="reward-shop-img" src="${escapeHtml(RewardCore.imageUrl(r))}" alt="">` : `<div class="reward-shop-img reward-shop-noimg">🎁</div>`}
+              ${RewardCore.imageUrl(r) ? `<img class="reward-shop-img" ${cachedImgAttrs(RewardCore.imageUrl(r))} alt="">` : `<div class="reward-shop-img reward-shop-noimg">🎁</div>`}
               <div class="reward-card-body">
                 <div class="reward-card-name">${escapeHtml(r.name || "未命名獎品")}</div>
                 <div class="reward-card-price">${renderRewardPriceForShop(r)}<small> 點</small></div>
@@ -11437,7 +11475,7 @@ function renderRewardAdminV75(rewards,categories){
           return `
           <div class="reward-admin-item ${open ? "open" : ""}">
             <div class="reward-admin-row" data-rid="${r.id}">
-              ${RewardCore.imageUrl(r) ? `<img class="reward-admin-thumb" src="${escapeHtml(RewardCore.imageUrl(r))}" alt="">` : `<div class="reward-admin-thumb">🎁</div>`}
+              ${RewardCore.imageUrl(r) ? `<img class="reward-admin-thumb" ${cachedImgAttrs(RewardCore.imageUrl(r))} alt="">` : `<div class="reward-admin-thumb">🎁</div>`}
               <span class="reward-admin-namecell"><input aria-label="獎品名稱" value="${escapeHtml(r.name || "")}" oninput="updateRewardV74('${r.id}','name',this.value)">${rewardExpiryBadge(r)}</span>
               <input aria-label="點數" type="number" inputmode="numeric" value="${Number(r.cost ?? r.price ?? 0)}" oninput="updateRewardV74('${r.id}','cost',this.value)">
               <input aria-label="庫存" type="number" inputmode="numeric" value="${Number(r.stock ?? 0)}" oninput="updateRewardV74('${r.id}','stock',this.value)">
@@ -12576,7 +12614,7 @@ function renderStudentPortalRewards(st){
       <div class="student-reward-mini-grid">
         ${rewards.length ? rewards.slice(0,12).map(item=>`
           <div class="student-reward-mini">
-            ${item.img ? `<img src="${escapeHtml(item.img)}">` : `<div class="student-portal-photo" style="width:100%;height:120px;border-radius:16px">🎁</div>`}
+            ${item.img ? `<img ${cachedImgAttrs(item.img)} alt="">` : `<div class="student-portal-photo" style="width:100%;height:120px;border-radius:16px">🎁</div>`}
             <h4>${escapeHtml(item.reward.name || "未命名獎品")}</h4>
             <div>需要：${item.price} 點 ${item.label ? `<span class="student-badge yellow">${escapeHtml(item.label)}</span>` : ""}</div>
             <div>庫存：${Number(item.reward.stock ?? 0)}</div>
@@ -13985,7 +14023,7 @@ function lessonImagesFor(classId,date){
 }
 function lessonImageThumb(x,showDate){
   return `<figure class="lesson-image" data-iid="${x.id}">
-    <button type="button" class="lesson-image-open" onclick="openLessonImage('${x.id}')" aria-label="放大"><img src="${escapeHtml(x.url)}" alt="${escapeHtml(x.caption || "課堂照片")}" loading="lazy"></button>
+    <button type="button" class="lesson-image-open" onclick="openLessonImage('${x.id}')" aria-label="放大"><img ${cachedImgAttrs(x.url,{lazy:true,lessonDate:x.date||""})} alt="${escapeHtml(x.caption || "課堂照片")}"></button>
     <figcaption>${showDate ? `<b>${escapeHtml(String(x.date).slice(5).replace("-","/"))}</b> ` : ""}${escapeHtml(x.caption || (showDate ? "" : "（沒有說明）"))}</figcaption>
   </figure>`;
 }
@@ -14095,7 +14133,7 @@ function lastLessonReminderBoxHtml(compact){
   if(info.materials.length) parts.push(`<div class="llr-row llr-mats"><b>📚 發了／學了</b>
     <div class="llr-mat-list">${info.materials.map(m=>`<span class="llr-mat" data-mid="${escapeHtml(m.id)}">${materialType(m.type).icon} ${escapeHtml(materialLine(m))}<span class="mat-tag mat-tag-${escapeHtml(m.status)}">${escapeHtml(materialStatus(m.status).name)}</span>${m.status==="practice" ? `<button type="button" class="llr-learned" onclick="setMaterialStatus('${escapeHtml(m.id)}','learned')" title="標成學會了（記今天）">學會了 ✓</button>` : ""}</span>`).join("")}</div></div>`);
   if(info.images.length) parts.push(`<div class="llr-row"><b>📎 發了 ${info.images.length} 張學習單／照片</b>
-    <div class="llr-thumbs">${info.images.map(x=>`<button type="button" class="llr-thumb" onclick="openLessonImage('${x.id}')" title="${escapeHtml(x.caption||"")}"><img src="${escapeHtml(x.url)}" alt="${escapeHtml(x.caption||"學習單")}" loading="lazy"></button>`).join("")}</div>
+    <div class="llr-thumbs">${info.images.map(x=>`<button type="button" class="llr-thumb" onclick="openLessonImage('${x.id}')" title="${escapeHtml(x.caption||"")}"><img ${cachedImgAttrs(x.url,{lazy:true,lessonDate:x.date||""})} alt="${escapeHtml(x.caption||"學習單")}"></button>`).join("")}</div>
     ${info.images.some(x=>x.caption) ? `<div class="llr-caps">${info.images.filter(x=>x.caption).map(x=>escapeHtml(x.caption)).join("、")}</div>` : ""}</div>`);
   if(info.homework) parts.push(`<div class="llr-row"><b>🏠 回家功課</b><div class="llr-text">${escapeHtml(info.homework)}</div>
     <div class="llr-hw-tools"><button type="button" class="btn llr-hw-btn" onclick="openHomeworkCheck()">${homeworkButtonLabel(classContext.classId, info.date)}</button><button type="button" class="btn llr-hw-grade" onclick="gradeHomework()">📝 評分</button></div></div>`);
@@ -14902,7 +14940,7 @@ function materialItemHtml(m, opts={}){
   const dateText = opts.date ? md(m.status === "learned" ? (m.learnedDate || m.date) : m.date) : "";
   return `<li class="mat-item mat-${escapeHtml(m.status)}" data-mid="${id}">
     <span class="mat-title">${t.icon} ${escapeHtml(m.title)}${m.note ? `<span class="mat-note">（${escapeHtml(m.note)}）</span>` : ""}</span>
-    ${photos.length ? `<span class="mat-photos">${photos.map(x=>`<button type="button" class="mat-photo" onclick="openLessonImage('${x.id}')" aria-label="看照片"><img src="${escapeHtml(x.url)}" alt="" loading="lazy"></button>`).join("")}</span>` : ""}
+    ${photos.length ? `<span class="mat-photos">${photos.map(x=>`<button type="button" class="mat-photo" onclick="openLessonImage('${x.id}')" aria-label="看照片"><img ${cachedImgAttrs(x.url,{lazy:true,lessonDate:x.date||""})} alt=""></button>`).join("")}</span>` : ""}
     ${dateText ? `<span class="mat-date" title="${m.status === "learned" ? "學會的日期" : "日期"}">${escapeHtml(dateText)}</span>` : ""}
     ${(()=>{ const lb = learnedByCount(m); return lb.n ? `<button type="button" class="mat-mini mat-who" onclick="openLearnedBy('${id}')" title="誰學會了">👥 ${lb.n}/${lb.total}</button>` : ""; })()}
     ${m.type === "workbook" && m.status !== "prepared" ? `<button type="button" class="mat-mini mat-grade" onclick="gradeMaterial('${id}')">📝 評分${(()=>{ const a = assignmentsList().find(x=>x.source?.kind==="material" && x.source?.id===m.id); if(!a) return ""; const s = assignmentStats(a); return `（${s.done}/${s.total}）`; })()}</button>` : ""}
@@ -14946,7 +14984,7 @@ function renderClassroomProgress(students){
       <div class="prog-day-date">${escapeHtml(md(d))}</div>
       <div class="prog-day-body">
         <div class="prog-day-text">${items.map(m=>`<div>${materialType(m.type).icon} <b>${escapeHtml(materialType(m.type).name)}</b>：${escapeHtml(materialLine(m))}<span class="mat-tag mat-tag-${escapeHtml(m.status)}">${escapeHtml(materialStatus(m.status).name)}</span></div>`).join("")}${imgs.length ? `<div class="prog-day-imgcap">📎 <b>學習單／照片 ${imgs.length} 張</b>${imgs.some(x=>x.caption) ? `：${escapeHtml(imgs.filter(x=>x.caption).map(x=>x.caption).join("、"))}` : ""}</div>` : ""}</div>
-        ${imgs.length ? `<div class="prog-day-imgs">${imgs.map(x=>`<button type="button" class="prog-thumb" onclick="openLessonImage('${x.id}')" aria-label="看學習單"><img src="${escapeHtml(x.url)}" alt="" loading="lazy"></button>`).join("")}</div>` : ""}
+        ${imgs.length ? `<div class="prog-day-imgs">${imgs.map(x=>`<button type="button" class="prog-thumb" onclick="openLessonImage('${x.id}')" aria-label="看學習單"><img ${cachedImgAttrs(x.url,{lazy:true,lessonDate:x.date||""})} alt=""></button>`).join("")}</div>` : ""}
       </div>
     </div>`;
   };
@@ -16442,7 +16480,7 @@ function ecqMatsHtml(){
         </label>
         <span class="ec-count">學習單照片：${imgs.length ? `已存 ${imgs.length} 張 ✓` : "還沒有"}</span>
       </div>
-      ${imgs.length ? `<div class="llr-thumbs">${imgs.map(x=>`<button type="button" class="llr-thumb" onclick="openLessonImage('${x.id}')"><img src="${escapeHtml(x.url)}" alt=""></button>`).join("")}</div>` : ""}
+      ${imgs.length ? `<div class="llr-thumbs">${imgs.map(x=>`<button type="button" class="llr-thumb" onclick="openLessonImage('${x.id}')"><img ${cachedImgAttrs(x.url,{lazy:true,lessonDate:x.date||""})} alt=""></button>`).join("")}</div>` : ""}
     </div>`;
 }
 function ecqGoodHtml(){
@@ -16625,7 +16663,7 @@ function openLessonImage(id){
   closeLessonImage();
   const v = document.createElement("div");
   v.id = "lessonImageViewer";
-  v.innerHTML = `<div class="liv-bar"><span>${escapeHtml(className(x.classId))}｜${escapeHtml(x.date)}${x.caption ? `｜${escapeHtml(x.caption)}` : ""}</span><a class="btn" href="${escapeHtml(x.url)}" target="_blank" rel="noopener">開原圖</a><button type="button" class="btn" onclick="closeLessonImage()">✕ 關閉</button></div><img src="${escapeHtml(x.url)}" alt="${escapeHtml(x.caption || "課堂照片")}">`;
+  v.innerHTML = `<div class="liv-bar"><span>${escapeHtml(className(x.classId))}｜${escapeHtml(x.date)}${x.caption ? `｜${escapeHtml(x.caption)}` : ""}</span><a class="btn" href="${escapeHtml(x.url)}" target="_blank" rel="noopener">開原圖</a><button type="button" class="btn" onclick="closeLessonImage()">✕ 關閉</button></div><img ${cachedImgAttrs(x.url,{lessonDate:x.date||""})} alt="${escapeHtml(x.caption || "課堂照片")}">`;
   v.addEventListener("click", e=>{ if(e.target === v || e.target.tagName === "IMG") closeLessonImage(); });
   document.body.appendChild(v);
 }
@@ -17788,7 +17826,7 @@ function renderRewardCard(reward, student, points){
   const canRedeem = student && points >= Number(reward.cost || 0) && (reward.stock === "" || reward.stock === null || typeof reward.stock === "undefined" || Number(reward.stock) > 0);
   return `
     <div class="reward-card">
-      ${reward.image ? `<img class="reward-img" src="${reward.image}" alt="${escapeHtml(reward.name)}">` : `<div class="reward-img" style="display:flex;align-items:center;justify-content:center;font-size:44px">🎁</div>`}
+      ${reward.image ? `<img class="reward-img" ${cachedImgAttrs(reward.image)} alt="${escapeHtml(reward.name)}">` : `<div class="reward-img" style="display:flex;align-items:center;justify-content:center;font-size:44px">🎁</div>`}
       <div class="reward-name">${escapeHtml(reward.name)}</div>
       <div class="reward-cost">⭐ ${Number(reward.cost||0)} 點</div>
       <div class="reward-meta">庫存：${reward.stock === "" || reward.stock === null || typeof reward.stock === "undefined" ? "不限" : Number(reward.stock)}</div>
