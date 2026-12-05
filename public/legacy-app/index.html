@@ -10607,8 +10607,104 @@ function studentPhotoHtml(st, cls, opts={}){
   const url = studentPhotoUrl(st);
   if(!url) return `<div class="${fbClass}"${fbStyle}>${fallback}</div>`;
   const onerr = `<div class=&quot;${fbClass}&quot;${opts.fallbackStyle ? ` style=&quot;${escapeHtml(opts.fallbackStyle)}&quot;` : ""}>${fallback}</div>`;
+  if(photoCacheable(url)){
+    const blob = photoBlobUrls.get(url);
+    if(!blob) queueMicrotask(() => photoResolve(url));
+    return `<img class="${cls}" decoding="async" data-pc="${escapeHtml(url)}" src="${blob || PHOTO_BLANK}" alt="${escapeHtml(st?.name || "學生")}" onerror="this.outerHTML='${onerr}'">`;
+  }
   return `<img class="${cls}" loading="lazy" decoding="async" src="${escapeHtml(url)}" alt="${escapeHtml(st?.name || "學生")}" onerror="this.outerHTML='${onerr}'">`;
 }
+
+/* =========================================================
+   學生照片存在這台裝置（2026-12-05）
+   ---------------------------------------------------------
+   ImgBB 忙不過來時會回一張「imgbb.com service unavailable」的藍色圖（不是載入失敗），
+   所以縮圖有時候會變成那張圖。
+   - 載入成功過的照片存進瀏覽器的 Cache Storage（bt-student-photos-v1），之後先用這台的
+   - ImgBB 的照片網址每次上傳都不一樣、內容不會變，所以存了就一直用，不再重新下載
+   - 只存「成功、而且真的是這種圖片」的回應：狀態不是 200、不是圖片、或副檔名和格式對不上（.jpg 卻回 png）
+     都不存，先顯示預設圖示，過 20／40／60 秒再試
+   - 連不上或瀏覽器不支援：照舊直接載入網址
+   - 換了照片之後，舊照片會在開啟後自動清掉
+   ========================================================= */
+const PHOTO_CACHE_NAME = "bt-student-photos-v1";
+const PHOTO_BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+const photoBlobUrls = new Map();   /* 網址 → 這台裝置的 blob: 網址 */
+const photoPending = new Map();
+const photoRetry = new Map();
+function photoCacheable(url){
+  return /^https:\/\//i.test(url || "") && typeof caches !== "undefined" && typeof fetch === "function" && typeof URL.createObjectURL === "function";
+}
+function photoTypeOk(url, type){
+  type = String(type || "").toLowerCase();
+  if(!/^image\//.test(type)) return false;
+  const ext = (String(url).split(/[?#]/)[0].match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase();
+  const want = {jpg:"jpeg", jpeg:"jpeg", png:"png", gif:"gif", webp:"webp"}[ext];
+  return !want || type.includes(want);
+}
+function photoApply(url, blobUrl, mode){
+  document.querySelectorAll("img[data-pc]").forEach(img => {
+    if(img.dataset.pc !== url) return;
+    if(blobUrl){ if(img.src !== blobUrl) img.src = blobUrl; }
+    else if(mode === "direct"){ if(!img.dataset.pcDirect){ img.dataset.pcDirect = "1"; img.src = url; } }
+    else img.src = "data:,";          /* 觸發 onerror → 換成預設圖示 */
+  });
+}
+function photoDone(url, blob){
+  const u = URL.createObjectURL(blob);
+  photoBlobUrls.set(url, u);
+  photoRetry.delete(url);
+  photoApply(url, u);
+  return u;
+}
+function photoRetryCount(url){ return photoRetry.get(url) || 0; }
+function photoScheduleRetry(url){
+  const n = (photoRetry.get(url) || 0) + 1;
+  photoRetry.set(url, n);
+  if(n <= 3) setTimeout(() => { if(!photoBlobUrls.has(url)) photoResolve(url); }, 20000 * n);
+}
+function photoResolve(url){
+  if(photoBlobUrls.has(url)){ photoApply(url, photoBlobUrls.get(url)); return Promise.resolve(photoBlobUrls.get(url)); }
+  if(photoPending.has(url)) return photoPending.get(url);
+  const p = (async () => {
+    let cache = null;
+    try{
+      cache = await caches.open(PHOTO_CACHE_NAME);
+      const hit = await cache.match(url);
+      if(hit){
+        const b = await hit.blob();
+        if(b.size && photoTypeOk(url, b.type || hit.headers.get("content-type"))) return photoDone(url, b);
+        await cache.delete(url);
+      }
+    }catch(e){}
+    let res;
+    try{ res = await fetch(url, {mode:"cors", credentials:"omit"}); }
+    catch(e){ photoApply(url, null, "direct"); return null; }
+    const type = res.headers.get("content-type") || "";
+    if(!res.ok || !photoTypeOk(url, type)){ photoScheduleRetry(url); photoApply(url, null, "fail"); return null; }
+    const b = await res.blob();
+    if(!b.size){ photoScheduleRetry(url); photoApply(url, null, "fail"); return null; }
+    try{ await cache?.put(url, new Response(b, {headers:{"content-type": type}})); }catch(e){}
+    return photoDone(url, b);
+  })().catch(() => { photoApply(url, null, "direct"); return null; }).finally(() => photoPending.delete(url));
+  photoPending.set(url, p);
+  return p;
+}
+/* 換過照片、刪掉的學生：舊照片從這台裝置清掉 */
+async function photoCachePrune(){
+  if(typeof caches === "undefined") return 0;
+  try{
+    const keep = new Set((state.students || []).map(studentPhotoUrl).filter(Boolean));
+    if(!keep.size) return 0;           /* 資料還沒載入時不要清 */
+    const cache = await caches.open(PHOTO_CACHE_NAME);
+    let n = 0;
+    for(const req of await cache.keys()){
+      if(!keep.has(req.url)){ await cache.delete(req); n++; }
+    }
+    return n;
+  }catch(e){ return 0; }
+}
+setTimeout(() => { photoCachePrune(); }, 15000);
 
 function startClassStudentPhotoHtml(st){ return studentPhotoHtml(st,"start-student-photo"); }
 

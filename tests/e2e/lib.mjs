@@ -141,15 +141,19 @@ const ref=p=>({key:p.split("/").pop(),child:c=>ref(p+"/"+c),set:async v=>{chk(v)
  transaction:async fn=>{let cur=null;for(let i=0;i<20;i++){const nv=fn(cur===null?null:JSON.parse(JSON.stringify(cur)));if(nv===undefined&&i>0)return{committed:false,snapshot:snap(cur)};const got=(await call(p)).v;if(JSON.stringify(got)!==JSON.stringify(cur)){cur=got;continue}if(nv===undefined)return{committed:false,snapshot:snap(cur)};chk(nv);const r=await call(p,{op:"tx",v:nv,expect:cur});if(r.conflict){cur=r.v;continue}return{committed:true,snapshot:snap(nv)}}throw new Error("maxretry")}});
 window.firebase={initializeApp(){},database:Object.assign(()=>({ref,goOnline(){},goOffline(){}}),{ServerValue:{TIMESTAMP:Date.now()}}),auth:()=>({signInAnonymously:async()=>({}),onAuthStateChanged(f){setTimeout(()=>f({uid:"u"}),50)},currentUser:{uid:"u"}})};
 window.__alerts=[];window.__confirms=[];window.alert=m=>{__alerts.push(String(m))};window.confirm=m=>{__confirms.push(String(m));return window.__confirmAnswer!==false};})();`;
-export async function device(file,{seed="",inject="",w=1366,h=1024}={}){
+/* ibb：假的 ImgBB（i.ibb.co）。給 (url)=>({status,type,body:Buffer}) 或 null（連不上）；沒給就一律連不上，測試不碰真的網路 */
+export async function device(file,{seed="",inject="",w=1366,h=1024,ibb=null}={}){
  const ctx=(await root.send("Target.createBrowserContext")).result.browserContextId;
  const tid=(await root.send("Target.createTarget",{url:"about:blank",browserContextId:ctx})).result.targetId;
  const c=await conn(`ws://127.0.0.1:${DEVTOOLS}/devtools/page/`+tid);const errs=[];
  c.on(m=>{if(m.method==="Runtime.exceptionThrown"){const d=(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text||"").slice(0,200);if(!d.includes("renderSyncStatus is not defined"))errs.push(d)}if(m.method==="Page.javascriptDialogOpening")c.send("Page.handleJavaScriptDialog",{accept:true})});
  const ev=async x=>{const r=await c.send("Runtime.evaluate",{expression:`(async()=>{${x}})()`,awaitPromise:true,returnByValue:true});if(r.result?.exceptionDetails)return "EX "+r.result.exceptionDetails.exception?.description;return r.result?.result.value};
  await c.send("Page.enable");await c.send("Runtime.enable");await c.send("Network.enable");
- await c.send("Fetch.enable",{patterns:Object.keys(CDN_FILES).map(urlPattern=>({urlPattern}))});
+ await c.send("Fetch.enable",{patterns:[...Object.keys(CDN_FILES).map(urlPattern=>({urlPattern})),{urlPattern:"https://i.ibb.co/*"}]});
  c.on(async m=>{if(m.method!=="Fetch.requestPaused")return;const {requestId,request}=m.params;
+  if(request.url.startsWith("https://i.ibb.co/")){const r=ibb?ibb(request.url):null;
+   if(!r)return c.send("Fetch.failRequest",{requestId,errorReason:"InternetDisconnected"}).catch(()=>{});
+   return c.send("Fetch.fulfillRequest",{requestId,responseCode:r.status||200,responseHeaders:[{name:"content-type",value:r.type||"image/jpeg"},{name:"access-control-allow-origin",value:"*"}],body:Buffer.from(r.body||"").toString("base64")}).catch(()=>{})}
   try{const b=await cdnFile(request.url.split("?")[0]);if(!b)return c.send("Fetch.failRequest",{requestId,errorReason:"BlockedByClient"});
    await c.send("Fetch.fulfillRequest",{requestId,responseCode:200,responseHeaders:[{name:"content-type",value:"application/javascript"},{name:"access-control-allow-origin",value:"*"}],body:b.toString("base64")})}
   catch(e){console.log("[test] CDN 檔案失敗",e.message);c.send("Fetch.failRequest",{requestId,errorReason:"Failed"})}});await c.send("Emulation.setDeviceMetricsOverride",{width:w,height:h,deviceScaleFactor:1,mobile:false});
