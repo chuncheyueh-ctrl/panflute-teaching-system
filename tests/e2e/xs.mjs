@@ -115,8 +115,11 @@ const r9=JSON.parse(await p.ev(`hideDeviceLockWarning?.();${W}300${E}toggleTheme
 const cid=window.studentSettingClassId||classesBySchool(window.studentSettingSchoolId)[0].id;openJoinStudent(cid);${W}300${E}
 const m=document.querySelector("#joinStudentBox .bt-modal").getBoundingClientRect();
 const bright=el=>{if(!el)return "missing";const x=(getComputedStyle(el).backgroundColor.match(/\\d+(\\.\\d+)?/g)||[]).map(Number);return (x[3]===undefined||x[3]>0.5)&&(x[0]+x[1]+x[2])/3>200};
-return JSON.stringify({fit:m.left>=-1&&m.right<=innerWidth+1&&m.bottom<=innerHeight+1,w:document.documentElement.scrollWidth>innerWidth+1,modal:bright(document.querySelector("#joinStudentBox .bt-modal")),rows:document.querySelectorAll("#joinStudentBox .js-row").length})`));
+const chips=[...document.querySelectorAll("#settingsBody .check-chip")];const lum=c=>{const x=(c.match(/\\d+(\\.\\d+)?/g)||[]).map(Number);return (x[0]+x[1]+x[2])/3};
+const chipBright=chips.filter(c=>bright(c)!==false).length,chipText=chips.length?Math.min(...chips.map(c=>lum(getComputedStyle(c).color))):0;
+return JSON.stringify({fit:m.left>=-1&&m.right<=innerWidth+1&&m.bottom<=innerHeight+1,w:document.documentElement.scrollWidth>innerWidth+1,modal:bright(document.querySelector("#joinStudentBox .bt-modal")),chips:chips.length,chipBright,chipText,rows:document.querySelectorAll("#joinStudentBox .js-row").length})`));
 await p.shot("xs-ipad-dark");
 ok("iPad 直立、深色：加入視窗在畫面內、沒有亮底",r9.fit&&!r9.w&&r9.modal===false,r9);
+ok("深色模式：課程歸屬的勾選格不是白底、字看得清楚",r9.chips>0&&r9.chipBright===0&&r9.chipText>180,r9);
 
 console.log("errs",d.errs,p.errs,"fails",fail);done(fail||d.errs.length||p.errs.length?1:0);

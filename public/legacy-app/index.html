@@ -240,6 +240,10 @@ textarea{min-height:95px;resize:vertical;line-height:1.6}
 /* 2026-12-05 跨校學生 */
 img.pc-broken{visibility:hidden}
 .check-chip.other-school{border-style:dashed;background:rgba(240,190,60,.12)}
+/* 2026-12-05 深色模式：勾選格不要白底 */
+body.dark-mode .check-chip{background:#23271f !important;color:var(--text) !important;border-color:var(--line) !important}
+body.dark-mode .check-chip:has(input:checked){background:#24372e !important;border-color:#3f6b57 !important}
+body.dark-mode .check-chip.other-school{background:#302b1b !important;border-color:#67562a !important}
 .cross-badge{margin-top:4px;font-size:12px;font-weight:800;color:#9a6b00}
 .stu-list-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
 .js-modal{max-width:620px;width:calc(100vw - 32px);display:flex;flex-direction:column;gap:10px;max-height:86vh}
