@@ -39,6 +39,23 @@ return JSON.stringify({n:state.students.length,cls:classesOfStudent(__st).map(c=
 ok("沒有新增學生：同一個人同時在 A 校和 B 班，點數 42 沿用",r2.n===r0.n&&r2.cls.length===r0.ea+1&&r2.cls.includes(CA)&&r2.cls.includes("xsClassB")&&r2.pts===42&&r2.inB.join()===SID,r2);
 ok("座號兩校各自：A 校 3 號、B 校 7 號",r2.seatA==="3"&&r2.seatB==="7"&&r2.cross,r2);
 
+// 2b. 注音輸入：組字中搜尋框不能被換掉（之前每打一個字就重建輸入框，只能打出注音、選不了字）
+await d.ev(`window.studentSettingSchoolId="xsSchoolB";window.studentSettingClassId="xsClassB";render();${W}200${E}
+const other=state.students.find(s=>s.id!==__st&&s.active!==false);window.__other=other.id;window.__otherName=other.name;
+openJoinStudent("xsClassB");${W}200${E}window.__inp=document.getElementById("joinStudentSearch");__inp.focus();return 1`);
+await d.send("Input.imeSetComposition",{text:"ㄖㄣˋ",selectionStart:3,selectionEnd:3});
+await d.send("Input.imeSetComposition",{text:"ㄖㄣˋㄑ",selectionStart:4,selectionEnd:4});
+const ime1=JSON.parse(await d.ev(`${W}150${E}const i=document.getElementById("joinStudentSearch");
+return JSON.stringify({same:i===__inp,focus:document.activeElement===__inp,val:i.value,rows:document.querySelectorAll("#joinStudentBox .js-row").length})`));
+const firstChar=JSON.parse(await d.ev(`return JSON.stringify(__otherName)`)).slice(0,1);
+await d.send("Input.insertText",{text:firstChar});
+const ime2=JSON.parse(await d.ev(`${W}200${E}const i=document.getElementById("joinStudentSearch");
+const ids=[...document.querySelectorAll("#joinStudentBox .js-row")].map(r=>r.dataset.sid);
+const r=JSON.stringify({same:i===__inp,val:i.value,has:ids.includes(__other),all:ids.every(id=>findById(state.students,id).name.includes(i.value))});
+document.getElementById("joinStudentBox")?.remove();return r`));
+ok("打注音組字時，搜尋框還是同一個、游標還在、注音留著，名單先不動",ime1.same&&ime1.focus&&ime1.val==="ㄖㄣˋㄑ"&&ime1.rows>0,ime1);
+ok("選完字（「"+firstChar+"」）才搜尋：搜尋框沒被換掉，名單只留名字有這個字的人",ime2.same&&ime2.val===firstChar&&ime2.has&&ime2.all,ime2);
+
 // 3. B 校名單：標「也在 A 校」、課程歸屬列出 A 校的班、改座號只改 B 校
 const r3=JSON.parse(await d.ev(`render();${W}300${E}
 const tr=[...document.querySelectorAll("#settingsBody .table tr")].find(t=>t.querySelector('input[onchange*="toggleEnrollment(\\''+__st+'\\'"]'));

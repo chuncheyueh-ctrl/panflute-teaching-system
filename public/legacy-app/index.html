@@ -9348,11 +9348,31 @@ function joinStudentCandidates(classId){
     .filter(s => !q || String(s.name || "").toLowerCase().includes(q))
     .sort((a,b) => String(a.name || "").localeCompare(String(b.name || ""), "zh-Hant"));
 }
+/* 搜尋框只建一次：打字時只更新下面的名單（重建輸入框會打斷注音選字）；組字中先不搜尋 */
 function renderJoinStudent(){
   const box = document.getElementById("joinStudentBox");
   if(!box) return;
-  const cid = box.dataset.cid, cls = findById(state.classes, cid);
-  const list = joinStudentCandidates(cid);
+  if(!box.querySelector(".js-modal")){
+    const cls = findById(state.classes, box.dataset.cid);
+    box.innerHTML = `<div class="bt-modal js-modal">
+      <h3>➕ 加入現有學生到「${escapeHtml(cls ? classLabelWithSchool(cls) : "")}」</h3>
+      <div class="note">跨校或換班的學生不用重新建立：加入後點數、等級、成長日誌、考試紀錄都沿用同一份。原本的班級不會被移除。</div>
+      <input id="joinStudentSearch" type="search" placeholder="輸入名字搜尋" autocomplete="off">
+      <div class="js-list"></div>
+      <div class="js-foot"><button type="button" class="btn ghost" onclick="document.getElementById('joinStudentBox')?.remove()">關閉</button></div>
+    </div>`;
+    const inp = box.querySelector("#joinStudentSearch");
+    inp.value = joinStudentQuery;
+    inp.addEventListener("input", e => { if(e.isComposing) return; joinStudentQuery = inp.value; renderJoinStudentList(); });
+    inp.addEventListener("compositionend", () => { joinStudentQuery = inp.value; renderJoinStudentList(); });
+  }
+  renderJoinStudentList();
+}
+function renderJoinStudentList(){
+  const box = document.getElementById("joinStudentBox");
+  const el = box?.querySelector(".js-list");
+  if(!el) return;
+  const list = joinStudentCandidates(box.dataset.cid);
   const rows = list.slice(0, 60).map(s => {
     const where = classesOfStudent(s.id, true).map(classLabelWithSchool).join("、") || "目前沒有班級";
     return `<div class="js-row" data-sid="${escapeHtml(s.id)}">
@@ -9361,15 +9381,8 @@ function renderJoinStudent(){
       <button type="button" class="btn primary small js-go" onclick="joinStudentTo('${escapeHtml(s.id)}')">加入</button>
     </div>`;
   }).join("");
-  const keep = document.activeElement?.id === "joinStudentSearch";
-  box.innerHTML = `<div class="bt-modal js-modal">
-    <h3>➕ 加入現有學生到「${escapeHtml(cls ? classLabelWithSchool(cls) : "")}」</h3>
-    <div class="note">跨校或換班的學生不用重新建立：加入後點數、等級、成長日誌、考試紀錄都沿用同一份。原本的班級不會被移除。</div>
-    <input id="joinStudentSearch" type="search" placeholder="輸入名字搜尋" value="${escapeHtml(joinStudentQuery)}" oninput="joinStudentQuery=this.value;renderJoinStudent()">
-    <div class="js-list">${rows || `<div class="small-muted">${joinStudentQuery ? "找不到這個名字。" : "沒有可以加入的學生。"}</div>`}${list.length > 60 ? `<div class="small-muted">還有 ${list.length - 60} 位，請輸入名字縮小範圍。</div>` : ""}</div>
-    <div class="js-foot"><button type="button" class="btn ghost" onclick="document.getElementById('joinStudentBox')?.remove()">關閉</button></div>
-  </div>`;
-  if(keep){ const i = box.querySelector("#joinStudentSearch"); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
+  el.innerHTML = (rows || `<div class="small-muted">${joinStudentQuery.trim() ? "找不到這個名字。" : "沒有可以加入的學生。"}</div>`)
+    + (list.length > 60 ? `<div class="small-muted">還有 ${list.length - 60} 位，請輸入名字縮小範圍。</div>` : "");
 }
 function joinStudentTo(studentId){
   const box = document.getElementById("joinStudentBox");
@@ -9391,7 +9404,7 @@ function joinStudentTo(studentId){
   try{ markDirty("加入現有學生"); }catch(e){}
   showToast?.(`已把「${st.name}」加入 ${classLabelWithSchool(cls)}`);
   render();
-  renderJoinStudent();
+  renderJoinStudentList();
 }
 function schoolName(id){ return findById(state.schools,id)?.name || "未指定學校"; }
 function className(id){ return findById(state.classes,id)?.name || "未指定課程"; }
