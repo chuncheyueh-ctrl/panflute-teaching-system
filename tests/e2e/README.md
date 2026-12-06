@@ -13,6 +13,7 @@ npm run check:syntax        # 檢查 App 內所有 inline script 的語法
 - `TEST_JOBS` 可以覆寫並行數，`TEST_HARD_TIMEOUT_MS` 可以覆寫單一測試的逾時時間（預設 240 秒）。
 - `old.html` 是改用 IndexedDB 之前的舊版 App（git commit `0b1a889`），用來測試從舊版升級。
 - ImgBB 照片（`i.ibb.co`）一律不連真的網路：`device(file,{ibb:url=>({status,type,body})})` 可以假裝回照片或替代圖，沒給就當成連不上。
+- `E2E_COVERAGE=資料夾` 會記錄 App 裡每個函式有沒有被執行（每個裝置關閉時寫一份 JSON），整理程式碼時用來找「被後來版本取代、不會再執行」的舊程式；平常不用開。
 - 資源管理原則寫在專案的 `CLAUDE.md`。
 
 | 測試 | 內容 |

@@ -97,7 +97,7 @@ let srv=null, own=null, PORT=0, finishing=false;
 const devices=new Set();
 async function finish(code){
   if(finishing)return;finishing=true;
-  await Promise.race([Promise.all([...devices].map(d=>d.close().catch(()=>{}))),sleep(2000)]);
+  await Promise.race([Promise.all([...devices].map(d=>d.close().catch(()=>{}))),sleep(process.env.E2E_COVERAGE?30000:2000)]);
   try{root?.close()}catch(e){}
   if(own)await own.close();
   try{srv?.closeAllConnections?.();srv?.close()}catch(e){}
@@ -149,6 +149,14 @@ export async function device(file,{seed="",inject="",w=1366,h=1024,ibb=null}={})
  c.on(m=>{if(m.method==="Runtime.exceptionThrown"){const d=(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text||"").slice(0,200);if(!d.includes("renderSyncStatus is not defined"))errs.push(d)}if(m.method==="Page.javascriptDialogOpening")c.send("Page.handleJavaScriptDialog",{accept:true})});
  const ev=async x=>{const r=await c.send("Runtime.evaluate",{expression:`(async()=>{${x}})()`,awaitPromise:true,returnByValue:true});if(r.result?.exceptionDetails)return "EX "+r.result.exceptionDetails.exception?.description;return r.result?.result.value};
  await c.send("Page.enable");await c.send("Runtime.enable");await c.send("Network.enable");
+ /* E2E_COVERAGE=資料夾：記錄 App 裡哪些函式有被執行（整理程式碼時找不會執行的舊程式用；平常不開） */
+ const COV=process.env.E2E_COVERAGE;const covScripts=new Map();
+ if(COV){c.on(m=>{if(m.method==="Debugger.scriptParsed"&&m.params.length>300&&!/^https?:\/\/(?!localhost)/.test(m.params.url||""))covScripts.set(m.params.scriptId,1)});
+  await c.send("Debugger.enable");await c.send("Profiler.enable");await c.send("Profiler.startPreciseCoverage",{callCount:true,detailed:false});}
+ const covDump=async()=>{if(!COV)return;try{const r=(await c.send("Profiler.takePreciseCoverage")).result.result;const out=[];
+  for(const sc of r){if(!covScripts.has(sc.scriptId))continue;const src=(await c.send("Debugger.getScriptSource",{scriptId:sc.scriptId})).result.scriptSource;
+   for(const f of sc.functions){const g=f.ranges[0];if(!f.functionName&&g.startOffset===0)continue;out.push([src.slice(g.startOffset,g.startOffset+160),g.endOffset-g.startOffset,g.count])}}
+  fs.mkdirSync(COV,{recursive:true});fs.writeFileSync(path.join(COV,process.pid+"-"+Date.now()+"-"+Math.random().toString(36).slice(2)+".json"),JSON.stringify(out))}catch(e){console.log("[cov]",e.message)}};
  await c.send("Fetch.enable",{patterns:[...Object.keys(CDN_FILES).map(urlPattern=>({urlPattern})),{urlPattern:"https://i.ibb.co/*"}]});
  c.on(async m=>{if(m.method!=="Fetch.requestPaused")return;const {requestId,request}=m.params;
   if(request.url.startsWith("https://i.ibb.co/")){const r=ibb?ibb(request.url):null;
@@ -162,7 +170,7 @@ export async function device(file,{seed="",inject="",w=1366,h=1024,ibb=null}={})
  await go();
  let closed=false;
  const dev={ev,go,errs,send:c.send,offline:async b=>c.send("Network.emulateNetworkConditions",{offline:b,latency:0,downloadThroughput:-1,uploadThroughput:-1}),shot:async n=>{const r=await c.send("Page.captureScreenshot",{format:"png"});fs.writeFileSync(path.join(S,n+".png"),Buffer.from(r.result.data,"base64"))},
-  close:async()=>{if(closed)return;closed=true;devices.delete(dev);try{c.close()}catch(e){}try{await root.send("Target.disposeBrowserContext",{browserContextId:ctx})}catch(e){}}};
+  close:async()=>{if(closed)return;closed=true;devices.delete(dev);await covDump();try{c.close()}catch(e){}try{await root.send("Target.disposeBrowserContext",{browserContextId:ctx})}catch(e){}}};
  devices.add(dev);
  return dev;
 }

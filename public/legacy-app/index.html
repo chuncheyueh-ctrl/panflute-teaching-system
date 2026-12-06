@@ -717,7 +717,6 @@ input[type="date"]{
 }
 
 
-
 /* 升級考試：名單 + 檢核 */
 .exam-roster-scope{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
 .exam-roster-list{display:flex;flex-direction:column;gap:6px;max-height:calc(100vh - 260px);min-height:200px;overflow:auto;-webkit-overflow-scrolling:touch;padding-right:2px}
@@ -7993,7 +7992,6 @@ function systemHealthCheck(){
 BattleModules.core.healthCheck = systemHealthCheck;
 
 
-
 /* =========================================================
    UI MODULE: ADAPTIVE DEVICE MODE
    ========================================================= */
@@ -9168,14 +9166,12 @@ scheduleBackupFileReminder();
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState === "visible") setTimeout(remindStaleUpload, 1200); });
 
 
-
 /* =========================================================
    1. READ HELPERS
    ========================================================= */
 function findById(list,id){ return list.find(item => item.id === id); }
 function activeSchools(){ return state.schools.filter(s => s.active !== false); }
 function activeClasses(){ return state.classes.filter(c => c.active !== false && findById(state.schools,c.schoolId)?.active !== false); }
-function activeRewards(){ return state.rewards.filter(r => r.active !== false); }
 function activePointActions(){
   return (state.pointActions || [])
     .filter(a => a.active !== false)
@@ -10113,7 +10109,6 @@ function correctGrowthLog(logId){
 }
 
 
-
 /* =========================================================
    5. RENDER ROOT
    ========================================================= */
@@ -10125,7 +10120,6 @@ document.querySelectorAll(".nav button").forEach(button=>{
     render();
   });
 });
-
 
 
 /* =========================================================
@@ -10270,7 +10264,6 @@ function renderQuickClassMode(){
 }
 
 
-
 /* =========================================================
    PERFORMANCE WORKBENCH MODULE V2
    - 演出總覽
@@ -10280,122 +10273,9 @@ function renderQuickClassMode(){
    ========================================================= */
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* =========================================================
    PERFORMANCE VISUAL HELPERS
    ========================================================= */
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 /* =========================================================
@@ -10439,9 +10319,6 @@ function startClassSetAttendance(studentId,status){
   renderStartClassMode();
 }
 
-function startClassToggleTask(idx,checked){
-  startClassTasks[`task_${idx}`] = checked;
-}
 
 function startClassTaskSummary(){
   const tasks = typeof weeklyMainTasks === "function" ? weeklyMainTasks() : [];
@@ -10748,7 +10625,6 @@ async function photoCachePrune(){
 }
 setTimeout(() => { photoCachePrune(); }, 15000);
 
-function startClassStudentPhotoHtml(st){ return studentPhotoHtml(st,"start-student-photo"); }
 
 /* =========================================================
    2026-11-24 一鍵壓縮舊照片
@@ -10873,7 +10749,6 @@ function startClassAddXp(studentId,type,xp){
 function startClassStudentXp(studentId){
   return typeof growthXpTotal === "function" ? growthXpTotal(studentId) : 0;
 }
-
 
 
 /* =========================================================
@@ -11938,40 +11813,9 @@ const PerformanceCore = {
 };
 
 
-
 /* =========================================================
    PERFORMANCE V8.2 HELPERS
    ========================================================= */
-function perfV82AssignmentSummary(a){
-  const school = activeSchools().find(s=>s.id===a.schoolId);
-  const cls = activeClasses().find(c=>c.id===a.classId);
-  return {
-    schoolName: school?.name || "未指定學校",
-    className: cls?.name || "未指定課程",
-    count: (a.studentIds || []).length,
-    part: a.part || "未指定聲部"
-  };
-}
-function perfV82AddAssignmentsForSchool(songId){
-  const p = PerformanceCore.current();
-  const song = p?.songs.find(s=>s.id===songId);
-  if(!song) return;
-  const schoolId = document.getElementById(`perfBatchSchool_${songId}`)?.value || "";
-  const part = document.getElementById(`perfBatchPart_${songId}`)?.value || "";
-  const mode = document.getElementById(`perfBatchMode_${songId}`)?.value || "allClasses";
-  const classes = activeClasses().filter(c=>!schoolId || c.schoolId===schoolId);
-  if(!classes.length) return alert("這個學校目前沒有課程／班級。");
-  classes.forEach(cls=>{
-    const students = studentsByClass(cls.id);
-    if(mode === "skipEmpty" && !students.length) return;
-    song.assignments.push({
-      id:makeId(), schoolId:cls.schoolId, classId:cls.id, part,
-      studentIds:students.map(st=>st.id),
-      studentParts:Object.fromEntries(students.map(st=>[st.id, part]))
-    });
-  });
-  saveState(); markDirty?.("批次新增演出配置"); renderPerformanceCenter();
-}
 function perfV82CsvEscape(value){
   const s = String(value ?? "");
   return `"${s.replaceAll('"','""')}"`;
@@ -12282,7 +12126,6 @@ function renderPerformanceExportV8(p){
       </div>
     </section>`;
 }
-
 
 
 /* =========================================================
@@ -12663,8 +12506,6 @@ function giSetQuick(studentId,typeId){ const t=giType(typeId); const typeEl=docu
 function giRenderButtons(studentId){ giEnsureSettings(); return growthTypes().map(t=>`<button class="gi-type-btn" style="background:${giColor(t.id)}" onclick="giSetQuick('${studentId}','${t.id}')">${escapeHtml(t.name)} ${Number(t.defaultXp)>=0?'+':''}${Number(t.defaultXp||0)}</button>`).join(""); }
 function giDistribution(studentId){ const map=new Map(); let total=0; growthLogsOf(studentId).forEach(log=>{ const xp=Math.max(0,Number(log.xp)||0); if(!xp) return; const id=log.type||"unknown"; const item=map.get(id)||{id,name:giName(id),color:giColor(id),xp:0}; item.xp+=xp; total+=xp; map.set(id,item); }); return {items:[...map.values()].sort((a,b)=>b.xp-a.xp),total}; }
 function giRenderInsight(studentId){ const {items,total}=giDistribution(studentId); if(!total) return `<div class="gi-box"><div class="gi-title">📊 能力洞察分析</div><div class="small-muted">尚無足夠資料。新增成長日誌後會自動顯示彩色能力比例。</div></div>`; const top=items.slice(0,2).map(x=>x.name).join("、"); return `<div class="gi-box"><div class="gi-title">📊 能力洞察分析：目前強項偏向 ${escapeHtml(top)}</div><div class="gi-bar">${items.map(x=>`<div class="gi-seg" style="width:${Math.max(3,x.xp/total*100)}%;background:${x.color}" title="${escapeHtml(x.name)} ${x.xp}XP"></div>`).join("")}</div><div class="gi-legend">${items.map(x=>`<span class="gi-chip" style="background:${x.color}">${escapeHtml(x.name)} ${x.xp}XP｜${Math.round(x.xp/total*100)}%</span>`).join("")}</div></div>`; }
-function giUpdateType(id,field,value){ giEnsureSettings(); const t=(state.growthSettings.growthTypes||[]).find(x=>x.id===id); if(!t) return; t[field]= field==="defaultXp"||field==="order" ? Number(value||0) : value; saveState(); markDirty?.("修改成長類型"); }
-function giAddType(){ giEnsureSettings(); state.growthSettings.growthTypes.push({id:"gt_"+Date.now(),name:"新類型",defaultXp:10,color:"#7fc8a9",active:true,order:state.growthSettings.growthTypes.length+1}); saveState(); markDirty?.("新增成長類型"); render(); }
 
 function render(){
   if(typeof startClassMode !== 'undefined' && startClassMode){ renderStartClassMode(); setTimeout(renderSyncStatus,0); return; }
@@ -12738,8 +12579,6 @@ function showGrowthProfile(studentId){
   `;
   document.body.appendChild(modal);
 }
-
-
 
 
 function renderClassroom(){
@@ -13349,8 +13188,6 @@ function attendanceShortText(status){
 }
 
 
-
-
 /* =========================================================
    CURRICULUM MASTER TEMPLATE
    - 固定課綱母版獨立於今日課程紀錄
@@ -13496,15 +13333,6 @@ function ensureCurriculumTemplates(){
   }
   return state.curriculumTemplates;
 }
-function currentCurriculumTemplate(){
-  const list = ensureCurriculumTemplates().filter(t=>t.active!==false);
-  return list[0] || ensureCurriculumTemplates()[0];
-}
-function currentClassWeekNumber(){
-  const dates = getClassDates(classContext.termId,classContext.classId);
-  const idx = dates.indexOf(classContext.date);
-  return idx >= 0 ? idx + 1 : 1;
-}
 function curriculumItems(week){
   return String(week?.items || "").split(/\n/).map(s=>s.trim()).filter(Boolean);
 }
@@ -13531,11 +13359,6 @@ function weekDateOffset(dateStr,days){
 
 function weeklyMainlineKey(dateValue=classContext.date){
   return `${classContext.termId || currentAcademicTermId()}__${classContext.classId || ""}__${dateValue || today()}`;
-}
-
-function getWeeklyMainlineByDate(dateValue){
-  if(!state.weeklyMainline) state.weeklyMainline = {};
-  return state.weeklyMainline[weeklyMainlineKey(dateValue)];
 }
 
 
@@ -13726,80 +13549,8 @@ function applyModeTemplateToWeeklyPlan(templateId){
 }
 
 
-
-
-
-function notesForCurrentWeek(){
-  const start = new Date(classContext.date || today());
-  const day = start.getDay();
-  const mondayOffset = day === 0 ? -6 : 1 - day;
-  start.setDate(start.getDate()+mondayOffset);
-  const dates = Array.from({length:7},(_,i)=>{
-    const d = new Date(start);
-    d.setDate(start.getDate()+i);
-    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-  });
-  return (state.courseNotes || [])
-    .filter(n=>n.classId===classContext.classId && dates.includes(n.date))
-    .sort((a,b)=>String(a.date).localeCompare(String(b.date)));
-}
-
-function generateWeeklyReportText(){
-  const main = getWeeklyMainline();
-  const week = currentCurriculumWeek ? currentCurriculumWeek() : null;
-  const notes = notesForCurrentWeek();
-  const growth = (state.growthLogs || [])
-    .filter(log => studentsByClass(classContext.classId).some(s=>s.id===log.studentId))
-    .slice()
-    .sort((a,b)=>String(b.date).localeCompare(String(a.date)))
-    .slice(0,5);
-
-  const parts = [];
-  parts.push(`【本週教學摘要】`);
-  parts.push(`課程：${className(classContext.classId)}`);
-  parts.push(`日期：${classContext.date}`);
-  parts.push(`模式：${teachingModeOptions().find(m=>m.id===(main.mode||"normal"))?.name || "一般教學模式"}`);
-  parts.push("");
-  parts.push(`【固定課綱】`);
-  parts.push(`${week ? `第${week.week || ""}週｜${week.title || ""}` : "尚未設定"}`);
-  if(week?.goal) parts.push(week.goal);
-  parts.push("");
-  parts.push(`【本週主線】`);
-  parts.push(main.title || "尚未設定");
-  if(main.goal) parts.push(main.goal);
-  if(main.sideQuest) parts.push(`支線：${main.sideQuest}`);
-  parts.push("");
-  parts.push(`【本週課堂紀錄】`);
-  parts.push(notes.length ? notes.map(n=>`${n.date}\n${n.content || ""}`).join("\n\n") : "尚無課堂紀錄。");
-  parts.push("");
-  parts.push(`【成長亮點】`);
-  parts.push(growth.length ? growth.map(g=>`- ${findById(state.students,g.studentId)?.name || "學生"}：${g.feedback || growthTypeName(g.type)}（XP ${Number(g.xp)||0}）`).join("\n") : "尚無成長紀錄。");
-  return parts.join("\n");
-}
-
-
-function hideWeeklyReport(){
-  const old = document.getElementById("weeklyReportBox");
-  if(old) old.remove();
-}
-
-function copyWeeklyReport(){
-  const box = document.getElementById("weeklyReportText");
-  if(!box) return;
-  navigator.clipboard?.writeText(box.textContent || "");
-  showToast("週報已複製");
-}
-
 /* REPORT MODULE: Weekly Report */
 
-function weekdayName(dateStr){
-  const d = new Date(dateStr);
-  return ["日","一","二","三","四","五","六"][d.getDay()];
-}
-
-function csvEscape(value){
-  return `"${String(value ?? "").replace(/"/g,'""')}"`;
-}
 
 /* REPORT MODULE: Export Course CSV */
 
@@ -13812,17 +13563,6 @@ function getWeeklyMainline(){
   return state.weeklyMainline[key];
 }
 
-function saveWeeklyMainline(){
-  const main = getWeeklyMainline();
-  main.title = document.getElementById("weeklyMainTitleInput")?.value || "";
-  main.goal = document.getElementById("weeklyMainGoalInput")?.value || "";
-  main.tasks = document.getElementById("weeklyMainTasksInput")?.value || "";
-  main.sideQuest = document.getElementById("weeklyMainSideQuestInput")?.value || "";
-  saveState();
-  markDirty?.("本週主線");
-  render();
-  showToast("本週主線已儲存");
-}
 
 function weeklyMainTasks(){
   const main = getWeeklyMainline();
@@ -13902,8 +13642,6 @@ function saveLinkedCourseNote(){
   render();
   showToast("課程紀錄已儲存，已整理完成與未完成項目");
 }
-
-
 
 
 /* LESSON MODULE: Classroom Dashboard */
@@ -16675,19 +16413,7 @@ function closeLessonImage(){ document.getElementById("lessonImageViewer")?.remov
 document.addEventListener("keydown", e=>{ if(e.key === "Escape") closeLessonImage(); });
 
 
-
-
-
-function saveCurrentCourseNote(){
-  saveTodayCourseNoteFixed();
-}
-
-
-
 /* Backward-compatible aliases */
-function saveTodayCourseNote(){
-  saveTodayCourseNoteFixed();
-}
 
 /* =========================================================
    7. EXAM
@@ -17686,167 +17412,15 @@ function renderExamLogs(studentId, classId){
    ========================================================= */
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 /* =========================================================
    REWARD IMAGE MODULE V7.4.3
    ========================================================= */
-
-
-
-
-
-
-
 
 
 /* =========================================================
    REWARD LOG MODULE V7.4.4
    ========================================================= */
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-function renderRewardStudentFilters(){
-  const students = studentsByClass(rewardContext.classId);
-  return `
-    <section class="card">
-      <div class="row">
-        <div class="f4">
-          <label>學校</label>
-          <select onchange="rewardContext.schoolId=this.value; rewardContext.classId=null; rewardContext.studentId=null; render()">${optionList(activeSchools(),rewardContext.schoolId)}</select>
-        </div>
-        <div class="f4">
-          <label>課程</label>
-          <select onchange="rewardContext.classId=this.value; rewardContext.studentId=null; render()">${optionList(classesBySchool(rewardContext.schoolId),rewardContext.classId)}</select>
-        </div>
-        <div class="f4">
-          <label>學生</label>
-          <select onchange="rewardContext.studentId=this.value; render()">${optionList(students,rewardContext.studentId,s=>`${s.name}（${seatOf(s)||"-"}號）`)}</select>
-        </div>
-      </div>
-    </section>
-  `;
-}
-
-
-function renderRewardCard(reward, student, points){
-  const canRedeem = student && points >= Number(reward.cost || 0) && (reward.stock === "" || reward.stock === null || typeof reward.stock === "undefined" || Number(reward.stock) > 0);
-  return `
-    <div class="reward-card">
-      ${reward.image ? `<img class="reward-img" ${cachedImgAttrs(reward.image)} alt="${escapeHtml(reward.name)}">` : `<div class="reward-img" style="display:flex;align-items:center;justify-content:center;font-size:44px">🎁</div>`}
-      <div class="reward-name">${escapeHtml(reward.name)}</div>
-      <div class="reward-cost">⭐ ${Number(reward.cost||0)} 點</div>
-      <div class="reward-meta">庫存：${reward.stock === "" || reward.stock === null || typeof reward.stock === "undefined" ? "不限" : Number(reward.stock)}</div>
-      <button class="btn ${canRedeem ? "redeem-available" : "redeem-disabled"}" ${canRedeem ? "" : "disabled"} onclick="redeemReward('${student?.id || ""}','${reward.id}')">
-        ${canRedeem ? "兌換" : "不可兌換"}
-      </button>
-    </div>
-  `;
-}
-
-
-
-function setRewardUploadStatus(text){
-  const el = document.getElementById("rewardUploadStatus");
-  if(el) el.textContent = text || "";
-}
 
 function resizeImageForUpload(file, maxSize=1200, quality=.82){
   return new Promise((resolve,reject)=>{
@@ -17885,36 +17459,6 @@ async function uploadImageToImgBB(file, maxSize=1200, quality=.82){
   return data.data.url;
 }
 
-async function handleRewardImage(file, rewardId=null){
-  if(!file) return;
-  try{
-    setRewardUploadStatus("圖片上傳中...");
-    const url = await uploadImageToImgBB(file);
-    rewardImageDraft = url;
-
-    const preview = document.getElementById("rewardPreview");
-    if(preview){
-      preview.src = url;
-      preview.style.display = "block";
-    }
-    const urlInput = document.getElementById("newRewardImageUrl");
-    if(urlInput) urlInput.value = url;
-
-    if(rewardId){
-      const reward = findById(state.rewards,rewardId);
-      if(reward){
-        reward.image = url;
-        saveState();
-      }
-    }
-    setRewardUploadStatus("圖片已上傳到雲端");
-    if(rewardId) render();
-  }catch(err){
-    console.error(err);
-    setRewardUploadStatus("");
-    alert("圖片上傳失敗，請確認網路或改用手動貼圖片網址。");
-  }
-}
 
 /* 大頭貼最大只顯示約 130px，上傳 400px 就夠清楚（含高解析螢幕），檔案小很多、載入快 */
 async function handleStudentPhoto(file, studentId=null){
@@ -17943,49 +17487,6 @@ async function handleStudentPhoto(file, studentId=null){
   }
 }
 
-function addReward(){
-  const name = document.getElementById("newRewardName").value.trim();
-  const cost = Number(document.getElementById("newRewardCost").value) || 0;
-  const stockRaw = document.getElementById("newRewardStock").value;
-  if(!name) return alert("請輸入獎品名稱");
-  state.rewards.push({
-    id:makeId(),
-    name,
-    cost,
-    stock:stockRaw === "" ? "" : Number(stockRaw),
-    image:(document.getElementById("newRewardImageUrl")?.value.trim() || rewardImageDraft || ""),
-    active:true
-  });
-  rewardImageDraft = "";
-  saveState();
-  render();
-}
-
-function toggleReward(id){
-  const reward = findById(state.rewards,id);
-  if(!reward) return;
-  reward.active = reward.active === false ? true : false;
-  saveState();
-  render();
-}
-
-function removeRewardImage(id){
-  const reward = findById(state.rewards,id);
-  if(!reward) return;
-  reward.image = "";
-  saveState();
-  render();
-}
-
-function deleteReward(id){
-  const reward = findById(state.rewards,id);
-  if(!reward) return;
-  const msg = "確定要刪除「" + reward.name + "」嗎？\n\n注意：這只會從系統刪除獎品，ImgBB 上的圖片不會自動刪除。";
-  if(!confirm(msg)) return;
-  state.rewards = state.rewards.filter(r => r.id !== id);
-  saveState();
-  render();
-}
 
 function undoRedeem(logId){
   const log = findById(state.redeemLogs,logId);
@@ -18520,171 +18021,10 @@ function renderGuide(){
 }
 
 
-
-function renderDemoGuide(){
-  document.getElementById("app").innerHTML = `
-    <section class="card"><h2>🧪 示範使用</h2><div class="note">這裡是操作示範，不會真的改動你的學生資料。</div></section>
-    <section class="demo-card">
-      <h3>示範流程：一堂 30 分鐘排笛課</h3>
-      <div class="demo-flow">
-        <div class="demo-step"><b>1. 課前</b><br>到「本週主線」選擇模式模板。</div>
-        <div class="demo-step"><b>2. 上課中</b><br>切到「開始上課」，勾選完成項目。</div>
-        <div class="demo-step"><b>3. 學生表現</b><br>使用快速 XP 記錄成長亮點。</div>
-        <div class="demo-step"><b>4. 下課</b><br>儲存今日課程紀錄，系統整理完成與未完成。</div>
-        <div class="demo-step"><b>5. 下次</b><br>未完成任務會自動提醒，可加入本週主線。</div>
-        <div class="demo-step"><b>6. 行政</b><br>用「匯出課程內容 CSV」交課程資訊。</div>
-      </div>
-      <button class="btn primary" onclick="view='manual'; render()">回教學手冊</button>
-    </section>`;
-}
-
-
 /* =========================================================
    PRODUCT MANUAL MODULE
    ========================================================= */
-function toggleManualAccordion(id){
-  document.getElementById(id)?.classList.toggle("open");
-}
 
-function renderFloatingTopButton(){
-  let btn = document.getElementById("floatingTopBtn");
-  if(!btn){
-    btn = document.createElement("button");
-    btn.id = "floatingTopBtn";
-    btn.className = "btn gold floating-top-btn";
-    btn.innerHTML = "⬆️";
-    btn.onclick = ()=>window.scrollTo({top:0,behavior:"smooth"});
-    document.body.appendChild(btn);
-  }
-}
-
-function manualAccordion(id,title,body,open=false){
-  return `
-    <section id="${id}" class="manual-accordion ${open?'open':''}">
-      <div class="manual-head" onclick="toggleManualAccordion('${id}')">
-        <span>${title}</span>
-        <span>▾</span>
-      </div>
-      <div class="manual-body">${body}</div>
-    </section>
-  `;
-}
-
-function renderStandaloneDemoMode(){
-  document.body.classList.remove("quick-mode");
-  document.getElementById("app").innerHTML = `
-    <section class="demo-banner">
-      🧪 示範模式｜這裡是教學流程展示，不會影響真實資料
-    </section>
-
-    <section class="card">
-      <h2>🎵 一堂排笛課示範</h2>
-      <div class="note">模擬情境：三年級上學期｜30分鐘｜節奏森林主題</div>
-      <button class="btn" onclick="view='manual'; render()">回教學手冊</button>
-    </section>
-
-    <div class="demo-grid">
-      <section class="demo-mini">
-        <h3>🗺️ 本週主線</h3>
-        <div>□ 暖身呼吸</div>
-        <div>□ 節奏接龍</div>
-        <div>□ 高音 Sol</div>
-        <div>□ 合奏練習</div>
-      </section>
-
-      <section class="demo-mini">
-        <h3>📒 今天課堂</h3>
-        <div>☑ 暖身呼吸</div>
-        <div>☑ 節奏接龍</div>
-        <div>☒ 高音 Sol</div>
-        <div>☒ 合奏練習</div>
-      </section>
-
-      <section class="demo-mini">
-        <h3>⚠️ 未完成追蹤</h3>
-        <div>• 高音 Sol</div>
-        <div>• 合奏練習</div>
-        <div class="note">下次同課程會自動提醒，可一鍵加入本週主線。</div>
-      </section>
-
-      <section class="demo-mini">
-        <h3>🌱 成長亮點</h3>
-        <div>小恩：+10 節奏反應很好</div>
-        <div>小芸：+5 主動幫助同學</div>
-      </section>
-    </div>
-
-    <section class="card">
-      <h3>🎺 開始上課模式示範</h3>
-      <div class="demo-grid">
-        <div class="demo-flow-card"><b>1. 開啟開始上課</b><br>只保留課堂、勾選、XP、同步。</div>
-        <div class="demo-flow-card"><b>2. 勾選完成項目</b><br>把預計任務變成實際紀錄。</div>
-        <div class="demo-flow-card"><b>3. 快速加 XP</b><br>不用跳頁即可記錄成長亮點。</div>
-        <div class="demo-flow-card"><b>4. 下課同步</b><br>儲存後上傳雲端，回家先讀取再編輯。</div>
-      </div>
-    </section>
-
-    <section class="card">
-      <h3>☁️ 多裝置同步示範</h3>
-      <div class="note">
-        學校電腦編輯 → ⬆️ 上傳雲端<br>
-        回家 iPad / 電腦 → ⬇️ 先讀取雲端 → 再繼續編輯<br><br>
-        智慧同步會檢查雲端是否比較新，避免舊裝置覆蓋新資料。
-      </div>
-    </section>
-  `;
-  renderFloatingTopButton();
-}
-
-function productManualHtml(){
-  return `
-    ${manualAccordion("manual_basic","1️⃣ 基礎操作",`
-      <p><b>新增學生：</b>設定中心 → 學生。</p>
-      <p><b>建立學校：</b>設定中心 → 學校。</p>
-      <p><b>建立課程：</b>設定中心 → 課程，並可指定課綱母版。</p>
-      <p><b>同步：</b>換裝置時先「讀取雲端」，編輯完再「上傳雲端」。</p>
-    `,true)}
-
-    ${manualAccordion("manual_class","2️⃣ 上課流程",`
-      <p><b>本週主線：</b>這週打算怎麼上，是備課與教學計畫。</p>
-      <p><b>今天課堂：</b>今天實際完成哪些；勾選後會整理成課程紀錄。</p>
-      <p><b>固定課綱：</b>理想的20週課綱，只顯示，不在上課頁直接修改。</p>
-      <p><b>成長亮點：</b>學生 XP 與進步紀錄。</p>
-      <p><b>未完成追蹤：</b>沒上完的任務會在下次同課程提醒。</p>
-    `)}
-
-    ${manualAccordion("manual_idea","3️⃣ 教學理念",`
-      <p><b>XP：</b>不是單純獎勵，而是讓學生看見自己的成長。</p>
-      <p><b>成長日誌：</b>記錄氣息、節奏、音準、合作、主動性等進步。</p>
-      <p><b>內驅力：</b>透過成長感、解鎖感、回饋感，提高學習動機。</p>
-      <p><b>排行榜：</b>可以看資料，但教學上建議以成長亮點為核心。</p>
-    `)}
-
-    ${manualAccordion("manual_advanced","4️⃣ 進階功能",`
-      <p><b>開始上課：</b>上課中只保留今天課堂、任務勾選、XP、提醒事項、同步。</p>
-      <p><b>模式模板：</b>音樂會、比賽、視譜、節奏特訓等可編輯模板。</p>
-      <p><b>週報：</b>整理本週教學內容與成長亮點。</p>
-      <p><b>匯出 CSV：</b>可匯出日期、星期、第幾堂、課程內容、簽名欄。</p>
-    `)}
-
-    ${manualAccordion("manual_menu","5️⃣ 左側選單用途",`
-      <p><b>上課介面：</b>每天主要使用的教學指揮台。</p>
-      <p><b>升級考試：</b>記錄分級、檢定、晉級。</p>
-      <p><b>獎品兌換：</b>管理點數兌換。</p>
-      <p><b>統計排行：</b>查看 XP、點數、出席率、等級資料。</p>
-      <p><b>記錄查詢：</b>查詢課程與學生成長歷程。</p>
-      <p><b>設定中心：</b>管理學校、課程、學生、課綱、模式模板、備份。</p>
-      <p><b>教學手冊：</b>說明系統與教學流程。</p>
-      <p><b>示範模式：</b>展示整套系統如何運作，不影響真實資料。</p>
-    `)}
-
-    ${manualAccordion("manual_sync","6️⃣ 多裝置同步",`
-      <p><b>在學校：</b>編輯完按「上傳雲端」。</p>
-      <p><b>回家：</b>先按「讀取雲端」，確認最新後再編輯。</p>
-      <p><b>智慧同步：</b>如果雲端比本機新，系統會提醒你先下載，避免舊資料覆蓋新資料。</p>
-    `)}
-  `;
-}
 
 function renderSettings(){
   document.getElementById("app").innerHTML = `
@@ -19226,7 +18566,6 @@ function deleteStudent(id){
 }
 
 
-
 function renderLevelSettings(){
   const firstStage = stageList()[0];
   const selectedKey = window.currentLevelEditKey || (firstStage ? `${firstStage.id}_${firstStage.start}` : "");
@@ -19368,8 +18707,6 @@ function toggleLevelField(id){
 }
 
 
-
-
 function gasUrl(){
   return (state.cloudConfig?.gasUrl || "").trim();
 }
@@ -19449,91 +18786,6 @@ async function gasPostNoCors(action,data,version="v4.1.2"){
 }
 
 
-function buildPartitionData(){
-  return {
-    master:buildMasterDataSnapshot(),
-    runtime:{
-      points:state.points || {},
-      attendance:state.attendance || [],
-      pointLogs:state.pointLogs || [],
-      courseNotes:state.courseNotes || [],
-      examLogs:state.examLogs || [],
-      redeemLogs:state.redeemLogs || [],
-      growthLogs:state.growthLogs || [],
-      activityLogs:state.activityLogs || [],
-      classDateLists:state.classDateLists || {},
-      hiddenDateLists:state.hiddenDateLists || {},
-      examChecklists:state.examChecklists || {}
-    }
-  };
-}
-
-function applyPartitionData(payload){
-  if(!payload) return;
-  const master = payload.master || {};
-  const runtime = payload.runtime || {};
-  state = migrateState({
-    ...state,
-    ...master,
-    points:runtime.points || state.points || {},
-    attendance:runtime.attendance || [],
-    pointLogs:runtime.pointLogs || [],
-    courseNotes:runtime.courseNotes || [],
-    examLogs:runtime.examLogs || [],
-    redeemLogs:runtime.redeemLogs || [],
-    growthLogs:runtime.growthLogs || [],
-    activityLogs:runtime.activityLogs || [],
-    classDateLists:runtime.classDateLists || {},
-    hiddenDateLists:runtime.hiddenDateLists || {},
-    examChecklists:runtime.examChecklists || {},
-    backupMeta:state.backupMeta,
-    cloudConfig:state.cloudConfig
-  });
-}
-
-
-
-function buildMasterDataSnapshot(){
-  return {
-    settings:state.settings,
-    schools:state.schools,
-    classes:state.classes,
-    students:state.students,
-    enrollments:state.enrollments,
-    rewards:state.rewards,
-    pointActions:state.pointActions,
-    academicTerms:state.academicTerms,
-    levelStages:state.levelStages,
-    levelFields:state.levelFields,
-    levelContents:state.levelContents,
-    growthSettings:state.growthSettings
-  };
-}
-
-function applyMasterDataSnapshot(master){
-  const keep = {
-    points:state.points,
-    attendance:state.attendance,
-    pointLogs:state.pointLogs,
-    courseNotes:state.courseNotes,
-    examLogs:state.examLogs,
-    redeemLogs:state.redeemLogs,
-    activityLogs:state.activityLogs,
-    backupMeta:state.backupMeta,
-    cloudConfig:state.cloudConfig,
-    classDateLists:state.classDateLists,
-    hiddenDateLists:state.hiddenDateLists
-  };
-
-  state = migrateState({
-    ...state,
-    ...master,
-    ...keep
-  });
-}
-
-
-
 async function uploadToCloud(){
   if(!gasUrl()) return alert("請先貼上 Google Apps Script Web App URL。");
   try{
@@ -19570,7 +18822,6 @@ async function downloadFromCloud(){
 }
 
 
-
 async function testCloudRead(action="load"){
   if(!gasUrl()) return alert("請先貼上 Google Apps Script Web App URL。");
   try{
@@ -19602,9 +18853,6 @@ async function testCloudConnection(){
     alert("雲端測試失敗。請確認 URL、部署權限、或是否貼到正確試算表的 Apps Script。");
   }
 }
-
-
-
 
 
 function renderGrowthSettings(){
@@ -19784,8 +19032,6 @@ function renderCurriculumSettings(){
 }
 
 
-
-
 function renderScheduleSettings(){
   const pickSchoolId = window.__scheduleSchoolPick && activeSchools().some(s=>s.id===window.__scheduleSchoolPick)
     ? window.__scheduleSchoolPick
@@ -19906,7 +19152,6 @@ function renderModeTemplateSettings(){
     `).join("")}
   `;
 }
-
 
 
 /* =========================================================
@@ -20160,86 +19405,6 @@ render();
 /* =========================================================
    V9.3.1 START CLASS FORMAL INTEGRATION
    ========================================================= */
-function start931GrowthTypes(){
-  if(typeof giEnsureSettings === "function") giEnsureSettings();
-  if(typeof growthTypes === "function") return growthTypes().filter(t=>Number(t.defaultXp||0) > 0);
-  const fallback = [
-    {id:"breath",name:"氣息",defaultXp:10,color:"#2fb37b"},
-    {id:"tone",name:"音色",defaultXp:10,color:"#4b8df8"},
-    {id:"rhythm",name:"節奏",defaultXp:10,color:"#f2a93b"},
-    {id:"reading",name:"視譜",defaultXp:10,color:"#8b6cf6"},
-    {id:"ensemble",name:"合奏",defaultXp:10,color:"#22a6b3"},
-    {id:"help",name:"幫助同學",defaultXp:15,color:"#d4a017"}
-  ];
-  return fallback;
-}
-
-function start931Color(typeId){
-  if(typeof giColor === "function") return giColor(typeId);
-  const t = start931GrowthTypes().find(x=>x.id===typeId || x.name===typeId);
-  return t?.color || "#7fc8a9";
-}
-
-function start931Name(typeId){
-  if(typeof giName === "function") return giName(typeId);
-  const t = start931GrowthTypes().find(x=>x.id===typeId || x.name===typeId);
-  return t?.name || typeId || "成長紀錄";
-}
-
-function start931PhotoHtml(st){ return studentPhotoHtml(st,"start931-photo"); }
-
-function start931Logs(studentId,limit=3){
-  return (state.growthLogs || [])
-    .filter(l=>l.studentId===studentId)
-    .slice()
-    .sort((a,b)=>String(b.date || b.createdAt || "").localeCompare(String(a.date || a.createdAt || "")))
-    .slice(0,limit);
-}
-
-function start931AddGrowth(studentId,typeId){
-  const t = start931GrowthTypes().find(x=>x.id===typeId || x.name===typeId) || start931GrowthTypes()[0];
-  if(!t) return;
-
-  if(!Array.isArray(state.growthLogs)) state.growthLogs = [];
-  const remark = document.getElementById(`start931Remark_${studentId}`)?.value?.trim() || "";
-
-  state.growthLogs.push({
-    id:makeId(),
-    studentId,
-    type:t.id || t.name,
-    color:start931Color(t.id || t.name),
-    xp:Number(t.defaultXp || t.xp || 0),
-    feedback: remark || `開始上課快速記錄：${t.name}`,
-    date:localIsoLikeString()
-  });
-
-  markDirty?.(`開始上課加分：${t.name}`);
-  saveState();
-  renderStartClassMode();
-}
-
-function start931Buttons(studentId){
-  return start931GrowthTypes().map(t=>`
-    <button class="start931-chip" style="background:${escapeHtml(start931Color(t.id || t.name))}"
-      onclick="start931AddGrowth('${studentId}','${escapeHtml(t.id || t.name)}')">
-      ${escapeHtml(t.name)} +${Number(t.defaultXp || t.xp || 0)}
-    </button>
-  `).join("");
-}
-
-function start931RecentLogs(studentId){
-  const logs = start931Logs(studentId,3);
-  if(!logs.length) return `<div class="small-muted">尚無成長日誌。</div>`;
-  return logs.map(l=>`
-    <div class="start931-log" style="border-left-color:${escapeHtml(l.color || start931Color(l.type))}">
-      <b>${escapeHtml(start931Name(l.type))} ${Number(l.xp||0)>=0?"+":""}${Number(l.xp||0)} XP</b>
-      <div>${escapeHtml(l.feedback || "")}</div>
-      <div class="small-muted">${escapeHtml(formatDateTime(l.date || l.createdAt || ""))}</div>
-    </div>
-  `).join("");
-}
-
-
 
 
 /* =========================================================
@@ -20248,11 +19413,6 @@ function start931RecentLogs(studentId){
 let start933Mode = window.start933Mode || "xp";
 let start933Attendance = window.start933Attendance || {};
 
-function start933SetMode(mode){
-  start933Mode = mode;
-  window.start933Mode = mode;
-  renderStartClassMode();
-}
 
 function start933GrowthTypes(){
   if(typeof giEnsureSettings === "function") giEnsureSettings();
@@ -20291,33 +19451,6 @@ function start933StudentPoints(studentId){
   return earned - spent;
 }
 
-function start933PhotoHtml(st){ return studentPhotoHtml(st,"start933-photo"); }
-
-function start933SetAttendance(studentId,value){
-  start933Attendance[studentId] = value;
-  window.start933Attendance = start933Attendance;
-  renderStartClassMode();
-}
-
-function start933AttendanceMeta(studentId){
-  const val = start933Attendance[studentId] || "arrived";
-  const map = {
-    arrived:{label:"已到",color:"#25b45b"},
-    none:{label:"未到",color:"#9a9a9a"},
-    leave:{label:"請假",color:"#e3b341"},
-    sick:{label:"病假",color:"#8467c4"},
-    absent:{label:"缺席",color:"#d9534f"}
-  };
-  return map[val] || map.arrived;
-}
-
-function start933Logs(studentId,limit=3){
-  return (state.growthLogs || [])
-    .filter(l=>l.studentId===studentId)
-    .slice()
-    .sort((a,b)=>String(b.date || b.createdAt || "").localeCompare(String(a.date || a.createdAt || "")))
-    .slice(0,limit);
-}
 
 function start933Distribution(studentId){
   const logs = (state.growthLogs || []).filter(l=>l.studentId===studentId);
@@ -20405,20 +19538,6 @@ function start933Buttons(studentId){
   `).join("");
 }
 
-function start933RecentLogs(studentId){
-  const logs = start933Logs(studentId,3);
-  if(!logs.length) return `<div class="small-muted">尚無成長日誌。</div>`;
-  return logs.map(l=>`
-    <div class="start933-log" style="border-left-color:${escapeHtml(l.color || start933Color(l.type))}">
-      <b>${escapeHtml(start933Name(l.type))} ${Number(l.xp||0)>=0?"+":""}${Number(l.xp||0)} XP</b>
-      <div>${escapeHtml(l.feedback || "")}</div>
-      <div class="small-muted">${escapeHtml(formatDateTime(l.date || l.createdAt || ""))}</div>
-    </div>
-  `).join("");
-}
-
-
-
 
 /* =========================================================
    V9.3.4 POINT MODE SMALL BUTTON SAFETY PATCH
@@ -20436,7 +19555,6 @@ if(typeof start933Buttons === "function"){
     return __start933ButtonsOriginal(studentId);
   }
 }
-
 
 
 /* =========================================================
@@ -20457,20 +19575,6 @@ function sc939Id(){
 
 function sc939DateTime(){
   return typeof localIsoLikeString === "function" ? localIsoLikeString() : new Date().toISOString();
-}
-
-function sc939FormatDateTime(v){
-  return typeof formatDateTime === "function" ? formatDateTime(v) : String(v || "");
-}
-
-function sc939Main(){
-  try{ return typeof getWeeklyMainline === "function" ? getWeeklyMainline() : {}; }
-  catch(e){ return {}; }
-}
-
-function sc939SplitTasks(raw){
-  if(Array.isArray(raw)) return raw.map(x=>String(x).trim()).filter(Boolean);
-  return String(raw || "").split(/\n/).map(x=>x.trim()).filter(Boolean);
 }
 
 
@@ -20501,10 +19605,6 @@ function sc939Name(typeId){
   return t?.name || typeId || "成長紀錄";
 }
 
-function sc939StudentXp(studentId){
-  try{ if(typeof startClassStudentXp === "function") return startClassStudentXp(studentId); }catch(e){}
-  return (state.growthLogs || []).filter(l=>l.studentId===studentId).reduce((s,l)=>s+(Number(l.xp||0)||0),0);
-}
 
 function sc939StudentPoints(studentId){
   const earned = (state.pointLogs || []).filter(l=>l.studentId===studentId).reduce((s,l)=>s+(Number(l.points ?? l.amount ?? 0)||0),0);
@@ -20512,44 +19612,6 @@ function sc939StudentPoints(studentId){
   return earned - spent;
 }
 
-function sc939TimeToMin(t){
-  const [h,m] = String(t || "10:30").split(":").map(n=>Number(n)||0);
-  return h*60+m;
-}
-
-
-function sc939NowMin(){
-  const d = new Date();
-  return d.getHours()*60+d.getMinutes();
-}
-
-
-
-
-
-
-
-
-
-function sc939Photo(st){ return studentPhotoHtml(st,"sc939-photo"); }
-
-function sc939AttendanceMeta(studentId){
-  const val = sc939Attendance[studentId] || "arrived";
-  const map = {
-    arrived:{label:"已到",color:"#25b45b"},
-    none:{label:"未到",color:"#9a9a9a"},
-    leave:{label:"請假",color:"#e3b341"},
-    sick:{label:"病假",color:"#8467c4"},
-    absent:{label:"缺席",color:"#d9534f"}
-  };
-  return map[val] || map.arrived;
-}
-
-function sc939SetAttendance(studentId,value){
-  sc939Attendance[studentId] = value;
-  window.sc939Attendance = sc939Attendance;
-  renderStartClassMode();
-}
 
 function sc939Distribution(studentId){
   const logs = (state.growthLogs || []).filter(l=>l.studentId===studentId);
@@ -20583,50 +19645,6 @@ function sc939Insight(studentId){
   </div>`;
 }
 
-function sc939Logs(studentId,limit=3){
-  return (state.growthLogs || [])
-    .filter(l=>l.studentId===studentId)
-    .slice()
-    .sort((a,b)=>String(b.date || b.createdAt || "").localeCompare(String(a.date || a.createdAt || "")))
-    .slice(0,limit);
-}
-
-function sc939RecentLogs(studentId){
-  const logs = sc939Logs(studentId,3);
-  if(!logs.length) return `<div class="sc939-hint">尚無成長日誌。</div>`;
-  return logs.map(l=>`
-    <div class="sc939-log" style="border-left-color:${sc939Esc(l.color || sc939Color(l.type))}">
-      <b>${sc939Esc(sc939Name(l.type))} ${Number(l.xp||0)>=0?"+":""}${Number(l.xp||0)} XP</b>
-      <div>${sc939Esc(l.feedback || "")}</div>
-      <div class="sc939-hint">${sc939Esc(sc939FormatDateTime(l.date || l.createdAt || ""))}</div>
-    </div>
-  `).join("");
-}
-
-function sc939SetMode(mode){
-  sc939Mode = mode;
-  window.sc939Mode = mode;
-  renderStartClassMode();
-}
-
-function sc939AddXp(studentId,typeId){
-  const t = sc939GrowthTypes().find(x=>x.id===typeId || x.name===typeId) || sc939GrowthTypes()[0];
-  if(!t) return;
-  const remark = document.getElementById(`sc939Remark_${studentId}`)?.value?.trim() || "";
-  if(!Array.isArray(state.growthLogs)) state.growthLogs = [];
-  state.growthLogs.push({
-    id:sc939Id(),
-    studentId,
-    type:t.id || t.name,
-    color:sc939Color(t.id || t.name),
-    xp:Number(t.defaultXp || t.xp || 0),
-    feedback:remark || `開始上課快速記錄：${t.name}`,
-    date:sc939DateTime()
-  });
-  try{ markDirty?.(`開始上課XP：${t.name}`); }catch(e){}
-  try{ saveState(); }catch(e){}
-  renderStartClassMode();
-}
 
 function sc939AddPoints(studentId,points){
   const remark = document.getElementById(`sc939Remark_${studentId}`)?.value?.trim() || "";
@@ -20643,65 +19661,6 @@ function sc939AddPoints(studentId,points){
   try{ saveState(); }catch(e){}
   renderStartClassMode();
 }
-
-function sc939Buttons(studentId){
-  if(sc939Mode === "points"){
-    return [1,3,5,-1,-3].map(p=>`
-      <button class="sc939-chip sc939-point ${p<0?'minus':''}" onclick="sc939AddPoints('${studentId}',${p})">
-        點數 ${p>0?"+":""}${p}
-      </button>
-    `).join("");
-  }
-  return sc939GrowthTypes().map(t=>`
-    <button class="sc939-chip" style="background:${sc939Esc(sc939Color(t.id || t.name))}" onclick="sc939AddXp('${studentId}','${sc939Esc(t.id || t.name)}')">
-      ${sc939Esc(t.name)} +${Number(t.defaultXp || t.xp || 0)}
-    </button>
-  `).join("");
-}
-
-function sc939RenderStudentCard(st){
-  const xp = sc939StudentXp(st.id);
-  const att = sc939AttendanceMeta(st.id);
-  return `
-    <article class="sc939-card">
-      <div class="sc939-profile">
-        ${sc939Photo(st)}
-        <div>
-          <div class="sc939-name">${sc939Esc(st.name)}</div>
-          <div class="sc939-level">LV ${Math.max(1,Math.floor(xp/100)+1)} 小演奏家</div>
-          <div class="sc939-xp">XP：${xp}</div>
-          <div class="sc939-xp">點數：${sc939StudentPoints(st.id)}</div>
-          <div class="sc939-mini-bar"><div class="sc939-mini-fill" style="width:${Math.min(100,xp%100)}%"></div></div>
-          <div class="sc939-attendance">
-            <span class="sc939-att-dot" style="background:${att.color}"></span>
-            <select onchange="sc939SetAttendance('${st.id}',this.value)">
-              <option value="arrived" ${sc939Attendance[st.id]==='arrived'||!sc939Attendance[st.id]?'selected':''}>已到</option>
-              <option value="none" ${sc939Attendance[st.id]==='none'?'selected':''}>未到</option>
-              <option value="leave" ${sc939Attendance[st.id]==='leave'?'selected':''}>請假</option>
-              <option value="sick" ${sc939Attendance[st.id]==='sick'?'selected':''}>病假</option>
-              <option value="absent" ${sc939Attendance[st.id]==='absent'?'selected':''}>缺席</option>
-            </select>
-          </div>
-        </div>
-      </div>
-      ${sc939Insight(st.id)}
-      <div class="sc939-actions">
-        <div class="sc939-action-head">
-          <b>${sc939Mode==='xp'?'成長加分':'點數調整'}</b>
-          <span class="badge">${sc939Mode==='xp'?'寫入成長日誌':'只調整兌換點數'}</span>
-        </div>
-        <div class="sc939-btns">${sc939Buttons(st.id)}</div>
-        <textarea id="sc939Remark_${st.id}" class="sc939-textarea" style="min-height:58px" placeholder="個別備註 / 成長亮點（選填）"></textarea>
-        <details>
-          <summary class="sc939-log-toggle">📖 成長日誌（最近 ${sc939Logs(st.id,99).length} 筆）</summary>
-          ${sc939RecentLogs(st.id)}
-        </details>
-      </div>
-    </article>
-  `;
-}
-
-
 
 
 /* =========================================================
@@ -20889,9 +19848,6 @@ if(__v940Render){
 /* Override Start Class Clean Core task source to read today class flow */
 
 
-
-
-
 /* =========================================================
    V9.4.1 MERGED TODAY CLASS FLOW
    Override v15.0 Clean Core Runtime 整理版
@@ -20961,7 +19917,6 @@ function v941SyncTodayFlowFromWeeklyIfEmpty(){
 v941SyncTodayFlowFromWeeklyIfEmpty();
 
 
-
 /* =========================================================
    V9.4.2 TODAY LESSON FLOW CLEAN CORE
    todayLesson = { startTime, tasks:[{title,minutes,done}], reminder, homework, note }
@@ -20977,12 +19932,9 @@ function v942UpdatePreview(){const start=document.getElementById("v940StartTime"
 function v942AddRow(title="新任務",minutes=5,done=false){const wrap=document.getElementById("v940TaskEditor");if(!wrap)return;const esc=typeof sc939Esc==="function"?sc939Esc:(v=>String(v??""));const div=document.createElement("div");div.className="v942-flow-row";div.innerHTML=`<div class="v942-done-wrap"><input class="v942-done" type="checkbox" ${done?"checked":""} onchange="v942UpdatePreview()"></div><div><input class="v942-title" value="${esc(title)}" placeholder="任務名稱，例如：習作" oninput="v942UpdatePreview()"><div class="v942-time-preview v940-time-preview"></div></div><input class="v942-min v940-min" type="number" min="1" value="${Number(minutes)||5}" placeholder="分鐘" oninput="v942UpdatePreview()"><button type="button" class="v940-del" onclick="this.closest('.v942-flow-row').remove();v942UpdatePreview()">×</button>`;wrap.appendChild(div);v942UpdatePreview()}
 function v942RenderMergedEditor(){const lesson=v942Lesson();const total=lesson.tasks.reduce((s,t)=>s+(Number(t.minutes)||0),0);const esc=typeof sc939Esc==="function"?sc939Esc:(v=>String(v??""));return `<div class="v940-today-editor v942-merged"><div class="v940-editor-head"><div><div class="v940-editor-title">⏱ 今天課堂流程</div><div class="v940-editor-hint">流程、分鐘數、實際完成勾選都在這裡；開始上課會直接讀取這一套資料。</div></div><button type="button" class="v940-mini-btn" onclick="v942ResetFromWeekly()">從本週主線重建</button></div><div class="v940-time-row"><div><label>上課開始時間</label><input id="v940StartTime" type="time" value="${esc(lesson.startTime||"10:30")}" oninput="v942UpdatePreview()"></div><div><label>總分鐘</label><input id="v940TotalReadonly" value="${total}" readonly></div></div><div class="v940-total"><span>任務／完成／分鐘</span><span id="v940Total">總計 ${total} 分鐘</span></div><div id="v940TaskEditor" class="v940-task-editor"></div><button type="button" class="v940-add" onclick="v942AddRow()">＋ 新增課堂任務</button><div class="v942-textareas"><div><label>提醒事項</label><textarea id="v942Reminder" placeholder="例如：下次先檢查高音 Sol、某某學生要看指法。">${esc(lesson.reminder||"")}</textarea></div><div><label>回家功課</label><textarea id="v942Homework" placeholder="例如：長音4拍每天3次、練習第8-16小節。">${esc(lesson.homework||"")}</textarea></div><div><label>今日課堂補充</label><textarea id="v942Note" placeholder="例如：學生對節奏反應很好，但小組同步還不穩。">${esc(lesson.note||"")}</textarea></div></div><button type="button" class="v940-save" onclick="v942SaveLesson()">儲存今天課堂流程</button></div>`}
 function v942ResetFromWeekly(){const lesson=v942Lesson();const defaults=(typeof v940DefaultTasks==="function"?v940DefaultTasks():v942DefaultLesson().tasks);lesson.tasks=defaults.map(t=>({title:t.title,minutes:Number(t.minutes)||5,done:false}));try{saveState()}catch(e){}try{render()}catch(e){}}
-function v942FindTodayPanel(){const heads=[...document.querySelectorAll("h1,h2,h3,h4,.card-title,.section-title,b,strong")];let h=heads.find(x=>x.hasAttribute("data-today-head"))||heads.find(x=>{const t=(x.textContent||"").trim();return (t.includes("右上")&&t.includes("今天課堂"))||t==="今天課堂"||t.includes("今天課堂")});return h?.closest(".card,.panel,section,.course-card,.settings-card,.content-card,div")||null}
 const __v942Render=typeof render==="function"?render:null;if(__v942Render){render=function(){const result=__v942Render.apply(this,arguments);setTimeout(v942MountMergedEditor,0);return result}}
 
 function sc939RenderFlow(){const ranges=sc939Ranges();const now=v942NowMin();const total=ranges.reduce((s,r)=>s+r.minutes,0);const lesson=v942Lesson();const checkedCount=lesson.tasks.filter(t=>t.done).length;const rate=lesson.tasks.length?Math.round(checkedCount/lesson.tasks.length*100):0;return `<h3>本堂流程</h3><div class="sc939-time-row"><div><label>上課開始時間</label><input type="time" value="${sc939Esc(sc939StartTime())}" onchange="sc939SetStartTime(this.value)"></div><div><label>總分鐘</label><input value="${total}" readonly></div></div><div class="sc939-hint">時間軸是提醒進度；每個任務左側勾選才是真實完成紀錄。</div><div class="sc939-progress-title"><span>現在：${sc939Esc(sc939ActiveName())}</span><span>${sc939Progress()}%</span></div><div class="sc939-progress"><div class="sc939-progress-fill" style="width:${sc939Progress()}%"></div></div><div class="sc939-flow">${ranges.map(r=>{const task=lesson.tasks[r.idx]||{};const timeDone=now>=r.end;const active=now>=r.start&&now<r.end;const cls=`${active?"active":""} ${timeDone?"done-time":""} ${task.done?"checked":""}`;return `<div class="v942-start-flow-card ${cls}"><input class="v942-start-check" type="checkbox" ${task.done?"checked":""} onchange="sc939ToggleTask(${r.idx},this.checked);renderStartClassMode()"><div><div class="v942-start-title">${sc939Esc(r.title)} <span class="sc939-badge">${r.minutes} 分鐘</span></div><div class="v942-start-meta">${sc939MinToTime(r.start)} - ${sc939MinToTime(r.end)}｜${task.done?"已完成":"未完成"}</div></div></div>`}).join("")}</div><div class="v942-completion">本堂完成率：${checkedCount}/${lesson.tasks.length}（${rate}%）</div>`}
-function sc939RenderChecklist(){const lesson=v942Lesson();const esc=typeof sc939Esc==="function"?sc939Esc:(v=>String(v??""));return `<div class="v942-note-box">${lesson.reminder?`<div><b>提醒事項</b><div class="note-mini">${esc(lesson.reminder)}</div></div>`:""}${lesson.homework?`<div><b>回家功課</b><div class="note-mini">${esc(lesson.homework)}</div></div>`:""}${lesson.note?`<div><b>今日課堂補充</b><div class="note-mini">${esc(lesson.note)}</div></div>`:""}</div>`}
-
 
 
 /* =========================================================
@@ -21038,9 +19990,6 @@ if(__v946Render){
 setTimeout(v946MountRightTopFlow, 500);
 
 
-
-function lessonEsc(v){ return typeof escapeHtml === "function" ? escapeHtml(v) : String(v ?? "").replace(/[&<>"']/g, s=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;" }[s])); }
-
 /* =========================================================
    V10.2 CURRICULUM DISPLAY + FILTERED HIGHLIGHTS
    ========================================================= */
@@ -21048,33 +19997,6 @@ function lesson102CurrentClass(){
   try{
     return findById?.(state.classes || [], classContext?.classId) || null;
   }catch(e){ return null; }
-}
-
-function lesson102CurrentSchool(){
-  try{
-    const cls = lesson102CurrentClass();
-    return findById?.(state.schools || [], classContext?.schoolId || cls?.schoolId) || null;
-  }catch(e){ return null; }
-}
-
-function lesson102ClassDates(){
-  try{
-    if(typeof getClassDates === "function"){
-      return getClassDates(classContext.termId, classContext.classId) || [];
-    }
-  }catch(e){}
-  return [];
-}
-
-
-
-function lesson102WeekItems(week){
-  return String(week?.items || "").split(/\n/).map(s=>s.trim()).filter(Boolean);
-}
-
-function lesson102GetWeek(template,weekNo){
-  const weeks = template?.weeks || [];
-  return weeks.find(w=>Number(w.week)===weekNo) || weeks[weekNo-1] || null;
 }
 
 
@@ -21094,24 +20016,6 @@ function curr103GetBinding(){
     state.curriculumBindings[key] = { templateId: cls?.curriculumTemplateId || "", week1Date: "" };
   }
   return state.curriculumBindings[key];
-}
-function curr103Templates(){
-  try{ if(typeof ensureCurriculumTemplates === "function") return ensureCurriculumTemplates(); }catch(e){}
-  return state.curriculumTemplates || [];
-}
-function curr103TemplateById(id){ return curr103Templates().find(t=>t.id===id) || null; }
-function curr103CurrentTemplate(){
-  const bind = curr103GetBinding();
-  if(bind.templateId){
-    const t = curr103TemplateById(bind.templateId);
-    if(t) return t;
-  }
-  const cls = lesson102CurrentClass?.() || null;
-  if(cls?.curriculumTemplateId){
-    const t = curr103TemplateById(cls.curriculumTemplateId);
-    if(t){ bind.templateId = t.id; return t; }
-  }
-  return curr103Templates()[0] || null;
 }
 function curr103ClassDatesSorted(){
   let dates = [];
@@ -21140,45 +20044,6 @@ function lesson102WeekNumber(){
   }
   return 1;
 }
-function lesson102TemplateForCurrentClass(){ return curr103CurrentTemplate(); }
-function curr103SaveBinding(){
-  const bind = curr103GetBinding();
-  bind.templateId = document.getElementById("curr103TemplateSelect")?.value || "";
-  bind.week1Date = document.getElementById("curr103Week1Date")?.value || "";
-  try{ const cls = lesson102CurrentClass?.(); if(cls) cls.curriculumTemplateId = bind.templateId; }catch(e){}
-  try{ markDirty?.("固定課綱綁定"); }catch(e){}
-  try{ saveState(); }catch(e){}
-  showToast("固定課綱綁定已儲存");
-  try{ render(); }catch(e){}
-}
-function curr103RenderBindingControls(template){
-  const bind = curr103GetBinding();
-  const templates = curr103Templates();
-  const week1 = curr103Week1Date();
-  return `
-    <div class="curr103-control">
-      <div class="lesson-text-only-note">
-        在這裡選擇此課程使用哪一份母課綱，並指定哪一天是第 1 週課程；後面會依上課日期順序接第 2、3、4 週。
-      </div>
-      <div class="curr103-grid">
-        <div>
-          <label>此課程使用的母課綱</label>
-          <select id="curr103TemplateSelect">
-            <option value="">請選擇母課綱</option>
-            ${templates.map(t=>`<option value="${lessonEsc(t.id)}" ${t.id === (bind.templateId || template?.id) ? "selected" : ""}>${lessonEsc(t.name || "未命名課綱")}</option>`).join("")}
-          </select>
-        </div>
-        <div>
-          <label>第 1 週日期</label>
-          <input id="curr103Week1Date" type="date" value="${lessonEsc(week1 || curr103CurrentDate())}">
-        </div>
-      </div>
-      <div class="curr103-actions">
-        <button class="curr103-btn primary" onclick="curr103SaveBinding()">儲存課綱綁定</button>
-      </div>
-    </div>
-  `;
-}
 /* =========================================================
    V10.4 START CLASS CLOCK PRECISION FIX
    More precise update: align refresh to the device clock second boundary.
@@ -21194,41 +20059,6 @@ function sc104ClearTimers(){
   }
 }
 
-function sc104SchedulePreciseTick(){
-  if(!document.body.classList.contains("start-class-mode")) return;
-
-  const now = new Date();
-  const msToNextSecond = 1000 - now.getMilliseconds() + 20;
-
-  window.sc104Timer = setTimeout(()=>{
-    if(document.body.classList.contains("start-class-mode")){
-      try{
-        renderStartClassMode();
-      }catch(e){
-        console.warn(e);
-      }
-    }
-    sc104SchedulePreciseTick();
-  }, msToNextSecond);
-}
-
-const __sc104RenderStartClassMode = typeof renderStartClassMode === "function" ? renderStartClassMode : null;
-if(__sc104RenderStartClassMode){
-  renderStartClassMode = function(){
-    const result = __sc104RenderStartClassMode.apply(this, arguments);
-
-    // Replace older 30-second timer with precise 1-second clock-aligned timer.
-    if(document.body.classList.contains("start-class-mode")){
-      if(!window.sc104PreciseStarted){
-        window.sc104PreciseStarted = true;
-        sc104ClearTimers();
-        sc104SchedulePreciseTick();
-      }
-    }
-
-    return result;
-  };
-}
 
 const __sc104ExitStartClassMode = typeof exitStartClassMode === "function" ? exitStartClassMode : null;
 if(__sc104ExitStartClassMode){
@@ -21240,20 +20070,11 @@ if(__sc104ExitStartClassMode){
 }
 
 /* Improve active-state calculation by considering seconds, not only minutes. */
-function sc104TimeToSeconds(t){
-  const parts = String(t || "10:30").split(":").map(n=>Number(n)||0);
-  return (parts[0]||0)*3600 + (parts[1]||0)*60 + (parts[2]||0);
-}
 
 function sc104NowSeconds(){
   const d = new Date();
   return d.getHours()*3600 + d.getMinutes()*60 + d.getSeconds();
 }
-
-
-
-
-
 
 
 /* V10.4.1 START CLASS TASK HIGHLIGHT RESTORE */
@@ -21332,7 +20153,6 @@ if(typeof sc939RenderFlow === "function"){
     `;
   };
 }
-
 
 
 /* =========================================================
@@ -21444,25 +20264,6 @@ if(typeof sc939RenderFlow === "function"){
     `;
   };
 }
-function sc1042ScheduleTick(){
-  if(window.sc1042Timer) clearTimeout(window.sc1042Timer);
-  if(!document.body.classList.contains("start-class-mode")) return;
-  const now = new Date();
-  window.sc1042Timer = setTimeout(()=>{
-    if(document.body.classList.contains("start-class-mode")){
-      try{renderStartClassMode();}catch(e){console.warn(e);}
-      sc1042ScheduleTick();
-    }
-  }, 1000 - now.getMilliseconds() + 20);
-}
-const __sc1042RenderStart = typeof renderStartClassMode === "function" ? renderStartClassMode : null;
-if(__sc1042RenderStart){
-  renderStartClassMode = function(){
-    const result = __sc1042RenderStart.apply(this, arguments);
-    sc1042ScheduleTick();
-    return result;
-  };
-}
 const __sc1042Exit = typeof exitStartClassMode === "function" ? exitStartClassMode : null;
 if(__sc1042Exit){
   exitStartClassMode = function(){
@@ -21471,7 +20272,6 @@ if(__sc1042Exit){
     return __sc1042Exit.apply(this, arguments);
   };
 }
-
 
 
 /* =========================================================
@@ -21736,63 +20536,8 @@ function st106Buttons(studentId){
   }
   return st106GrowthTypes().map(t=>`<button class="st106-chip" style="background:${st106Esc(st106TypeColor(t.id || t.name))}" onclick="st106AddXp('${studentId}','${st106Esc(t.id || t.name)}')">${st106Esc(t.name)} +${Number(t.defaultXp || t.xp || 0)}</button>`).join("");
 }
-function renderStartClassMode(){
-  document.body.classList.add("start-class-mode");
-  try{ if(typeof prepareStartClassData === "function") prepareStartClassData(); }catch(e){}
-
-  const cls = st106Class();
-  const school = st106School();
-  const students = st106Students();
-  const date = classContext?.date || new Date().toISOString().slice(0,10);
-
-  document.getElementById("app").innerHTML = `
-    <div class="st106-shell">
-      <div class="st106-header">
-        <div>
-          <div class="st106-title">🎺 開始上課</div>
-          <div class="st106-sub">${st106Esc(school?.name || "未指定學校")}｜${st106Esc(cls?.name || "未指定課程")}｜${st106Esc(date)}</div>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button class="btn" onclick="toggleThemeMode()">🌙 深色</button>
-          <button class="btn red" onclick="exitStartClassMode()">退出</button>
-        </div>
-      </div>
-
-      <div class="st106-layout">
-        <aside class="st106-left">
-          <section class="st106-panel">
-            ${st106Flow()}
-            ${st106Notes()}
-          </section>
-        </aside>
-
-        <section class="st106-students">
-          <div class="st106-student-head">
-            <div>
-              <h2>🧑‍🎓 學生名單</h2>
-              <div class="st106-hint">左側提醒課堂流程；右側進行學生加分、點數與成長紀錄。</div>
-            </div>
-            <div class="badge">本堂學生：${students.length} 人</div>
-          </div>
-
-          <div class="st106-mode">
-            <button class="${st106Mode==='xp'?'active':''}" onclick="st106SetMode('xp')">🌱 XP 成長</button>
-            <button class="${st106Mode==='points'?'active':''}" onclick="st106SetMode('points')">🎁 點數加點</button>
-          </div>
-
-          ${students.length ? students.map(st106StudentCard).join("") : `<div class="note">這個課程目前沒有學生。</div>`}
-
-          <div class="st106-bottom">
-            <button class="btn" onclick="guardedFirebaseUpload()">☁️ 先同步</button>
-            <button class="btn gold" onclick="exitStartClassMode()">稍後儲存</button>
-            <button class="btn primary" onclick="endClassPrompt()">✅ 儲存並結束課堂</button>
-          </div>
-        </section>
-      </div>
-    </div>
-  `;
-  st106ScheduleTick();
-}
+/* 開始上課畫面：實際由 v1529 的 renderShell 畫（載入時會指定到這個名字）。這裡只留名字。 */
+function renderStartClassMode(){}
 const __st106ExitStartClassMode = typeof exitStartClassMode === "function" ? exitStartClassMode : null;
 if(__st106ExitStartClassMode){
   exitStartClassMode = function(){
@@ -21804,21 +20549,12 @@ if(__st106ExitStartClassMode){
 }
 
 
-
 /* =========================================================
    V10.6.1 FULL-CARD BACKGROUND PROGRESS
    Override only task card rendering:
    - remove duplicate carry badge
    - add full-card fill percentage for current task
    ========================================================= */
-function st1061CurrentFillPercent(range){
-  const now = st106NowSeconds();
-  if(now <= range.start) return 0;
-  if(now >= range.end) return 100;
-  return Math.max(0, Math.min(100, Math.round((now - range.start) / (range.end - range.start) * 100)));
-}
-
-
 
 
 /* =========================================================
@@ -22124,19 +20860,7 @@ const ST1062_TaskActions = {
 /* ---------- Backward-compatible function redirects ---------- */
 function st106NormalizeTask(t){ return ST1062_TaskEngine.normalizeTask(t); }
 function st106Status(t){ return ST1062_TaskEngine.status(t); }
-function st106Icon(status){ return ST1062_TaskEngine.statusIcon(status); }
-function st106Label(status){ return ST1062_TaskEngine.statusLabel(status); }
-function st106NextStatus(status){ return ST1062_TaskEngine.nextStatus(status); }
-function st106TimeToSeconds(t){ return ST1062_TaskEngine.timeToSeconds(t); }
-function st106NowSeconds(){ return ST1062_TaskEngine.nowSeconds(); }
 function st106SecondsToTime(total){ return ST1062_TaskEngine.secondsToTime(total); }
-function st106Progress(){ return ST1062_TaskEngine.progress(st106Ranges(), ST1062_TaskEngine.nowSeconds()); }
-function st106ActiveName(){ return ST1062_TaskEngine.activeName(st106Ranges(), ST1062_TaskEngine.nowSeconds()); }
-function st106OverdueSeconds(range,task){ return ST1062_TaskEngine.overdueSeconds(range,task,ST1062_TaskEngine.nowSeconds()); }
-function st106OverdueLevel(range,task){ return ST1062_TaskEngine.overdueLevel(range,task,ST1062_TaskEngine.nowSeconds()); }
-function st106FirstOverdueIdx(ranges,tasks){ return ST1062_TaskEngine.firstOverdueIndex(ranges,tasks,ST1062_TaskEngine.nowSeconds()); }
-function st106SetStatus(idx,status){ return ST1062_TaskActions.setStatus(idx,status); }
-function st106CycleStatus(idx){ return ST1062_TaskActions.cycle(idx); }
 function st106SetMode(mode){ return ST1062_StudentActions.setMode(mode); }
 function st106SetAttendance(id,value){ return ST1062_StudentActions.setAttendance(id,value); }
 function st106AddXp(studentId,typeId){ return ST1062_StudentActions.addXp(studentId,typeId); }
@@ -22150,7 +20874,6 @@ function st106TaskCard(r,tasks,now,nextIdx,activeOverdueIdx){
   return ST1062_TaskCardRenderer.render(state);
 }
 
-function st106ScheduleTick(){ ST1062_TimerLoop.start(); }
 
 const __st1062OldExitStartClassMode = typeof exitStartClassMode === "function" ? exitStartClassMode : null;
 if(__st1062OldExitStartClassMode){
@@ -22399,7 +21122,6 @@ if(typeof st1063SummaryText === "function"){
     return `${base}\n【節奏提醒】\n${tips || "無"}\n`;
   };
 }
-
 
 
 /* =========================================================
@@ -22662,7 +21384,6 @@ if(typeof st1063SummaryText === "function"){
 }
 
 
-
 /* =========================================================
    V10.8 START CLASS STABILIZATION
    Goal:
@@ -22915,7 +21636,6 @@ if(!window.__ST108_EVENT_GUARDS_INSTALLED__){
 console.info("ST108 Start Class Stabilization loaded");
 
 
-
 /* =========================================================
    V10.9 REPLAY + NEXT SUGGESTIONS + STUDENT QUICK TAGS
    Scope: Start Class + Summary only.
@@ -23136,7 +21856,6 @@ if(__st109OldShowSummary){
 console.info("ST109 Replay + Next Suggestions + Student Quick Tags loaded");
 
 
-
 /* =========================================================
    V11.0 PAN FLUTE MAGICIAN SYSTEM
    Scope:
@@ -23315,7 +22034,6 @@ if(typeof st1063SummaryText === "function" && !window.__ST110_SUMMARY_INSTALLED_
 console.info("ST110 Pan Flute Magician System loaded");
 
 
-
 /* =========================================================
    V11.1 PAN FLUTE MAGICIAN CHARACTER CARD
    Only changes student-info layout in Start Class.
@@ -23443,7 +22161,6 @@ function st111ProfileBlock(st){
 }
 
 
-
 console.info("ST111 Pan Flute Magician Character Card loaded");
 
 
@@ -23537,7 +22254,6 @@ if(typeof st111ActionsBlock === "function"){
 console.info("ST112 XP and Gift Points split loaded");
 
 
-
 /* =========================================================
    V11.3 STUDENT ACTION PANEL CLEANUP
    Rebuilds right-side action panel cleanly.
@@ -23596,7 +22312,6 @@ if(typeof st106StudentCard === "function"){
 }
 
 console.info("ST113 Student action panel cleanup loaded");
-
 
 
 /* =========================================================
@@ -23791,14 +22506,8 @@ const ST114 = {
 
 /* Keep flow entry stable without changing existing UI */
 const __st114OldFlow = typeof st106Flow === "function" ? st106Flow : null;
-function st114RenderFlowSafe(){
-  if(typeof st108RenderFlow==="function") return st108RenderFlow();
-  if(__st114OldFlow) return __st114OldFlow();
-  return "";
-}
 
 console.info("ST114 Start Class Structure Cleanup loaded");
-
 
 
 /* =========================================================
@@ -23917,18 +22626,8 @@ if(window.ST114){
 
 /* Cleanup safety: if any legacy gift block accidentally appears twice, keep only the first visible gift section */
 
-const __st115OldRenderStart = typeof renderStartClassMode === "function" ? renderStartClassMode : null;
-if(__st115OldRenderStart && !window.__ST115_RENDER_GUARD__){
-  window.__ST115_RENDER_GUARD__ = true;
-  renderStartClassMode = function(){
-    const r = __st115OldRenderStart.apply(this, arguments);
-    setTimeout(st115RemoveDuplicateGiftSections, 0);
-    return r;
-  };
-}
 
 console.info("ST115 Single Gift Point Section loaded");
-
 
 
 /* =========================================================
@@ -23943,18 +22642,9 @@ console.info("ST115 Single Gift Point Section loaded");
 
 window.__ST116_FLOW_ONLY_TICK__ = false;
 
-function st116FindFlowContainer(){
-  const candidates = Array.from(document.querySelectorAll(".st106-start-left,.st106-left,.start-left,.st106-panel,section,div"));
-  return candidates.find(el=>{
-    const txt = (el.textContent || "").slice(0,500);
-    return txt.includes("今日課堂") && txt.includes("本堂流程") && !txt.includes("學生名單");
-  }) || null;
-}
-
 
 /* v15.0 Clean Core Runtime 整理版
    保留空函式，避免每秒 DOM remove 造成跳動。 */
-function st115RemoveDuplicateGiftSections(){}
 
 /* Replace timer loop: every second updates flow only. */
 if(window.ST1062_TimerLoop){
@@ -23975,17 +22665,6 @@ if(window.ST1062_TimerLoop){
   };
 }
 
-/* Prevent accidental full render while the timer is doing flow-only work. */
-const __st116RenderStartClassMode = typeof renderStartClassMode === "function" ? renderStartClassMode : null;
-if(__st116RenderStartClassMode && !window.__ST116_RENDER_GUARD_INSTALLED__){
-  window.__ST116_RENDER_GUARD_INSTALLED__ = true;
-  renderStartClassMode = function(){
-    if(window.__ST116_FLOW_ONLY_TICK__){
-      return true;
-    }
-    return __st116RenderStartClassMode.apply(this, arguments);
-  };
-}
 
 /* Layout containment for the action panel. */
 const __st116ActionPanel = typeof st115ActionPanel === "function" ? st115ActionPanel : null;
@@ -24022,7 +22701,6 @@ if(window.ST114){
 }
 
 console.info("ST116 Start Class anti-jump fix loaded");
-
 
 
 /* =========================================================
@@ -24143,17 +22821,6 @@ function st120QuestBoxHtml(){
 }
 
 
-/* full render 後插入，不包 st106Flow */
-const __st120SafeRenderStart = typeof renderStartClassMode==="function" ? renderStartClassMode : null;
-if(__st120SafeRenderStart && !window.__ST120_SAFE_RENDER_INSTALLED__){
-  window.__ST120_SAFE_RENDER_INSTALLED__ = true;
-  renderStartClassMode = function(){
-    const r = __st120SafeRenderStart.apply(this, arguments);
-    setTimeout(st120InjectQuestBox, 0);
-    return r;
-  };
-}
-
 /* flow-only 更新後也補一次 */
 const __st120SafeFlowOnly = typeof st116RefreshFlowOnly==="function" ? st116RefreshFlowOnly : null;
 if(__st120SafeFlowOnly && !window.__ST120_SAFE_FLOWONLY_INSTALLED__){
@@ -24201,7 +22868,6 @@ if(typeof st1063SummaryText === "function" && !window.__ST120_SAFE_SUMMARY_INSTA
 console.info("ST120.1 Magic Task System Safe loaded");
 
 
-
 /* =========================================================
    V12.0.2 MAGIC TASK ANTI-JUMP
    Fix:
@@ -24209,16 +22875,6 @@ console.info("ST120.1 Magic Task System Safe loaded");
    - Build quest/picker into the HTML before assigning innerHTML.
    ========================================================= */
 
-function st120DecorateFlowHtml(baseHtml){
-  if(!baseHtml || typeof st120QuestBoxHtml !== "function") return baseHtml || "";
-  const quest = st120QuestBoxHtml();
-  if(!quest) return baseHtml;
-  if(baseHtml.includes('data-st120="quest"')) return baseHtml;
-  if(baseHtml.includes('<div class="st106-flow">')){
-    return baseHtml.replace('<div class="st106-flow">', `${quest}<div class="st106-flow">`);
-  }
-  return baseHtml + quest;
-}
 
 /* Override flow-only refresh with synchronous decoration */
 
@@ -24226,15 +22882,6 @@ function st120DecorateFlowHtml(baseHtml){
 
 /* Replace renderStartClassMode wrapper so first full render also inserts immediately after,
    but timer ticks use the synchronous st116RefreshFlowOnly above. */
-const __st1202RenderStart = typeof renderStartClassMode === "function" ? renderStartClassMode : null;
-if(__st1202RenderStart && !window.__ST1202_RENDER_INSTALLED__){
-  window.__ST1202_RENDER_INSTALLED__ = true;
-  renderStartClassMode = function(){
-    const r = __st1202RenderStart.apply(this, arguments);
-    requestAnimationFrame(()=>st120InjectQuestBox());
-    return r;
-  };
-}
 
 /* Restart timer loop with the new flow-only function if needed */
 if(window.ST1062_TimerLoop){
@@ -24256,7 +22903,6 @@ if(window.ST1062_TimerLoop){
 }
 
 console.info("ST120.2 Magic Task anti-jump loaded");
-
 
 
 /* =========================================================
@@ -24417,7 +23063,6 @@ if(window.ST1062_TimerLoop){
    no post-injection needed, so prevent old st120 inject loop from adding duplicates. */
 
 console.info("ST121 Left Class Flow Clean Core loaded");
-
 
 
 /* =========================================================
@@ -24825,7 +23470,6 @@ if(typeof st1063ShowSummary==="function" && !window.__ST124_SUMMARY_MODAL_INSTAL
 console.info("ST124 Stable Left Flow Core loaded");
 
 
-
 /* =========================================================
    V12.5.1 SAFE LEFT FLOW ANIMATION CORE
    安全策略：
@@ -24958,7 +23602,6 @@ if(window.ST124_LeftFlow && !window.__ST1251_INSTALLED__){
 
   console.info("ST125.1 Safe Left Flow Animation Core loaded");
 }
-
 
 
 /* =========================================================
@@ -25099,7 +23742,6 @@ if(window.ST124_LeftFlow && !window.__ST1252_INSTALLED__){
 }
 
 
-
 /* =========================================================
    V12.5.3 STRONG BREATH LIGHT
    確保 current 任務一定補上呼吸圖層與動畫 class
@@ -25130,7 +23772,6 @@ setInterval(()=>{
 }, 800);
 
 console.info("ST125.3 Strong Breath Light loaded");
-
 
 
 /* =========================================================
@@ -25587,7 +24228,6 @@ setTimeout(()=>ST132_TaskAnimation.ensureLayers(),0);
 console.info("ST130 modular left class flow loaded");
 
 
-
 /* =========================================================
    V13.2 REAL CLASS TIMELINE + PANFLUTE QUICK FEEDBACK
    - ST134_RealClassTimeline: 半動態時間軸
@@ -25790,7 +24430,6 @@ if(typeof st106StudentCard === "function" && !window.__ST140_CARD_REFRESH_INSTAL
 console.info("ST134 Real Timeline + ST140 Panflute Feedback loaded");
 
 
-
 /* =========================================================
    V13.3 TASK CARD CLASS STANDARDIZATION
    目的：
@@ -25964,7 +24603,6 @@ if(window.ST132_TaskAnimation && window.ST130_TaskEngine && !window.__ST135_ANIM
 console.info("ST135 Task Card Class Standardization loaded");
 
 
-
 /* =========================================================
    V13.4 ST141 INPUT PROTECTION
    目的：
@@ -26131,17 +24769,6 @@ if(typeof ST140_PanfluteFeedback !== "undefined" && !window.__ST141_ST140_INSTAL
   ST140_PanfluteFeedback.applyFeedback = safeApply;
 }
 
-/* 4. 防守：任何全頁 render 都要保存與還原 textarea 焦點 */
-if(typeof renderStartClassMode === "function" && !window.__ST141_RENDER_GUARD_INSTALLED__){
-  window.__ST141_RENDER_GUARD_INSTALLED__ = true;
-  const oldRenderStartClassMode141 = renderStartClassMode;
-  renderStartClassMode = function(){
-    const snapshot = ST141_InputProtection.saveFocus();
-    const result = oldRenderStartClassMode141.apply(this,arguments);
-    if(snapshot) ST141_InputProtection.restoreFocus(snapshot);
-    return result;
-  };
-}
 
 /* 5. XP / 點數等操作後若不可避免刷新，也先保存焦點 */
 if(window.ST1062_StudentActions && !window.__ST141_STUDENT_ACTIONS_GUARD__){
@@ -26159,7 +24786,6 @@ if(window.ST1062_StudentActions && !window.__ST141_STUDENT_ACTIONS_GUARD__){
 }
 
 console.info("ST141 Input Protection loaded");
-
 
 
 /* =========================================================
@@ -26339,17 +24965,6 @@ console.info("ST141 Input Protection loaded");
     ST140_PanfluteFeedback.applyFeedback = safeApply;
   }
 
-  /* renderStartClassMode guard */
-  if(typeof renderStartClassMode === "function" && !window.__ST136_RENDER_GUARD_INSTALLED__){
-    window.__ST136_RENDER_GUARD_INSTALLED__ = true;
-    const oldRender = renderStartClassMode;
-    renderStartClassMode = function(){
-      const snapshot = ST136_FocusGuard.saveFocus();
-      const result = oldRender.apply(this,arguments);
-      if(snapshot) ST136_FocusGuard.restoreFocus(snapshot);
-      return result;
-    };
-  }
 
   /* Guard direct student actions */
   if(window.ST1062_StudentActions && !window.__ST136_STUDENT_ACTIONS_GUARD__){
@@ -26368,7 +24983,6 @@ console.info("ST141 Input Protection loaded");
 
   console.log("ST136/ST141 Focus Guard Integration installed.");
 })();
-
 
 
 /* =========================================================
@@ -26521,19 +25135,6 @@ console.info("ST141 Input Protection loaded");
     };
   }
 
-  /* 若全頁 render 不可避免，還原左側焦點 */
-  if(typeof renderStartClassMode === "function" && !window.__ST136_LEFT_RENDERSTART_GUARD__){
-    window.__ST136_LEFT_RENDERSTART_GUARD__ = true;
-    const oldRenderStart = renderStartClassMode;
-    renderStartClassMode = function(){
-      const snapshot = ST136_LeftInputGuard.saveFocus();
-      ST136_LeftInputGuard.saveVisible();
-      const result = oldRenderStart.apply(this,arguments);
-      ST136_LeftInputGuard.restoreVisible();
-      if(snapshot) ST136_LeftInputGuard.restoreFocus(snapshot);
-      return result;
-    };
-  }
 
   /* 保險：每次 liveUpdate 後確保 current 卡不被 overflow hidden 鎖住 */
   const unlockGlow = ()=>{
@@ -26561,7 +25162,6 @@ console.info("ST141 Input Protection loaded");
 
   console.log("ST136 Left Inputs + Premium Glow Fix installed.");
 })();
-
 
 
 /* =========================================================
@@ -26770,21 +25370,6 @@ console.info("ST141 Input Protection loaded");
         }
       }
 
-      /* render 後只清一次，不使用 setInterval */
-      if(typeof renderStartClassMode === "function" && !window.__ST143_RENDER_CLEANER__){
-        window.__ST143_RENDER_CLEANER__ = true;
-        const oldRender = renderStartClassMode;
-        let timer = null;
-        renderStartClassMode = function(){
-          const now = Date.now();
-          const result = oldRender.apply(this,arguments);
-          clearTimeout(timer);
-          timer = setTimeout(()=>{
-            ST143_AntiFlickerCompact.cleanDuplicatePointBlocks(document);
-          },60);
-          return result;
-        };
-      }
     }
   };
 
@@ -26795,7 +25380,6 @@ console.info("ST141 Input Protection loaded");
 
   console.log("ST143 Anti-Flicker + Compact Feedback installed.");
 })();
-
 
 
 /* =========================================================
@@ -27010,15 +25594,6 @@ const ST150_SaveCore = {
     };
   },
 
-  protectRender(){
-    if(typeof renderStartClassMode !== "function" || window.__ST150_RENDER_GUARD__) return;
-    window.__ST150_RENDER_GUARD__ = true;
-    const oldRender = renderStartClassMode;
-    renderStartClassMode = function(){
-      try{ ST150_SaveCore.snapshot("before-render"); }catch(e){}
-      return oldRender.apply(this,arguments);
-    };
-  },
 
   installAutoBackup(){
     if(window.__ST150_AUTO_BACKUP__) return;
@@ -27061,7 +25636,6 @@ const ST150_SaveCore = {
     this.migrate();
     this.snapshot("install", true);
     this.protectSaveState();
-    this.protectRender();
     this.installAutoBackup();
     this.injectPanel();
     console.log("ST150 SaveCore installed.");
@@ -27069,7 +25643,6 @@ const ST150_SaveCore = {
 };
 
 ST150_SaveCore.install();
-
 
 
 /* =========================================================
@@ -27500,7 +26073,6 @@ const ST160_StateGuard = {
 ST160_StateGuard.install();
 
 
-
 /* =========================================================
    V14.3 ST170 RUNTIME KERNEL
    目標：
@@ -27813,7 +26385,6 @@ ST160_StateGuard.install();
 })();
 
 
-
 /* =========================================================
    V14.4 ST180 STATIC VIEW KERNEL
    目的：
@@ -27827,17 +26398,11 @@ ST160_StateGuard.install();
 
   const ST180_StaticViewKernel = {
     version:"14.4",
-    lastRenderAt:0,
-    renderThrottleMs:500,
 
     isStartMode(){
       return document.body.classList.contains("start-class-mode");
     },
 
-    isRightSideElement(el){
-      if(!el) return false;
-      return !!el.closest?.("#start-class-right-panel,.st106-start-right,.student-list,.start931-student-card,.student-card,.st106-card,.st111-card");
-    },
 
     silenceLegacyCleaners(){
       /*
@@ -28028,33 +26593,6 @@ ST160_StateGuard.install();
       });
     },
 
-    throttleRenderStart(){
-      if(typeof renderStartClassMode !== "function" || window.__ST180_RENDER_THROTTLED__) return;
-      window.__ST180_RENDER_THROTTLED__ = true;
-
-      const oldRender = renderStartClassMode;
-      renderStartClassMode = function(){
-        const now = Date.now();
-        const active = document.activeElement;
-
-        /*
-          正在右側輸入、或背景 500ms 內連續要求 render 時，阻擋整區重繪。
-          左側流程由 st116RefreshFlowOnly / ST132 liveUpdate 處理，不依賴這個大 render。
-        */
-        if(ST180_StaticViewKernel.isStartMode()){
-          if(ST180_StaticViewKernel.isRightSideElement(active)){
-            return true;
-          }
-          if(now - ST180_StaticViewKernel.lastRenderAt < ST180_StaticViewKernel.renderThrottleMs){
-            console.log("ST180: throttled frequent renderStartClassMode.");
-            return true;
-          }
-        }
-
-        ST180_StaticViewKernel.lastRenderAt = now;
-        return oldRender.apply(this,arguments);
-      };
-    },
 
     panelHtml(){
       return `
@@ -28082,7 +26620,6 @@ ST160_StateGuard.install();
       this.silenceLegacyCleaners();
       this.patchPanfluteFeedback();
       this.patchStudentActions();
-      this.throttleRenderStart();
       this.injectPanel();
 
       console.log("ST180 StaticViewKernel installed.");
@@ -28092,7 +26629,6 @@ ST160_StateGuard.install();
   window.ST180_StaticViewKernel = ST180_StaticViewKernel;
   ST180_StaticViewKernel.install();
 })();
-
 
 
 /* =========================================================
@@ -28337,7 +26873,6 @@ ST160_StateGuard.install();
 })();
 
 
-
 /* =========================================================
    V14.6 ST181 CORE SYNC FIX
    目的：
@@ -28519,7 +27054,6 @@ ST160_StateGuard.install();
   window.ST181_CoreSyncFix = ST181_CoreSyncFix;
   ST181_CoreSyncFix.install();
 })();
-
 
 
 /* =========================================================
@@ -29429,12 +27963,7 @@ ST160_StateGuard.install();
 </script>
 
 
-
-
-
-
 <!-- V15.30 removed legacy start/boot block #1 -->
-
 
 
 <script type="text/bt-app">
@@ -29658,7 +28187,6 @@ ST160_StateGuard.install();
 </script>
 
 
-
 <script type="text/bt-app">
 /* =========================================================
    V15.11 XP FAST PATH
@@ -29833,7 +28361,6 @@ ST160_StateGuard.install();
   console.info(`${VERSION} loaded. 可用：v1511XpProbe('學生姓名')`);
 })();
 </script>
-
 
 
 <script type="text/bt-app">
@@ -30132,16 +28659,6 @@ ST160_StateGuard.install();
   setTimeout(installSnapshotQuiet, 500);
   setTimeout(installSnapshotQuiet, 1500);
 
-  // render 後只補標記，不改內容。
-  if(typeof renderStartClassMode === 'function' && !window.__V15131_RENDER_MARKER__){
-    window.__V15131_RENDER_MARKER__ = true;
-    const oldRender = renderStartClassMode;
-    renderStartClassMode = function(){
-      const result = oldRender.apply(this, arguments);
-      setTimeout(markStartContainers, 0);
-      return result;
-    };
-  }
   setTimeout(markStartContainers, 0);
 
   window.v15131Probe = function(nameOrId){
@@ -30179,7 +28696,6 @@ ST160_StateGuard.install();
   console.info(`${VERSION} loaded. 檔名：${FILE}；可用：v15131Probe('學生姓名')`);
 })();
 </script>
-
 
 
 <script type="text/bt-app">
@@ -30266,58 +28782,10 @@ ST160_StateGuard.install();
     }
   }
 
-  function installRenderFreeze(){
-    try{
-      if(typeof renderStartClassMode !== 'function' || window.__V1514_RENDER_FREEZE_HOOK__) return false;
-      window.__V1514_RENDER_FREEZE_HOOK__ = true;
-      const oldRender = renderStartClassMode;
-      let rendering = false;
-      let lastStartRenderAt = 0;
-      renderStartClassMode = function(){
-        meta.renderCalls++;
-        const now = Date.now();
-
-        // 防止 render 內部又觸發 render，形成 re-entrant loop。
-        if(rendering){
-          meta.renderReentrantBlocked++;
-          return false;
-        }
-
-        // 開始上課模式中，極短時間重複 render 只保留第一次。
-        // 門檻設很低，只擋同一波連續呼叫，不影響正常 timer / 點擊操作。
-        if(isStartMode() && now - lastStartRenderAt < 90){
-          meta.renderSuppressed++;
-          return false;
-        }
-
-        rendering = true;
-        lastStartRenderAt = now;
-        meta.lastRenderAt = now;
-        meta.lastRenderReason = 'renderStartClassMode';
-        try{
-          return oldRender.apply(this, arguments);
-        }finally{
-          rendering = false;
-          // 保險：維持正式版容器 alias，但不改排版、不搬 DOM。
-          setTimeout(()=>{
-            try{ document.querySelector('.st106-left')?.classList.add('st106-start-left'); }catch(e){}
-            try{ document.querySelector('.st106-students')?.classList.add('st106-start-right'); }catch(e){}
-          },0);
-        }
-      };
-      meta.renderHookInstalled = true;
-      return true;
-    }catch(e){
-      console.warn('V15.14 render freeze install failed', e);
-      return false;
-    }
-  }
-
   function installAll(){
     setTitles();
     const s = installSnapshotFreeze();
-    const r = installRenderFreeze();
-    return {snapshot:s, render:r};
+    return {snapshot:s};
   }
 
   installAll();
@@ -30386,7 +28854,6 @@ ST160_StateGuard.install();
   console.info(`${VERSION} loaded. 檔名：${FILE}；可用：v1514RenderProbe('學生姓名')`);
 })();
 </script>
-
 
 
 <script type="text/bt-app">
@@ -30586,15 +29053,6 @@ ST160_StateGuard.install();
   }
   installStyle();
 
-  const originalRenderStart = typeof window.renderStartClassMode === 'function' ? window.renderStartClassMode : null;
-  window.renderStartClassMode = function(){
-    if(window.__v1515XpBurst){
-      metrics.suppressedRenders++;
-      return false;
-    }
-    return originalRenderStart ? originalRenderStart.apply(this, arguments) : undefined;
-  };
-
   const originalLog = console.log.bind(console);
   if(!console.__v1515Counting){
     console.log = function(){
@@ -30737,7 +29195,6 @@ ST160_StateGuard.install();
   console.info(`${VERSION} loaded. 檔名：${FILE}，可用：v1515XpProbe('學生姓名') / v1515FlushXpNow()`);
 })();
 </script>
-
 
 
 <script type="text/bt-app">
@@ -31165,7 +29622,6 @@ ST160_StateGuard.install();
 </script>
 
 
-
 <script type="text/bt-app">
 /* =========================================================
    V15.18 RENDER SPLIT RUNTIME — SAFE SCHEDULER LAYER
@@ -31281,93 +29737,8 @@ ST160_StateGuard.install();
   }
   installSnapshotQuiet(); setTimeout(installSnapshotQuiet,500); setTimeout(installSnapshotQuiet,1500);
 
-  // Render scheduler: do not change HTML/CSS. Only coalesce calls.
-  function installRenderScheduler(){
-    try{
-      if(window.__V1518_RENDER_SCHEDULER__) return true;
-      if(typeof renderStartClassMode !== 'function') return false;
-      window.__V1518_RENDER_SCHEDULER__ = true;
-
-      const originalRender = renderStartClassMode;
-      let pending = false;
-      let running = false;
-      let timer = null;
-      let raf = null;
-      let firstQueuedAt = 0;
-      let lastRunAt = 0;
-      let lastArgs = [];
-      let lastThis = null;
-
-      function run(){
-        pending = false;
-        timer = null;
-        raf = null;
-        running = true;
-        const start = performance.now();
-        try{
-          metrics.executed++;
-          metrics.lastExecuteAt = now();
-          lastRunAt = start;
-          return originalRender.apply(lastThis || window, lastArgs || []);
-        }catch(e){
-          recordError('renderStartClassMode', e);
-          throw e;
-        }finally{
-          metrics.lastRunMs = +(performance.now() - start).toFixed(2);
-          running = false;
-          setTimeout(()=>{
-            try{ window.V15EventBus?.emit?.('render:afterStartClass', {version:VERSION, ms:metrics.lastRunMs}); }catch(e){}
-          },0);
-        }
-      }
-
-      function schedule(reason, ctx, args){
-        metrics.requested++;
-        metrics.lastRequestAt = now();
-        metrics.lastReason = reason || 'renderStartClassMode';
-        lastThis = ctx || window;
-        lastArgs = args || [];
-        const t = performance.now();
-        if(!firstQueuedAt) firstQueuedAt = t;
-        if(running){
-          metrics.suppressedWhileRunning++;
-          return false;
-        }
-        if(pending){
-          metrics.coalesced++;
-          return false;
-        }
-        pending = true;
-        const sinceLast = t - lastRunAt;
-        const age = t - firstQueuedAt;
-        const wait = age > MAX_WAIT_MS ? 0 : Math.max(0, MIN_RENDER_GAP_MS - sinceLast);
-        timer = setTimeout(()=>{
-          firstQueuedAt = 0;
-          raf = requestAnimationFrame(run);
-        }, wait);
-        return true;
-      }
-
-      const wrapped = function(){
-        return schedule('renderStartClassMode', this, Array.from(arguments));
-      };
-      wrapped.__v1518Wrapped = true;
-      wrapped.__v1518Original = originalRender;
-
-      // Assign both global binding and window property when available.
-      renderStartClassMode = wrapped;
-      window.renderStartClassMode = wrapped;
-      window.v1518RunStartRenderNow = function(){
-        if(timer){ clearTimeout(timer); timer=null; }
-        if(raf){ cancelAnimationFrame(raf); raf=null; }
-        pending=false; firstQueuedAt=0;
-        return run();
-      };
-      window.v1518ScheduleStartRender = function(reason){ return schedule(reason || 'manual', window, []); };
-      return true;
-    }catch(e){ recordError('installRenderScheduler',e); return false; }
-  }
-  const schedulerInstalled = installRenderScheduler();
+  /* 開始上課畫面由 v1529 renderShell 負責，這裡不再包 renderStartClassMode（2026-12-06 整理） */
+  const schedulerInstalled = false;
 
   // Safe split helpers: refresh only already-existing instant modules.
   function refreshAbility(nameOrId){
@@ -31389,7 +29760,6 @@ ST160_StateGuard.install();
     const mode = modeStatus();
     const v1517 = safe(()=> window.V15Core?.metrics ? {...window.V15Core.metrics} : null, null);
     const diagnosis = [];
-    if(!schedulerInstalled) diagnosis.push('render scheduler 未安裝：renderStartClassMode 可能不是 function 或被其他補丁攔截。');
     if(mode.inferredStartClassMode && !(layout.sc939Layout || layout.st106Layout)) diagnosis.push('開始上課存在但 layout 容器不存在，可能跑版。');
     if(layout.sc939Layout && (!layout.sc939Left || !layout.sc939StudentPanel)) diagnosis.push('sc939 layout 缺左欄或學生欄，可能跑版。');
     if(layout.st106Layout && (!layout.st106Left || !layout.st106Right)) diagnosis.push('st106 layout 缺左右欄，可能跑版。');
@@ -31436,7 +29806,6 @@ ST160_StateGuard.install();
   console.info(`${VERSION} loaded. 檔名：${FILE}，可用：v1518RenderProbe('學生姓名') / v1518RefreshAbilityNow('學生姓名') / v1518RunStartRenderNow()`);
 })();
 </script>
-
 
 
 <script type="text/bt-app">
@@ -31709,7 +30078,6 @@ ST160_StateGuard.install();
 </script>
 
 
-
 <script type="text/bt-app">
 /* =========================================================
    V15.20 RUNTIME LAYER STABLE
@@ -31953,7 +30321,6 @@ ST160_StateGuard.install();
   console.info(`${VERSION} loaded. 檔名：${FILE}；可用：v1520RuntimeProbe('學生姓名') / v1520VersionProbe() / v1520FlushAll() / v1520HealthCheck('學生姓名')`);
 })();
 </script>
-
 
 
 <script type="text/bt-app">
@@ -32301,8 +30668,6 @@ ST160_StateGuard.install();
   function applyTitle(){try{document.title=TITLE; document.querySelectorAll('.version').forEach(v=>v.textContent=VERSION)}catch(e){}}
 
 
-
-
   function MagicFeedbackProbe(name){
     const r={version:VERSION,file:FILE,title:document.title,categories:Runtime.categories,presetCount:Runtime.presets.length,activeCategory:Runtime.activeCategory,presetsForActive:getPresets(),session:ensureSession(name),metrics:{...metrics}};
     console.log('V15.25 MagicFeedbackProbe', r);
@@ -32427,7 +30792,6 @@ ST160_StateGuard.install();
   console.log('V15.26.1 Magic Insight Binding loaded. 可用：StudentRuntimeProbe("學生姓名") / v15233StudentRuntimeProbe("學生姓名")');
 })();
 </script>
-
 
 
 <script type="text/bt-app">
@@ -32784,7 +31148,6 @@ ST160_StateGuard.install();
 </script>
 
 
-
 <script type="text/bt-app">
 /* =========================================================
    V15.26 MAGIC ABILITY SYSTEM
@@ -33134,8 +31497,6 @@ ST160_StateGuard.install();
 </script>
 
 
-
-
 <!-- V15.29.1: removed legacy V15.26.2/V15.26.3 boot cleanup/kill guards. -->
 
 <script type="text/bt-app">
@@ -33420,7 +31781,6 @@ ST160_StateGuard.install();
   console.log(`${VERSION} loaded. 可用：InsightFlowProbe('學生姓名') / InsightRefreshProbe('學生姓名') / InsightApplyProbe('學生姓名',0) / MagicInsightRefresh('學生姓名')`);
 })();
 </script>
-
 
 
 <script type="text/bt-app">
@@ -33729,8 +32089,6 @@ ST160_StateGuard.install();
 <!-- V15.30 removed legacy start/boot block #1 -->
 
 
-
-
 <script type="text/bt-app">
 /* =========================================================
    V15.26.6 SNAPSHOT QUOTA GUARD
@@ -33953,10 +32311,6 @@ ST160_StateGuard.install();
 
 
 <!-- V15.30 removed legacy start/boot block #2 -->
-
-
-
-
 
 
 <script type="text/bt-app">
@@ -34275,12 +32629,7 @@ ST160_StateGuard.install();
 <!-- V15.30 removed legacy start/boot block #3 -->
 
 
-
-
-
 <!-- V15.30.2 removed misplaced pre-compact route gate block -->
-
-
 
 
 <script type="text/bt-app">
@@ -35601,7 +33950,6 @@ ST160_StateGuard.install();
 </script>
 
 
-
 <style id="v1534-magic-ability-core-style">
 /* V15.34 Magic Ability Single Source Clean Core */
 .v1534-primary-badge,.v1534-sub-badge{display:inline-flex;align-items:center;gap:4px;margin-left:5px;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:900;white-space:nowrap}
@@ -35777,7 +34125,6 @@ ST160_StateGuard.install();
   console.info(`${VERSION} loaded. 可用：MagicAbilityCoreProbe('學生姓名') / AbilityDistributionProbe('學生姓名') / MagicAbilityCoreRefreshNow()`);
 })();
 </script>
-
 
 
 <script type="text/bt-app">
@@ -36916,7 +35263,6 @@ ST160_StateGuard.install();
   console.info(`${VERSION} loaded. 可用：FixedCurriculumStableProbe() / FixedCurriculumStableNow()`);
 })();
 </script>
-
 
 
 <script>BTMainStore.start();</script>
