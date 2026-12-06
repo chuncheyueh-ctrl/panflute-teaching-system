@@ -10,6 +10,8 @@ export const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const OLD_APP_COMMIT="0b1a889";
 function page(name){
   if(name==="new.html")return fs.readFileSync(path.join(REPO,"public/legacy-app/index.html"));
+  /* App 拆出去的程式（js/）和樣式（css/） */
+  if(/^(js|css)\/[\w.-]+\.(js|css)$/.test(name)){const f=path.join(REPO,"public/legacy-app",name);return fs.existsSync(f)?fs.readFileSync(f):null}
   if(name==="old.html"){
     const f=path.join(S,`old-${OLD_APP_COMMIT}.html`);
     if(!fs.existsSync(f)){fs.writeFileSync(f,execFileSync("git",["show",`${OLD_APP_COMMIT}:public/legacy-app/index.html`],{cwd:REPO,maxBuffer:64<<20}))}
@@ -119,7 +121,7 @@ export async function start(){
     if(body.op==="tx"){const cur=get(p)??null;if(JSON.stringify(cur)!==JSON.stringify(body.expect))return r.end(JSON.stringify({conflict:true,v:cur}));set(p,body.v);db.writes.push(p)}
     notify(p);return r.end(JSON.stringify({ok:1}))}catch(e){r.statusCode=500;return r.end(JSON.stringify({e:e.message}))}}
   if(u.pathname==="/ev"){r.writeHead(200,{"content-type":"text/event-stream"});const f=p=>r.write("data: "+p+"\n\n");subs.add(f);r.on("close",()=>subs.delete(f));return}
-  const body=page(u.pathname.slice(1));if(body==null){r.statusCode=404;return r.end()}r.setHeader("content-type","text/html; charset=utf-8");r.end(body)})});
+  const body=page(u.pathname.slice(1));if(body==null){r.statusCode=404;return r.end()}r.setHeader("content-type",u.pathname.endsWith(".js")?"text/javascript; charset=utf-8":u.pathname.endsWith(".css")?"text/css; charset=utf-8":"text/html; charset=utf-8");r.end(body)})});
  await new Promise((res,rej)=>{srv.once("error",rej);srv.listen(0,"127.0.0.1",res)});
  PORT=srv.address().port;
  DEVTOOLS=Number(process.env.TEST_CDP_PORT)||0;
