@@ -6404,6 +6404,7 @@ function renderClassroomNotes(note, previousNotes){
     .slice(0,6);
 
   document.getElementById("classroomBody").innerHTML = `
+    <div class="lesson-export-bar"><button type="button" class="btn" onclick="openLessonExport()">📤 匯出學期紀錄</button></div>
     <div id="lessonSyncStatus" class="lesson-sync-status" role="status"></div>
     ${lessonProgressStripHtml()}
     <div class="adventure-board">
