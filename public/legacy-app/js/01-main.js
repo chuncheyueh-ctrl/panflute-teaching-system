@@ -6539,7 +6539,7 @@ function lessonImagesHtml(){
         ${lessonImageThumb(x,false)}
         <div class="lesson-image-tools">
           <input class="lesson-image-caption" value="${escapeHtml(x.caption || "")}" placeholder="說明，例如：節奏學習單 第3張" aria-label="說明" oninput="setLessonImageCaption('${x.id}',this.value)">
-          <button type="button" class="lesson-image-del" aria-label="刪除這張" onclick="deleteLessonImage('${x.id}')">✕</button>
+          <button type="button" class="lesson-image-del" aria-label="刪除這張" title="刪除這張" onclick="deleteLessonImage('${x.id}')">🗑</button>
         </div>
       </div>`).join("")}</div>` : `<div class="note lesson-image-empty">這堂課還沒有照片。</div>`}
     ${earlier.length ? `<div class="small-muted lesson-image-more">以前的學習單和照片在下面「📅 每堂紀錄」裡，按縮圖可以放大。</div>` : ""}`;
@@ -7505,7 +7505,7 @@ function renderClassroomProgress(students){
         </div>
         ${all.length ? `
         <div class="prog-filters" role="group" aria-label="篩選">${filters.map(f=>`<button type="button" class="prog-filter ${materialFilter===f.id ? "on" : ""}" data-f="${f.id}" onclick="materialFilter='${f.id}';renderClassroomBodyKeepScroll()">${f.name} <b>${f.n}</b></button>`).join("")}${s.images ? `<span class="prog-img-count">📎 學習單／照片 ${s.images} 張</span>` : ""}</div>
-        <div class="small-muted">標籤點一下換下一個狀態（發下去了 → 練習中 → 學會了）；「⋯」可以直接選、加照片、改、刪。學會了的日期是學會那天。</div>
+        <div class="small-muted">標籤點一下換下一個狀態（發下去了 → 練習中 → 學會了）；每筆右邊的「⋯」裡可以直接選狀態、加照片、改名稱、刪除。學會了的日期是學會那天。</div>
         ${shown.length ? `<ul class="mat-list prog-list">${shown.map(m=>materialItemHtml(m, {date:true})).join("")}</ul>` : `<div class="small-muted">沒有。</div>`}` : ""}
         ${renderProgressCompare(cid, termId)}
         ${s.dates.length ? `
@@ -9130,17 +9130,20 @@ function setLessonImageCaption(id,value){
 }
 function deleteLessonImage(id){
   const x = findById(lessonImagesList(),id); if(!x) return;
-  if(!confirm(`刪除這張照片${x.caption ? `「${x.caption}」` : ""}？`)) return;
+  if(!confirm(`刪除這張照片？\n${className(x.classId)}｜${x.date}${x.caption ? `｜${x.caption}` : ""}`)) return;
   state.lessonImages = lessonImagesList().filter(i=>i.id!==id);
   saveState(); try{ markDirty("刪除課堂照片"); }catch(e){}
-  closeLessonImage(); refreshLessonImages();
+  closeLessonImage();
+  /* 其他地方的縮圖（上一堂提醒、紀錄旁的小圖）先拿掉；班級進度頁會整頁重畫 */
+  document.querySelectorAll(`[onclick="openLessonImage('${id}')"]`).forEach(b=>b.remove());
+  refreshLessonImages();
 }
 function openLessonImage(id){
   const x = findById(lessonImagesList(),id); if(!x) return;
   closeLessonImage();
   const v = document.createElement("div");
   v.id = "lessonImageViewer";
-  v.innerHTML = `<div class="liv-bar"><span>${escapeHtml(className(x.classId))}｜${escapeHtml(x.date)}${x.caption ? `｜${escapeHtml(x.caption)}` : ""}</span><a class="btn" href="${escapeHtml(x.url)}" target="_blank" rel="noopener">開原圖</a><button type="button" class="btn" onclick="closeLessonImage()">✕ 關閉</button></div><img ${cachedImgAttrs(x.url,{lessonDate:x.date||""})} alt="${escapeHtml(x.caption || "課堂照片")}">`;
+  v.innerHTML = `<div class="liv-bar"><span>${escapeHtml(className(x.classId))}｜${escapeHtml(x.date)}${x.caption ? `｜${escapeHtml(x.caption)}` : ""}</span><a class="btn" href="${escapeHtml(x.url)}" target="_blank" rel="noopener">開原圖</a><button type="button" class="btn liv-del" onclick="deleteLessonImage('${x.id}')">🗑 刪除這張</button><button type="button" class="btn" onclick="closeLessonImage()">✕ 關閉</button></div><img ${cachedImgAttrs(x.url,{lessonDate:x.date||""})} alt="${escapeHtml(x.caption || "課堂照片")}">`;
   v.addEventListener("click", e=>{ if(e.target === v || e.target.tagName === "IMG") closeLessonImage(); });
   document.body.appendChild(v);
 }

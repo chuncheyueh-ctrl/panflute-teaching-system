@@ -3,7 +3,7 @@ let fail=0;const ok=(n,c,x="")=>{console.log(c?"PASS":"FAIL",n,c?"":JSON.stringi
 /* 學習單與照片（2026-12-03 起併進「📚 班級進度」，課程紀錄頁只留一行摘要＋按鈕）
    - 每堂課（班級＋日期）可以拍照／選圖片，加說明；點縮圖放大
    - 換一天：「📅 每堂紀錄」看得到這個班之前的學習單與照片（日期＋說明）
-   - 上傳雲端後另一台看得到；刪除前先問；沒網路不上傳；上傳失敗會說哪張
+   - 上傳雲端後另一台看得到；刪除前先問；以前那堂的照片放大後也能刪；沒網路不上傳；上傳失敗會說哪張
    - PDF：每頁轉圖片（pdf.js 由 cdnjs 載入），說明預填「檔名 第N頁」，最多 10 頁
    - 不連外部圖床：測試把 uploadImageToImgBB 換成假的 */
 const W=`await new Promise(r=>setTimeout(r,`, E=`));`;
@@ -114,7 +114,22 @@ window.__confirmAnswer=true;document.querySelector("#lessonImagesCard .lesson-im
 __alerts.length=0;__uploads.length=0;Object.defineProperty(navigator,"onLine",{configurable:true,get:()=>false});await addLessonImages([${file("c.png")}]);
 Object.defineProperty(navigator,"onLine",{configurable:true,get:()=>true});
 return JSON.stringify({c:__confirms,kept,after,offline:__alerts.join("|"),calls:__uploads.length})`));
-ok("刪除前先問（寫出說明），取消不刪、確定才刪",r6.c.length===2&&/刪除這張照片「節奏學習單 第3張」/.test(r6.c[0])&&r6.kept===2&&r6.after===1,r6);
+ok("刪除前先問（寫出班級、日期、說明），取消不刪、確定才刪",r6.c.length===2&&/刪除這張照片？\n.+｜\d{4}-\d\d-\d\d｜節奏學習單 第3張/.test(r6.c[0])&&r6.kept===2&&r6.after===1,r6);
+
+// 6b. 以前那堂課的照片：放大後可以刪（2026-12-07）；今天照片的刪除鈕夠大
+const r6b=JSON.parse(await d.ev(`const x=new Date(today()+"T00:00:00");x.setDate(x.getDate()-7);const old=x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
+const cid=classContext.classId;state.lessonImages.push({id:"oldImg1",classId:cid,schoolId:findById(state.classes,cid).schoolId,date:old,url:"${PNG}#old",caption:"上週節奏單",at:new Date().toISOString()});saveState();
+classContext.date=today();${notes}document.querySelector("#app details.prog-more")?.setAttribute("open","");
+const del=document.querySelector("#lessonImagesCard .lesson-image-del").getBoundingClientRect();
+const thumb=document.querySelector('.prog-thumb[onclick="openLessonImage(\\'oldImg1\\')"]');const hadThumb=!!thumb;thumb.click();${W}200${E}
+const btn=document.querySelector("#lessonImageViewer .liv-del");const btnText=btn?.innerText;
+__confirms.length=0;window.__confirmAnswer=false;btn.click();${W}200${E}const kept=!!findById(state.lessonImages,"oldImg1")&&!!document.getElementById("lessonImageViewer");
+window.__confirmAnswer=true;document.querySelector("#lessonImageViewer .liv-del").click();${W}500${E}
+return JSON.stringify({delW:Math.round(del.width),delH:Math.round(del.height),hadThumb,btnText,c:__confirms,kept,gone:!findById(state.lessonImages,"oldImg1"),viewer:!!document.getElementById("lessonImageViewer"),
+ thumbLeft:!!document.querySelector('[onclick="openLessonImage(\\'oldImg1\\')"]'),today:lessonImagesFor(cid,today()).length,dirty:syncStatus.dirty})`));
+ok("今天照片的刪除鈕至少 44px（iPad 好按）",r6b.delW>=44&&r6b.delH>=44,r6b);
+ok("以前那堂課的照片：放大後有「🗑 刪除這張」，取消不刪",r6b.hadThumb&&/刪除這張/.test(r6b.btnText)&&r6b.kept&&/上週節奏單/.test(r6b.c[0]),r6b);
+ok("確定後刪掉、關閉放大畫面、縮圖消失、今天的照片不受影響、標記要上傳",r6b.gone&&!r6b.viewer&&!r6b.thumbLeft&&r6b.today===1&&r6b.dirty,r6b);
 ok("沒網路：提醒要連上網路，不嘗試上傳",/沒有網路/.test(r6.offline)&&r6.calls===0,r6);
 
 // 7. 刪除班級：那班的照片紀錄一起刪
