@@ -2018,11 +2018,31 @@ function classesOfStudent(studentId, includeInactive=false){
     .filter(Boolean)
     .filter(c => includeInactive || (c.active !== false && findById(state.schools,c.schoolId)?.active !== false));
 }
+/* 2026-12-08 混齡班（社團、週六班…）照年級排：學生的年級從他所在的其他年級班名稱判斷
+   （「五年級」「四年孝班」「七年級」），班上有兩種以上年級才照年級排，同年級再照座號；
+   判斷不出年級的排在最後。一般年級班照舊只照座號排。 */
+const CLASS_GRADE_NUM = {"一":1,"二":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9};
+function classGradeOf(classId){
+  const m = String(findById(state.classes, classId)?.name || "").match(/(?:^|[^0-9])([一二三四五六七八九1-9])\s*年/);
+  return m ? (CLASS_GRADE_NUM[m[1]] || Number(m[1]) || 0) : 0;
+}
+function studentGradeFor(studentId, exceptClassId){
+  const own = classGradeOf(exceptClassId);
+  if(own) return own;
+  const gs = state.enrollments
+    .filter(e => e.studentId === studentId && e.classId !== exceptClassId && findById(state.classes, e.classId)?.active !== false)
+    .map(e => classGradeOf(e.classId)).filter(Boolean);
+  return gs.length ? Math.max(...gs) : 0;
+}
 function studentsByClass(classId){
-  return enrollmentsByClass(classId)
+  const list = enrollmentsByClass(classId)
     .map(e => findById(state.students, e.studentId))
-    .filter(s => s && s.active !== false)
-    .sort((a,b) => (Number(seatOf(a,classId))||9999) - (Number(seatOf(b,classId))||9999));
+    .filter(s => s && s.active !== false);
+  const seat = s => Number(seatOf(s,classId)) || 9999;
+  const grade = new Map(list.map(s => [s.id, studentGradeFor(s.id, classId)]));
+  const mixed = new Set([...grade.values()].filter(Boolean)).size > 1;
+  const g = s => grade.get(s.id) || 99;
+  return list.sort((a,b) => (mixed ? g(a) - g(b) : 0) || seat(a) - seat(b));
 }
 /* =========================================================
    跨校學生（2026-12-05）
