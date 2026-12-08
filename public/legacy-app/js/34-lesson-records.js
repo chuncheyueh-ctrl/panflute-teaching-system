@@ -565,7 +565,7 @@
       <div class="lesson-inline-actions"><button class="lesson-core-btn primary" onclick="lessonSaveWeeklyPlan()">儲存本週主線</button><button class="lesson-core-btn" onclick="lessonSyncWeeklyToToday()">同步文字任務到今天課堂流程</button></div>`);
   }
   function taskRowHtml(t,i){
-    return `<div class="lesson-flow-row" data-index="${i}"><input class="lesson-today-done lesson-done" type="checkbox" ${t.done ? 'checked' : ''}><div><input id="lessonTaskTitle${i}" class="lesson-today-title" value="${esc(t.title)}" placeholder="任務名稱，例如：呼吸健身房"><div class="lesson-time-preview"></div></div><input id="lessonTaskMin${i}" class="lesson-today-min lesson-min" type="number" min="1" value="${Number(t.minutes) || 5}"><button class="lesson-core-btn red" aria-label="刪除任務" onclick="LessonSync.removeTask(this)">×</button></div>`;
+    return `<div class="lesson-flow-row" data-index="${i}"><button type="button" class="lesson-drag" aria-label="調整順序：按住上下拖拉，或用上下鍵" title="按住拖拉，調整順序">⠿</button><input class="lesson-today-done lesson-done" type="checkbox" ${t.done ? 'checked' : ''}><div><input id="lessonTaskTitle${i}" class="lesson-today-title" value="${esc(t.title)}" placeholder="任務名稱，例如：呼吸健身房"><div class="lesson-time-preview"></div></div><input id="lessonTaskMin${i}" class="lesson-today-min lesson-min" type="number" min="1" value="${Number(t.minutes) || 5}"><button class="lesson-core-btn red" aria-label="刪除任務" onclick="LessonSync.removeTask(this)">×</button></div>`;
   }
   function renderToday(rec=recordFor()){
     const f = rec.todayFlow;
@@ -697,6 +697,54 @@
     const t = document.getElementById('lessonTodayTotal');
     if(t) t.textContent = `總計 ${total} 分鐘`;
   }
+  /* 2026-12-09 課堂任務拖拉排序：按住左邊 ⠿ 上下拉（iPad 手指、滑鼠都可以），放開就存；
+     也可以點 ⠿ 後用鍵盤上下鍵移動。拖的時候時間預覽跟著更新。
+     只搬「其他列」，被拖的那一列留在原地，手指／滑鼠一直在它上面，不會中斷拖拉。 */
+  let drag = null;
+  function dragRows(box){ return [...box.querySelectorAll('.lesson-flow-row')]; }
+  document.addEventListener('pointerdown',e=>{
+    const h = e.target?.closest?.('#lessonTodayTasks .lesson-drag');
+    if(!h || (e.button !== undefined && e.button > 0)) return;
+    e.preventDefault();
+    const row = h.closest('.lesson-flow-row'), box = row?.parentElement;
+    if(!row || !box) return;
+    try{ document.activeElement?.blur?.(); }catch(_){}
+    drag = {row, box, id:e.pointerId, moved:false};
+    try{ h.setPointerCapture(e.pointerId); }catch(_){}
+    row.classList.add('is-dragging'); box.classList.add('is-sorting');
+  });
+  document.addEventListener('pointermove',e=>{
+    if(!drag || e.pointerId !== drag.id) return;
+    e.preventDefault();
+    const {row, box} = drag;
+    if(!row.isConnected){ drag = null; return; }
+    const rows = dragRows(box), cur = rows.indexOf(row), others = rows.filter(r=>r !== row);
+    let idx = others.length;
+    for(let k=0;k<others.length;k++){ const b = others[k].getBoundingClientRect(); if(e.clientY < b.top + b.height/2){ idx = k; break; } }
+    if(idx < cur) row.after(...rows.slice(idx,cur));
+    else if(idx > cur) row.before(...rows.slice(cur+1,idx+1));
+    if(idx !== cur){ drag.moved = true; updatePreview(); }
+    if(e.clientY < 70) window.scrollBy(0,-14); else if(e.clientY > window.innerHeight - 70) window.scrollBy(0,14);
+  },{passive:false});
+  function endDrag(e){
+    if(!drag || (e && e.pointerId !== drag.id)) return;
+    const d = drag; drag = null;
+    d.row.classList.remove('is-dragging'); d.box.classList.remove('is-sorting');
+    if(d.moved && d.row.isConnected) edited('todayFlow');
+  }
+  document.addEventListener('pointerup',endDrag);
+  document.addEventListener('pointercancel',endDrag);
+  document.addEventListener('keydown',e=>{
+    const h = e.target?.closest?.('#lessonTodayTasks .lesson-drag');
+    if(!h || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+    e.preventDefault();
+    const row = h.closest('.lesson-flow-row');
+    const other = e.key === 'ArrowUp' ? row.previousElementSibling : row.nextElementSibling;
+    if(!other?.classList.contains('lesson-flow-row')) return;
+    if(e.key === 'ArrowUp') other.before(row); else other.after(row);
+    h.focus();
+    edited('todayFlow');
+  });
   function removeTask(btn){
     btn.closest('.lesson-flow-row').remove();
     edited('todayFlow');

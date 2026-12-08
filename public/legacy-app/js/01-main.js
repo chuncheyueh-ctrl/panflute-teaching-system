@@ -5321,6 +5321,7 @@ function showGrowthProfile(studentId){
           <div class="note">累積 XP：${xp}<br>${level.next ? `距離 LV${level.next.level} 還需要 ${Number(level.next.xp)-xp} XP` : "已達目前最高等級"}</div>
           <div class="growth-progress"><span style="width:${level.progress}%"></span></div>
         </div>
+        ${typeof abilityRadarHtml === "function" ? `<div class="growth-profile-card growth-profile-radar">${abilityRadarHtml(studentId)}</div>` : ""}
         <div class="growth-profile-card">
           <h3>主要成長方向</h3>
           ${topTypes.map(t=>`<div class="growth-log-item"><b>${escapeHtml(t.name)}</b>｜${t.count} 次｜${t.xp} XP</div>`).join("") || `<div class="small-muted">尚無資料。</div>`}
@@ -5831,12 +5832,17 @@ function renderClassroomRollcall(students){
 
             <details class="growth-box">
               <summary>🌱 成長日誌｜${lv.current.title}｜累積 ${xpTotal} XP</summary>
-              <div class="note">
-                冒險等級：LV${lv.current.level}　
-                ${lv.next ? `距離 LV${lv.next.level} 還需要 ${Number(lv.next.xp)-xpTotal} XP` : "已達目前最高冒險等級"}
+              <div class="growth-top">
+                <div class="growth-top-main">
+                  <div class="note">
+                    冒險等級：LV${lv.current.level}　
+                    ${lv.next ? `距離 LV${lv.next.level} 還需要 ${Number(lv.next.xp)-xpTotal} XP` : "已達目前最高冒險等級"}
+                  </div>
+                  ${giRenderInsight(student.id)}
+                  <div class="growth-progress"><span style="width:${lv.progress}%"></span></div>
+                </div>
+                ${typeof abilityRadarHtml === "function" ? abilityRadarHtml(student.id) : ""}
               </div>
-              ${giRenderInsight(student.id)}
-              <div class="growth-progress"><span style="width:${lv.progress}%"></span></div>
               <div class="growth-quick">
                 ${giRenderButtons(student.id)}
               </div>
