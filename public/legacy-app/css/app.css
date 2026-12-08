@@ -5161,3 +5161,20 @@ body.dark-mode .att-dates-edit{background:#24332b;color:#9fd8bd}
 .lesson-flow-row.is-dragging .lesson-drag{cursor:grabbing;color:#2f755e}
 #lessonTodayTasks.is-sorting{-webkit-user-select:none;user-select:none}
 #lessonTodayTasks.is-sorting .lesson-flow-row:not(.is-dragging){opacity:.85}
+
+/* 2026-12-09 開始上課面板的七角形、點名操作的快捷評語 */
+.st106-insight.has-radar > :not(.ability-radar){display:none !important}
+.st106-insight .ability-radar{border:0;background:transparent;padding:4px 0 0}
+.rc-feedback{align-items:flex-start}
+.rc-feedback-body{flex:1;min-width:0}
+.rc-feedback .st140-feedback-panel{margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+.rc-feedback .st140-feedback-title{display:none}
+.rc-feedback .st140-feedback-tabs{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 6px}
+.rc-feedback .st140-tab{width:auto;padding:4px 9px;font-size:12px;border-radius:999px}
+.rc-feedback .st140-chip-grid{display:flex;flex-wrap:wrap;gap:5px}
+.rc-feedback .st140-chip{width:auto;padding:5px 10px;font-size:12.5px;border-radius:999px}
+.rc-compact .rc-feedback{display:none}
+body.dark-mode .rc-feedback .st140-tab{background:#2c3a33;color:#e6f2ea;border-color:#46594f}
+body.dark-mode .rc-feedback .st140-tab.active{background:#3f6f58;color:#fff}
+body.dark-mode .rc-feedback .st140-chip{background:#26352e;color:#d9efe3;border-color:#46594f}
+body.dark-mode .rc-feedback .st140-chip.correction{background:#3a3220;color:#f3dfa8;border-color:#5e5032}

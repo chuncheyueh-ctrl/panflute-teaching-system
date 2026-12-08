@@ -5828,6 +5828,7 @@ function renderClassroomRollcall(students){
                 </div>
               </div>
               ${forgotButtonsHtml(student.id)}
+              ${window.ST140_PanfluteFeedback?.panelHtml ? `<div class="rc-group rc-feedback"><span class="rc-label">評語</span><div class="rc-feedback-body">${window.ST140_PanfluteFeedback.panelHtml(student.id)}</div></div>` : ""}
             </div>
 
             <details class="growth-box">

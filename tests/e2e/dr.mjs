@@ -79,4 +79,27 @@ const fig=document.querySelector("details.growth-box .ability-radar").getBoundin
 ok("iPad 直立：七角形排到下面、置中，不超出畫面",r7.fit&&!r7.scroll&&r7.w<=345,r7);
 await d.ev(`document.querySelector("details.growth-box").scrollIntoView({block:"start"})`);await d.shot("dr-radar");
 
+// 7. 點名操作的「評語」：每位學生都有；點一則寫進成長日誌（這班），跳提示，卡片 XP 更新
+const r8=JSON.parse(await d.ev(`document.querySelector('.nav button[data-page="classroom"]').click();${W}300${E}classroomTab="rollcall";render();${W}400${E}
+const n=document.querySelectorAll(".rc-feedback").length,cards=document.querySelectorAll("details.growth-box").length;
+const card=document.querySelectorAll(".rc-feedback")[0];const sid=card.querySelector(".st140-feedback-panel").dataset.studentId;
+const xp0=growthLogsOf(sid).reduce((a,l)=>a+(Number(l.xp)||0),0);const sum0=document.querySelector("details.growth-box summary").innerText;
+const tabs=card.querySelectorAll(".st140-tab").length;const chip=card.querySelector(".st140-chip");const text=chip.dataset.feedbackText,x=Number(chip.dataset.xp);
+document.querySelector("details.growth-box").open=true;chip.click();${W}900${E}
+const log=state.growthLogs.at(-1);const sum1=document.querySelector("details.growth-box summary").innerText;
+return JSON.stringify({n,cards,tabs,text,x,ok:log.studentId===sid&&log.feedback===text&&Number(log.xp)===x&&log.classId===classContext.classId,toast:document.getElementById("btToastBox")?.innerText||"",xp0,sum0,sum1,open:document.querySelector("details.growth-box").open,dirty:syncStatus.dirty})`));
+ok("點名操作每位學生都有「評語」（七大魔法分類＋快捷評語）",r8.n===r8.cards&&r8.n>0&&r8.tabs===7,r8);
+ok("點一則評語：寫進這位學生的成長日誌（這班、XP 對），跳出提示，卡片上的累積 XP 更新，成長日誌保持打開",r8.ok&&r8.toast.includes(r8.text)&&r8.sum1.includes(`累積 ${r8.xp0+r8.x} XP`)&&r8.open&&r8.dirty,r8);
+
+// 8. 開始上課的學生面板：只剩一組禮物點數；左下是七角形；按魔法 XP 後七角形馬上更新
+const r9=JSON.parse(await d.ev(`enterStartClassMode();${W}800${E}document.querySelector('[data-student-id]')?.click();${W}1200${E}
+const card=document.querySelector(".v1529-detail-wrap .st106-card");const sid=card.querySelector('textarea[id^="st106Remark_"]').id.slice(12);
+const gifts=[...card.querySelectorAll(".st112-gift-section,.st113-gift-section,.st115-gift-section")];
+const fig=card.querySelector(".st106-insight .ability-radar");const doXp=()=>document.querySelector(".v1529-detail-wrap .st106-card .ability-radar .ar-xp")?.textContent.split("／")[0];
+const before=doXp();const btn=[...card.querySelectorAll("button")].find(b=>/Do 定心魔法 \\+10/.test(b.innerText));btn.click();${W}1300${E}
+const res={gifts:gifts.length,giftTitle:gifts[0]?.innerText.replace(/\\s+/g," ").slice(0,20),radar:!!fig&&fig.dataset.sid===sid,bars:card.querySelector(".st111-insight")?.offsetParent===null,before,after:doXp(),focus:st111AbilityScores(sid).focus};
+exitStartClassMode?.();return JSON.stringify(res)`));
+ok("開始上課的學生面板只剩一組「🎁 禮物點數」",r9.gifts===1&&/禮物點數/.test(r9.giftTitle),r9);
+ok("面板左下是這位學生的七角形（原本的長條圖收起來），按「Do 定心魔法 +10」後七角形的數字馬上更新",r9.radar&&r9.bars&&Number(r9.after)===Number(r9.before)+10&&Number(r9.after)===r9.focus,r9);
+
 console.log("errs",d.errs,p.errs,"fails",fail);done(fail?1:0);

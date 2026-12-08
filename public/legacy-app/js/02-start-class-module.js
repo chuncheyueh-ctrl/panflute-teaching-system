@@ -1352,8 +1352,9 @@ if(typeof st111ActionsBlock === "function"){
       `
     );
 
-    /* append gift point section before textarea */
-    cleaned = cleaned.replace(
+    /* append gift point section before textarea
+       2026-12-09：後面的版本（st115）已經有禮物點數了，就不再插一組，避免出現兩個「禮物點數」 */
+    if(!/st11[2-5]-gift-section/.test(cleaned)) cleaned = cleaned.replace(
       /<textarea/,
       `${st112GiftButtons(st.id)}<textarea`
     );

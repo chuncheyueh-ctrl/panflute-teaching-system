@@ -58,3 +58,94 @@ function abilityRadarHtml(studentId, opts){
   </figure>`;
 }
 window.abilityRadarHtml = abilityRadarHtml;
+
+/* ---------- 開始上課的學生面板：左下「能力洞察」換成七角形 ----------
+   面板是舊版模組一層層組出來的（st106/st111/st115…），會常常整塊重畫；
+   所以用 MutationObserver：畫面上出現 .st106-card 的 .st106-insight 就把七角形放進去，
+   原本的長條圖藏起來（資料一樣，七角形多了班平均）。 */
+function arCardStudentId(card){
+  const ta = card.querySelector('textarea[id^="st106Remark_"]');
+  if(ta) return ta.id.replace(/^st106Remark_/, "");
+  return card.closest("[data-student-id]")?.dataset.studentId || card.querySelector(".st140-feedback-panel")?.dataset.studentId || "";
+}
+function arMountStartClass(root){
+  (root || document).querySelectorAll(".st106-card .st106-insight").forEach(box => {
+    const card = box.closest(".st106-card");
+    const sid = card && arCardStudentId(card);
+    if(!sid) return;
+    const cur = box.querySelector(":scope > .ability-radar");
+    const html = abilityRadarHtml(sid);
+    if(!html) return;
+    if(cur && cur.dataset.sid === sid && cur.dataset.sig === arSig(sid)) return;
+    const tmp = document.createElement("div");
+    tmp.innerHTML = html;
+    const fig = tmp.firstElementChild;
+    fig.dataset.sig = arSig(sid);
+    if(cur) cur.replaceWith(fig); else box.prepend(fig);
+    box.classList.add("has-radar");
+  });
+  /* 面板整塊重畫時，舊程式會在七角形放進來「之前」還原捲動位置，內容較短被截掉；放好後補回原本位置 */
+  const sheet = document.querySelector(".v1529-sheet");
+  if(sheet && arSheetTop.el && Date.now() - arSheetTop.t < 2000 && sheet.scrollTop < arSheetTop.top - 2){
+    sheet.scrollTop = arSheetTop.top;
+    arSheetTop.el = null; /* 每次點擊只補一次，不會跟老師自己捲動打架 */
+  }
+}
+let arSheetTop = {el:null, top:0, t:0};
+["pointerdown","click"].forEach(type => window.addEventListener(type, ev => {
+  const sheet = ev.target?.closest?.(".v1529-sheet");
+  if(sheet) arSheetTop = {el:sheet, top:sheet.scrollTop, t:Date.now()};
+}, true));
+function arSig(sid){
+  try{ const m = window.st111AbilityScores(sid) || {}; return Object.values(m).join(","); }catch(e){ return ""; }
+}
+/* 成長日誌裡的七角形也一起更新（點了快捷評語、魔法 XP 之後） */
+function arRefreshAll(){
+  try{ arMountStartClass(document); }catch(e){}
+  document.querySelectorAll(".growth-box .ability-radar[data-sid]").forEach(fig => {
+    const sid = fig.dataset.sid, sig = arSig(sid);
+    if(fig.dataset.sig === sig) return;
+    const tmp = document.createElement("div");
+    tmp.innerHTML = abilityRadarHtml(sid);
+    const nf = tmp.firstElementChild;
+    if(nf){ nf.dataset.sig = sig; fig.replaceWith(nf); }
+  });
+}
+(function(){
+  /* MutationObserver 的回呼在畫面重畫、捲動位置還原之前就會跑，直接放進去，面板高度不會晚一拍才改變（捲動位置不跳） */
+  const schedule = () => { try{ arMountStartClass(document); }catch(e){} };
+  try{
+    new MutationObserver(muts => {
+      for(const m of muts){ for(const n of m.addedNodes){ if(n.nodeType === 1 && (n.matches?.(".st106-card,.st106-insight") || n.querySelector?.(".st106-insight"))){ schedule(); return; } } }
+    }).observe(document.documentElement, {childList:true, subtree:true});
+  }catch(e){}
+  /* 點了按鈕（魔法 XP、快捷評語）後，資料變了就更新七角形 */
+  window.addEventListener("click", ev => {
+    if(!ev.target?.closest?.(".st106-card, .growth-box, .rc-feedback, .st140-feedback-panel")) return;
+    setTimeout(arRefreshAll, 350);
+    setTimeout(arRefreshAll, 1000);
+  }, true);
+})();
+
+/* ---------- 點名操作的「評語」：點了快捷評語後告訴老師記好了，並更新卡片上的 XP ---------- */
+window.addEventListener("click", ev => {
+  const chip = ev.target?.closest?.(".rc-feedback .st140-chip");
+  if(!chip) return;
+  const panel = chip.closest(".st140-feedback-panel");
+  const sid = panel?.dataset.studentId;
+  const before = (state.growthLogs || []).length;
+  setTimeout(() => {
+    const added = (state.growthLogs || []).length > before;
+    const name = findById(state.students, sid)?.name || "";
+    try{ showToast(added ? `${name}：${chip.dataset.feedbackText || ""}${Number(chip.dataset.xp) ? ` +${chip.dataset.xp} XP` : ""}` : `${name}：這則剛剛已經記過了`); }catch(e){}
+    if(added){
+      try{ saveState(); }catch(e){}
+      try{ markDirty("成長評語"); }catch(e){}
+      if(typeof classroomTab !== "undefined" && classroomTab === "rollcall"){
+        const open = [...document.querySelectorAll("details.growth-box")].map(d => d.open);
+        renderClassroomBodyKeepScroll();
+        requestAnimationFrame(() => document.querySelectorAll("details.growth-box").forEach((d, i) => { if(open[i]) d.open = true; }));
+      }
+    }
+  }, 300);
+}, true);

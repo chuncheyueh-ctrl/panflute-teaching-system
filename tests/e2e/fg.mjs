@@ -69,7 +69,7 @@ return JSON.stringify({pointBtns,pencilPts:forgotPointFor("pencil"),folderPts:fo
 console.log(r7b);
 ok("重複的自訂按鈕（沒帶筆、譜不見）不顯示，其他自訂按鈕保留",!r7b.pointBtns.includes("沒帶筆")&&!r7b.pointBtns.includes("譜不見")&&r7b.pointBtns.includes("上課認真"),r7b);
 ok("沒設定扣點時沿用自訂按鈕的扣點（沒帶筆 -2）",r7b.pencilPts===2&&r7b.folderPts===1,r7b);
-ok("卡片分成出席／點數／忘帶三組，目前出席狀態亮起",JSON.stringify(r7b.groups)==='["出席","點數","忘帶"]'&&JSON.stringify(r7b.on)==='["遲到"]',r7b);
+ok("卡片分成出席／點數／忘帶／評語四組，目前出席狀態亮起",JSON.stringify(r7b.groups)==='["出席","點數","忘帶","評語"]'&&JSON.stringify(r7b.on)==='["遲到"]',r7b);
 await ev(`window.scrollTo(0,0);document.getElementById("classroomBody")?.scrollIntoView();return 1`);await d.shot("fg-rollcall2");
 // 8. 重新整理後保留
 await new Promise(r=>setTimeout(r,800));await d.go();
