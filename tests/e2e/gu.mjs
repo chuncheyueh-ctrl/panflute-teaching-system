@@ -41,17 +41,18 @@ g(1,"good");${W}150${E}const v1=row(1).querySelector(".ga-val").innerText;const 
 g(0,"excellent");${W}100${E}const cleared=!state.assignments[0].scores[__s[0]];g(0,"excellent");${W}100${E}
 const sum=${T("#gradeAssign .ga-sum")};const vals=__s.map(id=>assignmentEntryValue(state.assignments[0],id,gradeConfig(__cid)));
 document.querySelector("#gradeAssign .ga-close").click();${W}300${E}
-return JSON.stringify({head,src:a0.source.kind,title:a0.title,mode:a0.mode,filled,v3,v3late,missTxt,v1,late1,cleared,sum,vals,closed:!document.getElementById("gradeAssign"),
-sec:${T(".prog-assign")},btn:document.querySelector(".mat-today .mat-grade")?.innerText,dirty:syncStatus.dirty})`));
+const closedNow=!document.getElementById("gradeAssign");const btn=document.querySelector(".mat-today .mat-grade")?.innerText;classroomTab="grades";render();${W}300${E}const sec=${T(".prog-assign")};classroomTab="progress";render();${W}200${E}
+return JSON.stringify({head,src:a0.source.kind,title:a0.title,mode:a0.mode,filled,v3,v3late,missTxt,v1,late1,cleared,sum,vals,closed:closedNow,
+sec,btn,dirty:syncStatus.dirty})`));
 ok("習作旁邊按「📝 評分」：開作業評分視窗，名稱是習作名稱，預設等第",/作業評分/.test(r2.head)&&r2.src==="material"&&r2.title==="習作第 2 課"&&r2.mode==="grade",r2);
 ok("「還沒評的全部設成：好」每位都變好",r2.filled,r2);
 ok("自訂分數 92 以分數為準（標自訂）；勾補交變 85、取消回 92",/^92（自訂）$/.test(r2.v3)&&/^85（自訂）（補交）$/.test(r2.v3late),r2);
 ok("沒交算 0，摘要寫「1 位沒交」；沒交改成好 → 自動勾補交，最高 85",/1 位沒交/.test(r2.missTxt)&&r2.v1==="85（補交）"&&r2.late1===true,r2);
 ok("再按一次同一個等第可以取消；免交不列入平均",r2.cleared&&JSON.stringify(r2.vals)==="[100,85,null,92]"&&/平均 92\.3 分/.test(r2.sum),r2);
-ok("關掉後：班級進度有「📝 作業成績」列出這份（已評 4/4、平均 92.3），習作按鈕顯示（4/4）；標成要上傳",r2.closed&&/作業成績/.test(r2.sec)&&/習作第 2 課/.test(r2.sec)&&/已評 4\/4/.test(r2.sec)&&/平均 92\.3/.test(r2.sec)&&/（4\/4）/.test(r2.btn)&&r2.dirty,r2);
+ok("關掉後：「📝 作業成績」分頁列出這份（已評 4/4、平均 92.3），習作按鈕顯示（4/4）；標成要上傳",r2.closed&&/作業成績/.test(r2.sec)&&/習作第 2 課/.test(r2.sec)&&/已評 4\/4/.test(r2.sec)&&/平均 92\.3/.test(r2.sec)&&/（4\/4）/.test(r2.btn)&&r2.dirty,r2);
 
 // 3. 手動新增（分數打法）；回家功課「📝 評分」
-const r3=JSON.parse(await d.ev(`window.prompt=()=>"學習單：認識排笛";document.querySelector(".ga-new").click();${W}300${E}
+const r3=JSON.parse(await d.ev(`classroomTab="grades";render();${W}300${E}window.prompt=()=>"學習單：認識排笛";document.querySelector(".ga-new").click();${W}300${E}
 document.querySelector('#gradeAssign .ga-mode [data-mode="score"]').click();${W}150${E}const scoreFirst=document.querySelector("#gradeAssign .ga-row").children[1].classList.contains("ga-score");
 [60,70,80,90].forEach((v,i)=>{const el=document.querySelector('#gradeAssign .ga-row[data-sid="'+__s[i]+'"] .ga-score');el.value=String(v);el.dispatchEvent(new Event("change",{bubbles:true}));});${W}200${E}
 const bad=document.querySelector('#gradeAssign .ga-row .ga-score');__alerts.length=0;bad.value="120";bad.dispatchEvent(new Event("change",{bubbles:true}));${W}150${E}
@@ -148,19 +149,19 @@ return JSON.stringify({w:cfg.weights,auto:cfg.autoRegular,note,extra,reg})`));
 ok("考試第二項設成平時的班（比例跟著上一層）：術科 40 自動算給平時，考試頁不多欄，平時分數取第二項",r7.w.practical===0&&r7.w.regular===40&&r7.auto&&/「第二項」是平時成績/.test(r7.note)&&r7.extra===null&&r7.reg===80,r7);
 
 // 8. 深色模式、iPad 直立
-await d.ev(`toggleThemeMode();${W}200${E}${go("classroom")}classroomTab="progress";render();${W}300${E}openAssignment(state.assignments[0].id);${W}300${E}`);
+await d.ev(`toggleThemeMode();${W}200${E}${go("classroom")}classroomTab="grades";render();${W}300${E}openAssignment(state.assignments[0].id);${W}300${E}`);
 const r8=JSON.parse(await d.ev(`const bright=el=>{if(!el)return "missing";const m=getComputedStyle(el).backgroundColor.match(/\\d+(\\.\\d+)?/g)||[];const [r,g,b,a]=m.map(Number);return (a===undefined||a>0.5)&&(r+g+b)/3>200};
 const res={};[["#gradeAssign .ga-modal","modal"],["#gradeAssign .ga-row","row"],[".prog-assign","sec"]].forEach(([s,k])=>{const v=bright(document.querySelector(s));if(v)res[k]=v;});
 closeAssignment();settingsTab="grading";${go("settings")}[[".gs-block","gs"]].forEach(([s,k])=>{const v=bright(document.querySelector(s));if(v)res[k]=v;});return JSON.stringify(res)`));
 ok("深色模式：作業評分視窗、作業成績、設定頁沒有亮底",Object.keys(r8).length===0,r8);
-await d.ev(`${go("classroom")}classroomTab="progress";render();${W}300${E}openAssignment(state.assignments[0].id);${W}300${E}`);await d.shot("gu-grade-dark");
+await d.ev(`${go("classroom")}classroomTab="grades";render();${W}300${E}openAssignment(state.assignments[0].id);${W}300${E}`);await d.shot("gu-grade-dark");
 await d.ev(`closeAssignment();toggleThemeMode();`);
 const p=await device("new.html",{w:820,h:1180});
-const r9=JSON.parse(await p.ev(`hideDeviceLockWarning?.();${W}300${E}const cid=classContext.classId;state.assignments=[];saveState();${go("classroom")}classroomTab="progress";render();${W}300${E}
+const r9=JSON.parse(await p.ev(`hideDeviceLockWarning?.();${W}300${E}const cid=classContext.classId;state.assignments=[];saveState();${go("classroom")}classroomTab="grades";render();${W}300${E}
 window.prompt=()=>"直立測試作業";document.querySelector(".ga-new").click();${W}300${E}const m=document.querySelector("#gradeAssign .ga-modal").getBoundingClientRect();
 const rowsFit=[...document.querySelectorAll("#gradeAssign .ga-row")].every(r=>r.scrollWidth<=r.clientWidth+2);const w1=document.documentElement.scrollWidth>innerWidth+1;closeAssignment();
 settingsTab="grading";${go("settings")}const w2=document.documentElement.scrollWidth>innerWidth+1;return JSON.stringify({fit:m.left>=-1&&m.right<=innerWidth+1,rowsFit,w1,w2})`));
 ok("iPad 直立：作業評分視窗、設定頁不超出畫面",r9.fit&&r9.rowsFit&&!r9.w1&&!r9.w2,r9);
-await p.ev(`${go("classroom")}classroomTab="progress";render();${W}300${E}window.prompt=()=>"直立測試作業";document.querySelector(".ga-new").click();${W}300${E}`);await p.shot("gu-ipad-grade");
+await p.ev(`${go("classroom")}classroomTab="grades";render();${W}300${E}window.prompt=()=>"直立測試作業";document.querySelector(".ga-new").click();${W}300${E}`);await p.shot("gu-ipad-grade");
 
 console.log("errs",d.errs,p.errs,"fails",fail);done(fail||d.errs.length||p.errs.length?1:0);

@@ -33,13 +33,14 @@ ok("切「全部班級」：別校的班也列出來（前面寫學校名），�
 ok("只有這班有紀錄時，不顯示跨班比較",r1.single,r1);
 
 // 2. 作業沒交
-const r2=JSON.parse(await d.ev(`const a1=ensureAssignment({title:"作業一"}),a2=ensureAssignment({title:"作業二"}),a3=ensureAssignment({title:"作業三"});
+const r2=JSON.parse(await d.ev(`classroomTab="grades";render();${W}300${E}const onProgress=(()=>{classroomTab="progress";render();return !!document.querySelector("#classroomBody .prog-assign")})();classroomTab="grades";render();${W}200${E}const tabBtn=[...document.querySelectorAll(".classroom-tabs button")].find(b=>/作業成績/.test(b.innerText))?.classList.contains("active");const a1=ensureAssignment({title:"作業一"}),a2=ensureAssignment({title:"作業二"}),a3=ensureAssignment({title:"作業三"});
 a1.scores={[__s[0]]:{g:"missing"},[__s[1]]:{g:"missing"},[__s[2]]:{g:"good"}};a2.scores={[__s[0]]:{g:"missing"},[__s[1]]:{s:80,late:true},[__s[2]]:{g:"good"}};a3.scores={[__s[0]]:{g:"ok"},[__s[1]]:{g:"exempt"}};saveState();render();${W}300${E}
 const sec=document.querySelector(".prog-assign");const often=${T(".prog-assign .ga-often")};
 const row=t=>[...sec.querySelectorAll(".ga-assign")].find(x=>x.innerText.includes(t))?.querySelector(".ga-miss-names")?.innerText||"";
 const name=id=>findById(state.students,id).name;
 ${go("stats")}statsTab="care";render();${W}300${E}const care=[...document.querySelectorAll(".care-row")].map(x=>x.dataset.sid+"="+x.innerText.replace(/\\s+/g," "));
-return JSON.stringify({often,r1:row("作業一"),r2:row("作業二"),r3:row("作業三"),n0:name(__s[0]),n1:name(__s[1]),care,s0:__s[0],s1:__s[1]})`));
+return JSON.stringify({onProgress,tabBtn,often,r1:row("作業一"),r2:row("作業二"),r3:row("作業三"),n0:name(__s[0]),n1:name(__s[1]),care,s0:__s[0],s1:__s[1]})`));
+ok("作業成績在自己的「📝 作業成績」分頁，不在班級進度裡",r2.tabBtn===true&&r2.onProgress===false,r2);
 ok("每份作業列出沒交的名字；補交的不算沒交",r2.r1===`沒交：${r2.n0}、${r2.n1}`&&r2.r2===`沒交：${r2.n0}`&&r2.r3==="",r2);
 ok("上面列出「這學期沒交 2 份以上：○○（2 份）」，只沒交 1 份的不列",r2.often===`⚠️ 這學期沒交 2 份以上：${r2.n0}（2 份）`,r2);
 ok("「需要關心」也列出「作業沒交 2 份」",r2.care.some(x=>x.startsWith(r2.s0+"=")&&/作業沒交 2 份/.test(x))&&!r2.care.some(x=>x.startsWith(r2.s1+"=")&&/作業沒交/.test(x)),r2.care);
@@ -70,7 +71,7 @@ await d.ev(`document.querySelector(".prog-compare").open=true;document.querySele
 // 4. 深色、iPad
 await d.ev(`toggleThemeMode();${W}200${E}render();${W}300${E}openLearnedBy(state.classMaterials.find(x=>x.title==="老鷹之歌"&&x.classId===__cid).id);${W}300${E}document.querySelector('#learnedBy .lb-row').click();${W}150${E}`);
 const r4=JSON.parse(await d.ev(`const bright=el=>{if(!el)return "missing";const m=getComputedStyle(el).backgroundColor.match(/\\d+(\\.\\d+)?/g)||[];const [r,g,b,a]=m.map(Number);return (a===undefined||a>0.5)&&(r+g+b)/3>200};
-const res={};[["#learnedBy .lb-modal","modal"],["#learnedBy .lb-row.on","on"],["#learnedBy .lb-row:not(.on)","off"],[".prog-assign .ga-often","often"],[".prog-compare","cmp"]].forEach(([s,k])=>{const v=bright(document.querySelector(s));if(v)res[k]=v;});
+const res={};[["#learnedBy .lb-modal","modal"],["#learnedBy .lb-row.on","on"],["#learnedBy .lb-row:not(.on)","off"],[".prog-compare","cmp"]].forEach(([s,k])=>{const v=bright(document.querySelector(s));if(v)res[k]=v;});closeLearnedBy();classroomTab="grades";render();${W}300${E}{const v=bright(document.querySelector(".prog-assign .ga-often"));if(v)res.often=v;}classroomTab="progress";render();${W}200${E}
 closeLearnedBy();toggleThemeMode();return JSON.stringify(res)`));
 ok("深色模式：誰學會了視窗、沒交提醒、跨班比較沒有亮底",Object.keys(r4).length===0,r4);
 const p=await device("new.html",{w:820,h:1180});

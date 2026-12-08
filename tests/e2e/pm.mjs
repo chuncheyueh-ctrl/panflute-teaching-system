@@ -98,9 +98,9 @@ await d.ev(`document.querySelector(".prog-add").scrollIntoView({block:"start"})`
 // 8. 深色模式：新加的區塊沒有大塊亮底
 await d.ev(`state.classMaterials.push({id:"pm_p",classId:__cid,schoolId:"",termId:classContext.termId,date:today(),type:"score",title:"印好的譜",note:"",status:"prepared",learnedDate:"",at:"9"});saveState();toggleThemeMode();${W}200${E}classroomTab="progress";render();${W}300${E}`);
 const r8=JSON.parse(await d.ev(`const bright=el=>{if(!el)return "missing";const m=getComputedStyle(el).backgroundColor.match(/\\d+(\\.\\d+)?/g)||[];const [r,g,b,a]=m.map(Number);const img=getComputedStyle(el).backgroundImage;return (a===undefined||a>0.5)&&(r+g+b)/3>200||/rgb\\((2[0-4]\\d|25[0-5]), (2[0-4]\\d|25[0-5]), (2[0-4]\\d|25[0-5])\\)/.test(img)&&!/var/.test(img)};
-const res={};[[".mat-prepared .mat-prep","prep"],["#lessonImagesCard","images"],["#preparedReminder","rem"]].forEach(([s,k])=>{const v=bright(document.querySelector(s));if(v)res[k]=v;});
+const res={};[[".mat-prepared .mat-prep","prep"],["#lessonImagesCard","images"]].forEach(([s,k])=>{const v=bright(document.querySelector(s));if(v)res[k]=v;});if(document.getElementById("preparedReminder"))res.dupOnProgress=true;classroomTab="rollcall";render();${W}300${E}{const v=bright(document.getElementById("preparedReminder"));if(v)res.rem=v;}
 classroomTab="notes";render();${W}300${E}const v=bright(document.getElementById("lessonProgressStrip"));if(v)res.strip=v;return JSON.stringify(res)`));
-ok("深色模式：印好還沒發、照片區、提醒、課程紀錄摘要都沒有大塊亮底",Object.keys(r8).length===0,r8);
+ok("深色模式：印好還沒發、照片區、提醒（點名頁）、課程紀錄摘要都沒有大塊亮底；班級進度頁不重複顯示上方的「印好還沒發」提醒",Object.keys(r8).length===0,r8);
 await d.ev(`classroomTab="progress";render();${W}300${E}document.querySelector(".prog-add").scrollIntoView({block:"start"})`);await d.shot("pm-dark");
 await d.ev(`toggleThemeMode();`);
 

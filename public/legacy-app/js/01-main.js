@@ -5409,6 +5409,7 @@ function renderClassroom(){
           <button class="${classroomTab==='attendance'?'active':''}" onclick="classroomTab='attendance'; render()">出席表</button>
           <button class="${classroomTab==='notes'?'active':''}" onclick="classroomTab='notes'; render()">課程紀錄</button>
           <button class="${classroomTab==='progress'?'active':''}" onclick="classroomTab='progress'; render()">📚 班級進度</button>
+          <button class="${classroomTab==='grades'?'active':''}" onclick="classroomTab='grades'; render()">📝 作業成績</button>
         </div>
         <div id="classroomBody"></div>
       </section>
@@ -5419,6 +5420,14 @@ function renderClassroom(){
   if(classroomTab === "attendance") renderClassroomAttendanceTable(students);
   if(classroomTab === "notes") renderClassroomNotes(note, previousNotes);
   if(classroomTab === "progress") renderClassroomProgress(students);
+  if(classroomTab === "grades") renderClassroomGrades();
+}
+/* 2026-12-08 作業成績從「班級進度」搬到自己的分頁 */
+function renderClassroomGrades(){
+  const container = document.getElementById("classroomBody");
+  const cid = classContext.classId;
+  if(!cid){ container.innerHTML = `<div class="note">請先選擇班級。</div>`; return; }
+  container.innerHTML = `<div class="progress-wrap grades-wrap">${renderAssignmentsSection(cid)}</div>`;
 }
 
 /* =========================================================
@@ -6495,7 +6504,6 @@ function lessonImagesHtml(){
         <input type="file" accept="image/*,application/pdf,.pdf" multiple hidden onchange="addLessonImages(this.files); this.value=''">
       </label>
     </div>
-    <div class="small-muted">${escapeHtml(className(cid))}｜${escapeHtml(date)}。學習單、譜可以拍一張或選 PDF 存起來，之後就知道這堂課發的是哪一張。</div>
     ${mine.length ? `<div class="lesson-image-grid">${mine.map(x=>`
       <div class="lesson-image-item">
         ${lessonImageThumb(x,false)}
@@ -6503,8 +6511,8 @@ function lessonImagesHtml(){
           <input class="lesson-image-caption" value="${escapeHtml(x.caption || "")}" placeholder="說明，例如：節奏學習單 第3張" aria-label="說明" oninput="setLessonImageCaption('${x.id}',this.value)">
           <button type="button" class="lesson-image-del" aria-label="刪除這張" title="刪除這張" onclick="deleteLessonImage('${x.id}')">🗑</button>
         </div>
-      </div>`).join("")}</div>` : `<div class="note lesson-image-empty">這堂課還沒有照片。</div>`}
-    ${earlier.length ? `<div class="small-muted lesson-image-more">以前的學習單和照片在下面「📅 每堂紀錄」裡，按縮圖可以放大。</div>` : ""}`;
+      </div>`).join("")}</div>` : `<div class="small-muted lesson-image-empty">這堂課還沒有照片。</div>`}
+    ${earlier.length && !mine.length ? `<div class="small-muted lesson-image-more">以前的在「📅 每堂紀錄」。</div>` : ""}`;
 }
 /* 上次上課提醒（2026-12-01，12-01 改版）
    - 只看「上一堂課」：這個班在目前日期之前最近一次有點名（或有發學習單、寫回家功課）的那天。
@@ -6560,6 +6568,8 @@ function lastLessonReminderHtml(compact){
 function preparedReminderHtml(compact){
   const list = typeof preparedMaterials === "function" ? preparedMaterials(classContext.classId) : [];
   if(!list.length) return "";
+  /* 班級進度分頁的「今天」卡片裡已經有，不重複顯示 */
+  if(!compact && typeof classroomTab !== "undefined" && classroomTab === "progress") return "";
   return `<section class="${compact ? "llr-compact" : "card col-12"} prepared-reminder" id="preparedReminder" role="note">
     <div class="llr-head"><span>🖨️ 印好還沒發（${list.length}）</span></div>
     <div class="prep-rem-list">${list.map(m=>`<span class="mat-prep" data-mid="${escapeHtml(m.id)}">${materialType(m.type).icon} ${escapeHtml(materialLine(m))}<button type="button" class="mat-give" onclick="giveMaterialToday('${escapeHtml(m.id)}')">今天發了 ✓</button></span>`).join("")}</div>
@@ -7431,7 +7441,7 @@ function renderClassroomProgress(students){
   container.innerHTML = `
     <div class="progress-wrap">
       <section class="prog-sec prog-add">
-        <h3>➕ 今天（${escapeHtml(md(date))}）發了什麼、學了什麼</h3>
+        <h3>📝 今天（${escapeHtml(md(date))}）發了什麼、學了什麼</h3>
         <div class="mat-types" role="group" aria-label="種類">${MATERIAL_TYPES.map(t=>`<button type="button" class="mat-type ${dt===t.id ? "on" : ""}" data-type="${t.id}" onclick="setMaterialDraftType('${t.id}')">${t.icon} ${t.name}</button>`).join("")}</div>
         <div class="mat-form ${showNote ? "has-note" : ""}">
           <input id="materialTitle" list="materialTitleList" placeholder="${dt==="score" ? "譜的名稱，例如：小星星" : dt==="workbook" ? "例如：習作第 3 課" : dt==="song" ? "例如：長音 4 拍、Do Re Mi" : "名稱"}" value="${escapeHtml(materialDraft.title)}" oninput="materialDraft.title=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();addClassMaterial()}">
@@ -7451,12 +7461,13 @@ function renderClassroomProgress(students){
         </div>
         ${prepared.length ? `<div class="mat-prepared"><b>🖨️ 印好還沒發（${prepared.length}）</b>
           <div class="mat-prep-list">${prepared.map(m=>`<span class="mat-prep" data-mid="${escapeHtml(m.id)}">${materialType(m.type).icon} ${escapeHtml(materialLine(m))}<button type="button" class="mat-give" onclick="giveMaterialToday('${escapeHtml(m.id)}')">今天發了 ✓</button><button type="button" class="mat-mini" aria-label="刪除" onclick="deleteClassMaterial('${escapeHtml(m.id)}')">刪</button></span>`).join("")}</div></div>` : ""}
-        ${todays.length ? `<div class="mat-today"><b>今天記錄的</b><ul class="mat-list">${todays.map(m=>materialItemHtml(m)).join("")}</ul></div>` : ""}
-        <div class="story-card lesson-images-card prog-images" id="lessonImagesCard">${lessonImagesHtml()}</div>
+        <div class="prog-today-row">
+          ${todays.length ? `<div class="mat-today"><b>今天記錄的</b><ul class="mat-list">${todays.map(m=>materialItemHtml(m)).join("")}</ul></div>` : `<div class="mat-today mat-today-empty"><b>今天記錄的</b><div class="small-muted">還沒有。上面打名稱按「＋ 記錄」。</div></div>`}
+          <div class="lesson-images-card prog-images" id="lessonImagesCard">${lessonImagesHtml()}</div>
+        </div>
       </section>
 
-      ${renderAssignmentsSection(cid)}
-
+      <div class="prog-cols">
       <section class="prog-sec prog-summary">
         <div class="prog-sum-head">
           <h3>📋 這班的曲目清單</h3>
@@ -7467,7 +7478,7 @@ function renderClassroomProgress(students){
         </div>
         ${all.length ? `
         <div class="prog-filters" role="group" aria-label="篩選">${filters.map(f=>`<button type="button" class="prog-filter ${materialFilter===f.id ? "on" : ""}" data-f="${f.id}" onclick="materialFilter='${f.id}';renderClassroomBodyKeepScroll()">${f.name} <b>${f.n}</b></button>`).join("")}</div>
-        <div class="small-muted">標籤點一下換下一個狀態（發下去了 → 練習中 → 學會了）；每筆右邊的「⋯」裡可以直接選狀態、加照片、改名稱、刪除。學會了的日期是學會那天。</div>
+        <div class="small-muted">點狀態標籤換下一個；「⋯」可以改名稱、加照片、刪除。</div>
         ${shown.length ? `<ul class="mat-list prog-list">${shown.map(m=>materialItemHtml(m, {date:true, noPhotos:true})).join("")}</ul>` : `<div class="small-muted">沒有。</div>`}` : ""}
         ${all.length ? "" : `<div class="note">這個範圍還沒有曲目或譜的紀錄。從上面「今天發了什麼」開始記，這裡會自動整理。</div>`}
         ${renderProgressCompare(cid, termId)}
@@ -7475,11 +7486,11 @@ function renderClassroomProgress(students){
 
       <section class="prog-sec prog-days">
         <h3>📅 每堂紀錄${s.images ? `<span class="prog-img-count">📎 學習單／照片 ${s.images} 張</span>` : ""}</h3>
-        <div class="small-muted">每一堂發了什麼、學了什麼，以及那天的學習單和照片。</div>
         ${s.dates.length ? `
         <div class="prog-timeline">${s.dates.slice(0, RECENT).map(dayHtml).join("")}</div>
         ${s.dates.length > RECENT ? `<details class="prog-more"><summary>看全部（還有 ${s.dates.length - RECENT} 堂）</summary><div class="prog-timeline">${s.dates.slice(RECENT).map(dayHtml).join("")}</div></details>` : ""}` : `<div class="note">這個範圍還沒有紀錄。</div>`}
       </section>
+      </div>
 
       <section class="prog-sec prog-helpers">
         <div class="helper-line"><b>🎵 音樂小老師</b>
