@@ -1,0 +1,123 @@
+import {start,device} from "./lib.mjs"; const done=await start(); setTimeout(()=>{console.log("TIMEOUT");done(1)},150000);
+let fail=0;const ok=(n,c,x="")=>{console.log(c?"PASS":"FAIL",n,c?"":JSON.stringify(x));if(!c)fail++};
+/* 2026-12-08 出席表重新設計
+   - 點空白格打勾；點有狀態的格子跳出小選單（出席／假／病／遲／缺／清除）；還沒到的日期點了也是跳選單
+   - 點日期標題：全班到齊、設成放假
+   - 放假日：整欄直排寫原因；可以只套這班／整間學校／所有課；學校和全部的假只出現在這班上課的星期幾；
+     那天已經點過名就不能設成放假；可以只有這班改回上課，或整個假日刪除；放假日不算上課日
+   - 出席率只算已點名的課；今天欄標色、打開時捲到今天；同一班重畫時捲動位置不跳走；日期設定收起來 */
+const W=`await new Promise(r=>setTimeout(r,`, E=`));`;
+const dayStr=off=>`(()=>{const x=new Date(today()+"T00:00:00");x.setDate(x.getDate()+(${off}));return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")})()`;
+const d=await device("new.html",{w:1180,h:820});
+await d.ev(`hideDeviceLockWarning?.();localStorage.setItem("bt_backup_file_snooze_until",String(Date.now()+864e6));${W}300${E}
+window.__cid=classContext.classId;window.__ids=studentsByClass(__cid).map(s=>s.id);window.__D=k=>({m70:${dayStr(-70)},m14:${dayStr(-14)},m7:${dayStr(-7)},t:today(),p7:${dayStr(7)},p14:${dayStr(14)}})[k];
+document.querySelector('.nav button[data-page="classroom"]').click();${W}300${E}
+classContext.date=today();generateWeeklyClassDates(classContext.termId,__cid,__D("m14"),4);classroomTab="attendance";render();${W}300${E}`);
+const cell=(sid,date)=>`[...document.querySelectorAll("#attWrap .attendance-cell")].find(b=>(b.getAttribute("onclick")||"").includes("'"+${sid}+"','"+${date}+"'"))`;
+const head=date=>`document.querySelector('#attWrap th[data-date="'+${date}+'"] .att-head')`;
+const pop=`document.getElementById("attPop")`;
+
+// 1. 版面
+const r1=JSON.parse(await d.ev(`const det=document.querySelector("details.att-dates");
+return JSON.stringify({oldNote:/整學期出席表/.test(document.getElementById("classroomBody").innerText),detOpen:det?.open,sum:det?.querySelector("summary")?.innerText,
+ cols:document.querySelectorAll("#attWrap th[data-date]").length,todayTh:!!document.querySelector('#attWrap th.att-today[data-date="'+today()+'"]'),
+ todayTd:document.querySelectorAll("#attWrap td.att-today").length,chips:document.querySelector(".attendance-summary").innerText,rate:document.querySelector("#attWrap td.att-name .small-muted").innerText,
+ future:document.querySelectorAll('#attWrap td.att-future .attendance-cell').length,n:__ids.length})`));
+ok("版面：黃色說明拿掉；日期設定收成一行「📅 上課日期：4 堂」；今天那一欄標色；還沒到的日期變淡；上面今天的點名數字照舊",!r1.oldNote&&r1.detOpen===false&&/上課日期：4 堂/.test(r1.sum)&&r1.cols===4&&r1.todayTh&&r1.todayTd===r1.n+1&&r1.future===r1.n&&new RegExp(`今日總人數 ${r1.n}[\\s\\S]*未點名 ${r1.n}`).test(r1.chips)&&/還沒點名/.test(r1.rate),r1);
+
+// 2. 點空白格 → 直接打勾；點已打勾 → 選單 → 假；再點 → 清除（點數還原）
+const r2=JSON.parse(await d.ev(`const sid=__ids[0];const p0=Number(state.points[sid])||0;
+${cell("sid",'__D("m14")')}.click();${W}200${E}const st1=attendanceStatus(sid,__cid,__D("m14"));const p1=Number(state.points[sid])||0;const noPop1=!${pop};
+const rate1=document.querySelector("#attWrap td.att-name .small-muted").innerText;
+${cell("sid",'__D("m14")')}.click();${W}100${E}const pp=${pop};const btns=[...pp.querySelectorAll(".att-pop-btn")].map(b=>b.innerText.trim());const on=pp.querySelector(".att-pop-btn.on")?.innerText.trim();
+[...pp.querySelectorAll(".att-pop-btn")].find(b=>b.innerText.trim()==="假").click();${W}200${E}const st2=attendanceStatus(sid,__cid,__D("m14"));const p2=Number(state.points[sid])||0;const gone=!${pop};
+const txt2=${cell("sid",'__D("m14")')}.innerText;const rate2=document.querySelector("#attWrap td.att-name .small-muted").innerText;
+${cell("sid",'__D("m14")')}.click();${W}100${E}[...${pop}.querySelectorAll(".att-pop-btn")].find(b=>b.innerText.trim()==="清除").click();${W}200${E}
+return JSON.stringify({p0,st1,p1,noPop1,rate1,btns,on,st2,p2,gone,txt2,rate2,st3:attendanceStatus(sid,__cid,__D("m14")),p3:Number(state.points[sid])||0,dirty:syncStatus.dirty,ap:Number(state.settings.attendPoint||0)})`));
+ok("點空白格直接打勾（不跳選單），點數加上去，出席率只算已點名的課（100%）",r2.st1==="present"&&r2.noPop1&&r2.p1===r2.p0+r2.ap&&/出席率 100%/.test(r2.rate1),r2);
+ok("點已打勾的格子跳出選單：✓出席 假 病 遲 缺 清除，目前狀態有標示",JSON.stringify(r2.btns)===JSON.stringify(["✓ 出席","假","病","遲","缺","清除"])&&r2.on==="✓ 出席",r2);
+ok("選「假」：改成請假、選單關掉、格子顯示「假」、出席點數收回",r2.st2==="leave"&&r2.gone&&r2.txt2==="假"&&r2.p2===r2.p0&&/出席率 0%/.test(r2.rate2),r2);
+ok("選「清除」：回到未點名，點數跟原本一樣，標成要上傳",r2.st3===""&&r2.p3===r2.p0&&r2.dirty,r2);
+
+// 3. 還沒到的日期：點了跳選單（可以先記請假），不會直接打勾；點選單外面會關掉
+const r3=JSON.parse(await d.ev(`const sid=__ids[1];${cell("sid",'__D("p7")')}.click();${W}100${E}const opened=!!${pop};const st0=attendanceStatus(sid,__cid,__D("p7"));
+document.body.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true}));${W}50${E}const closed=!${pop};
+${cell("sid",'__D("p7")')}.click();${W}100${E}[...${pop}.querySelectorAll(".att-pop-btn")].find(b=>b.innerText.trim()==="假").click();${W}200${E}
+return JSON.stringify({opened,st0,closed,st:attendanceStatus(sid,__cid,__D("p7"))})`));
+ok("還沒到的日期點了跳選單、不會直接打勾，可以先記請假；點外面選單關掉",r3.opened&&r3.st0===""&&r3.closed&&r3.st==="leave",r3);
+
+// 4. 日期標題 → 全班到齊
+const r4=JSON.parse(await d.ev(`setAttendance(__ids[2],__cid,__D("m7"),"sick");${W}200${E}${head('__D("m7")')}.click();${W}100${E}
+const t=${pop}.innerText;[...${pop}.querySelectorAll(".att-pop-btn")].find(b=>/全班到齊/.test(b.innerText)).click();${W}300${E}
+const sts=__ids.map(id=>attendanceStatus(id,__cid,__D("m7")));const i=[...document.querySelectorAll("#attWrap th[data-date]")].findIndex(th=>th.dataset.date===__D("m7"));
+const tot=document.querySelectorAll("#attWrap .att-total-row td")[i+1]?.innerText;
+${head('__D("p7")')}.click();${W}100${E}const futTxt=${pop}.innerText;
+return JSON.stringify({t,sts,tot,futTxt,n:__ids.length})`));
+ok("點日期標題 →「✓ 全班到齊（N 人還沒點）」：還沒點的都打勾，已經記病假的不動，最下面出席人數更新",new RegExp(`全班到齊（${r4.n-1} 人還沒點）`).test(r4.t)&&r4.sts.filter(s=>s==="present").length===r4.n-1&&r4.sts[2]==="sick"&&r4.tot===`${r4.n-1}/${r4.n}`,r4);
+ok("還沒到的日期，標題選單沒有「全班到齊」，只能設放假",!/全班到齊/.test(r4.futTxt)&&/這天放假/.test(r4.futTxt),r4);
+
+// 5. 設成放假（颱風假 → 預設整間學校）
+await d.ev(`window.__cid2=state.classes.find(c=>c.id!==__cid&&c.schoolId===state.classes.find(x=>x.id===__cid).schoolId)?.id;
+ if(!__cid2){const c=state.classes.find(x=>x.id===__cid);const n={...c,id:makeId(),name:"同校別班"};state.classes.push(n);window.__cid2=n.id;}
+ const sch={id:makeId(),name:"別的學校",active:true};state.schools.push(sch);const c3={...state.classes.find(x=>x.id===__cid),id:makeId(),name:"別校班",schoolId:sch.id};state.classes.push(c3);window.__cid3=c3.id;
+ generateWeeklyClassDates(classContext.termId,__cid2,__D("m14"),4);generateWeeklyClassDates(classContext.termId,__cid3,__D("m14"),4);
+ const c4={...state.classes.find(x=>x.id===__cid),id:makeId(),name:"別天上課班"};state.classes.push(c4);window.__cid4=c4.id;generateWeeklyClassDates(classContext.termId,__cid4,${dayStr(-13)},4);
+ classContext.classId=__cid;classroomTab="attendance";render();${W}300${E}`);
+const r5=JSON.parse(await d.ev(`setAttendance(__ids[0],__cid,__D("t"),"present");${W}200${E}${head('__D("t")')}.click();${W}100${E}[...${pop}.querySelectorAll(".att-pop-btn")].find(b=>/這天放假/.test(b.innerText)).click();${W}200${E}
+const refused=!document.getElementById("attModal");
+${head('__D("m14")')}.click();${W}100${E}[...${pop}.querySelectorAll(".att-pop-btn")].find(b=>/這天放假/.test(b.innerText)).click();${W}200${E}
+const m=document.getElementById("attModal");const reasons=[...m.querySelectorAll(".att-reason")].map(b=>b.innerText);const def=m.querySelector('input[name="attHolScope"]:checked').value;
+const ty=[...m.querySelectorAll(".att-reason")].find(b=>b.innerText==="颱風假");ty.click();const sc=m.querySelector('input[name="attHolScope"]:checked').value;
+m.querySelector("#attHolNote").value="凱米颱風";[...m.querySelectorAll("button")].find(b=>b.innerText==="確定").click();${W}300${E}
+const td=document.querySelector("#attWrap td.att-hol-td");const thH=document.querySelector('#attWrap th.att-hol-head[data-date="'+__D("m14")+'"]');
+return JSON.stringify({refused,reasons,def,sc,txt:td?.innerText.replace(/\\s+/g,""),rs:td?.getAttribute("rowspan"),wm:td&&getComputedStyle(td.querySelector(".att-hol-text")).writingMode,thH:thH?.innerText,
+ cells:document.querySelectorAll('#attWrap .attendance-cell').length,cols:document.querySelectorAll("#attWrap th[data-date]").length,
+ inDates:getClassDates(classContext.termId,__cid).includes(__D("m14")),c2:getClassDates(classContext.termId,__cid2).includes(__D("m14")),c3:getClassDates(classContext.termId,__cid3).includes(__D("m14")),
+ c2show:attHolidaysFor(classContext.termId,__cid2,getClassDates(classContext.termId,__cid2)).length,sum:document.querySelector("details.att-dates summary").innerText,chips:document.querySelector(".attendance-summary").innerText,
+ h:state.classHolidays[0],n:__ids.length,dirty:syncStatus.dirty})`));
+ok("那天已經點過名就不能設成放假（不會打開設定）",r5.refused,r5);
+ok("放假原因有：國定假日、颱風假、學校活動、補假、老師請假、其他；選颱風假自動改成「整間學校」",JSON.stringify(r5.reasons)===JSON.stringify(["國定假日","颱風假","學校活動","補假","老師請假","其他"])&&r5.def==="all"&&r5.sc==="school",r5);
+ok("設好後那一欄整欄合併、直排寫「🏖 颱風假・凱米颱風」，標題寫放假，不能點名；日期沒有被刪掉",r5.txt==="🏖颱風假・凱米颱風"&&Number(r5.rs)===r5.n+1&&/vertical/.test(r5.wm)&&/放假/.test(r5.thH)&&r5.cols===4&&r5.cells===r5.n*3&&r5.h.reason==="颱風假"&&r5.h.note==="凱米颱風"&&r5.h.scope==="school"&&r5.dirty,r5);
+ok("放假日不算上課日：這班和同校別班都不算；別的學校照常上課",!r5.inDates&&!r5.c2&&r5.c2show===1&&r5.c3,r5);
+ok("日期列寫出放假天數",/上課日期：3 堂.*放假 1 天/.test(r5.sum),r5);
+
+// 6. 點放假欄：只有這班改回上課 → 這班回來、同校別班還是放假；再設回來後整個刪除
+const r6=JSON.parse(await d.ev(`document.querySelector("#attWrap .att-hol").click();${W}100${E}const t=${pop}.innerText;
+[...${pop}.querySelectorAll(".att-pop-btn")].find(b=>/只有這班改回上課/.test(b.innerText)).click();${W}300${E}
+const back=getClassDates(classContext.termId,__cid).includes(__D("m14"));const hol=!!document.querySelector("#attWrap td.att-hol-td");const c2=getClassDates(classContext.termId,__cid2).includes(__D("m14"));
+classContext.classId=__cid2;render();${W}200${E}const c2td=document.querySelector("#attWrap td.att-hol-td")?.innerText.replace(/\\s+/g,"");
+document.querySelector("#attWrap .att-hol").click();${W}100${E}[...${pop}.querySelectorAll(".att-pop-btn")].find(b=>/刪除這個假日/.test(b.innerText)).click();${W}300${E}
+const c2after=getClassDates(classContext.termId,__cid2).includes(__D("m14"));classContext.classId=__cid;render();${W}200${E}
+return JSON.stringify({t,back,hol,c2,c2td,c2after,left:state.classHolidays.length})`));
+ok("點放假欄看到原因和範圍；「只有這班改回上課」→ 這班恢復上課，同校別班還是放假",/颱風假・凱米颱風/.test(r6.t)&&/放假範圍：.*全部班級/.test(r6.t)&&r6.back&&!r6.hol&&!r6.c2&&r6.c2td==="🏖颱風假・凱米颱風",r6);
+ok("「刪除這個假日」→ 整個假日拿掉，別班也恢復上課",r6.c2after&&r6.left===0,r6);
+
+// 7. 國定假日（所有課）只出現在這班上課的星期幾；刪掉的日期可以從「加放假日」補成放假
+const r7=JSON.parse(await d.ev(`removeClassDate(classContext.termId,__cid,__D("p14"));${W}200${E}
+document.querySelector("details.att-dates summary").click();${W}100${E}const open1=document.querySelector("details.att-dates").open;
+document.getElementById("attHolidayDate").value=__D("p7");[...document.querySelectorAll("details.att-dates button")].find(b=>/加放假日/.test(b.innerText)).click();${W}200${E}
+let m=document.getElementById("attModal");const blockP7=!m;
+document.getElementById("attHolidayDate").value=__D("p14");[...document.querySelectorAll("details.att-dates button")].find(b=>/加放假日/.test(b.innerText)).click();${W}200${E}
+m=document.getElementById("attModal");m.querySelector("#attHolNote").value="元旦";[...m.querySelectorAll("button")].find(b=>b.innerText==="確定").click();${W}300${E}
+const open2=document.querySelector("details.att-dates").open;const td=document.querySelector("#attWrap td.att-hol-td")?.innerText.replace(/\\s+/g,"");
+const show=id=>attHolidaysFor(classContext.termId,id,getClassDates(classContext.termId,id)).map(h=>h.date).includes(__D("p14"));
+return JSON.stringify({open1,blockP7,open2,td,scope:state.classHolidays[0]?.scope,c3:show(__cid3),c4:show(__cid4),chip:document.querySelector(".att-chip-hol")?.innerText})`));
+ok("日期設定打開後重畫還是開著；已有請假紀錄的日子不能設放假；刪掉的日期可以補成放假（國定假日 → 所有課）",r7.open1&&r7.blockP7&&r7.open2&&r7.td==="🏖國定假日・元旦"&&r7.scope==="all"&&/國定假日・元旦/.test(r7.chip),r7);
+ok("「所有課」的假：別的學校同一天上課的班也顯示；不是那天上課的班不會出現",r7.c3&&!r7.c4,r7);
+
+// 8. 打開時捲到今天；點格子後捲動位置不跳走
+const r8=JSON.parse(await d.ev(`state.classHolidays=[];generateWeeklyClassDates(classContext.termId,__cid,__D("m70"),20);const tb=t=>[...document.querySelectorAll(".classroom-tabs button")].find(b=>b.innerText.trim()===t);tb("點名操作").click();${W}200${E}tb("出席表").click();${W}300${E}
+const w=document.getElementById("attWrap");const th=w.querySelector('th.att-today');const wr=w.getBoundingClientRect(),tr=th.getBoundingClientRect();
+const first=w.scrollLeft;const visible=tr.left>=wr.left&&tr.right<=wr.right;
+w.scrollLeft=0;w.dispatchEvent(new Event("scroll"));${W}50${E}${cell("__ids.at(-1)",'__D("m70")')}.click();${W}300${E}
+const w2=document.getElementById("attWrap");
+return JSON.stringify({first,visible,after:w2.scrollLeft,overflow:w2.scrollWidth>w2.clientWidth,st:attendanceStatus(__ids.at(-1),__cid,__D("m70"))})`));
+ok("日期多到要捲動時，打開會自動捲到今天；點了最左邊的格子，畫面不會跳回今天",r8.overflow&&r8.first>0&&r8.visible&&r8.st==="present"&&r8.after===0,r8);
+
+// 9. 放假資料存在本機、重新整理後還在
+const r9=JSON.parse(await d.ev(`state.classHolidays=[{id:"h1",date:__D("m14"),reason:"補假",note:"運動會",scope:"school",schoolId:state.classes.find(x=>x.id===__cid).schoolId,classId:__cid,exceptClassIds:[]}];saveState();${W}300${E}return JSON.stringify(1)`));
+await d.go();await d.ev(`${W}1500${E}`);
+const r9b=JSON.parse(await d.ev(`hideDeviceLockWarning?.();return JSON.stringify({h:state.classHolidays?.[0]?.note})`));
+ok("放假日存起來，重新整理後還在",r9&&r9b.h==="運動會",r9b);
+
+console.log("errs",d.errs,"fails",fail);done(fail?1:0);

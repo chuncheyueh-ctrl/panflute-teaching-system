@@ -1933,6 +1933,8 @@ function getClassDates(termId,classId){
     .map(n => n.date);
   return [...new Set([...saved, ...fromAttendance, ...fromNotes].filter(Boolean))]
     .filter(d => !hidden.includes(d))
+    /* 放假日（js/37-attendance-table.js）不算上課日；那天這班已經有點名的話仍算上課 */
+    .filter(d => !(typeof attHolidayOn === "function" && attHolidayOn(classId, d) && !attHasAttendance(classId, d)))
     .sort((a,b)=>a.localeCompare(b));
 }
 function saveClassDates(termId,classId,dates){
@@ -2272,7 +2274,7 @@ function addPoints(studentId, amount, reason){
   render();
 }
 
-function setAttendance(studentId,classId,date,status){
+function setAttendance(studentId,classId,date,status,opts){
   const pointValue = Number(state.settings.attendPoint || 0);
   const existing = state.attendance.find(a => a.studentId === studentId && a.classId === classId && a.date === date);
   const oldStatus = existing ? existing.status : "";
@@ -2312,7 +2314,7 @@ function setAttendance(studentId,classId,date,status){
   /* 2026-11-27：以前點名只存本機、沒標成「尚未上傳」，狀態列會一直顯示已同步 */
   try{ if(oldStatus !== status) markDirty("出席資料"); }catch(e){}
   saveState();
-  render();
+  if(!(opts && opts.noRender)) render();
 }
 
 function attendanceStatus(studentId,classId,date){
@@ -5856,77 +5858,7 @@ function renderClassroomRollcall(students){
   `;
 }
 
-function renderClassroomAttendanceTable(students){
-  const dates = getClassDates(classContext.termId,classContext.classId);
-  const presentToday = students.filter(s => attendanceStatus(s.id,classContext.classId,classContext.date) === "present").length;
-  const leaveToday = students.filter(s => attendanceStatus(s.id,classContext.classId,classContext.date) === "leave").length;
-  const lateToday = students.filter(s => attendanceStatus(s.id,classContext.classId,classContext.date) === "late").length;
-  const absentToday = students.filter(s => attendanceStatus(s.id,classContext.classId,classContext.date) === "absent").length;
-  const sickToday = students.filter(s => attendanceStatus(s.id,classContext.classId,classContext.date) === "sick").length;
-  const unsetToday = students.length - presentToday - leaveToday - sickToday - lateToday - absentToday;
-
-  document.getElementById("classroomBody").innerHTML = `
-    <div class="attendance-summary">
-      <span class="summary-chip">${escapeHtml(termName(classContext.termId))}</span>
-      <span class="summary-chip">今日總人數 ${students.length}</span>
-      <span class="summary-chip">出席 ${presentToday}</span>
-      <span class="summary-chip">請假 ${leaveToday}</span>
-      <span class="summary-chip">病假 ${sickToday}</span>
-      <span class="summary-chip">遲到 ${lateToday}</span>
-      <span class="summary-chip">缺席 ${absentToday}</span>
-      <span class="summary-chip">未點名 ${unsetToday}</span>
-    </div>
-
-    <div class="note">
-      這裡是「整學期出席表」。先用下方產生每週上課日，也可手動新增/刪除日期。表格中的格子可直接點擊切換：尚未點名 → 出席 → 請假 → 病假 → 遲到 → 缺席 → 尚未點名。
-    </div>
-
-    <div class="card" style="margin:12px 0">
-      <h3>📅 點名日期</h3>
-      <div class="row">
-        <div class="f4"><label>起始日期</label><input id="attendanceStartDate" type="date" value="${classContext.date}"></div>
-        <div class="f3"><label>週數</label><input id="attendanceWeeks" type="number" value="20"></div>
-        <div class="f5">
-          <button class="btn primary" onclick="generateWeeklyClassDates(classContext.termId,classContext.classId,document.getElementById('attendanceStartDate').value,document.getElementById('attendanceWeeks').value)">產生每週日期</button>
-          <button class="btn ghost" onclick="addClassDate(classContext.termId,classContext.classId,classContext.date)">加入目前日期</button>
-        </div>
-      </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
-        ${dates.map(d=>`<span class="summary-chip">${escapeHtml(d)} <button class="btn red small" onclick="removeClassDate(classContext.termId,classContext.classId,'${d}')">×</button></span>`).join("") || `<span class="small-muted">尚未建立點名日期。</span>`}
-      </div>
-    </div>
-
-    ${students.length && dates.length ? `
-      <div style="overflow:auto;max-width:100%">
-        <table class="table attendance-table attendance-grid">
-          <tr>
-            <th style="min-width:130px">姓名 / 出席率</th>
-            ${dates.map(d=>`<th style="min-width:86px">${escapeHtml(d.slice(5))}</th>`).join("")}
-          </tr>
-          ${students.map(student=>{
-            const presentCount = dates.filter(d => attendanceStatus(student.id,classContext.classId,d) === "present").length;
-            const rate = dates.length ? Math.round(presentCount / dates.length * 100) : 0;
-            return `
-              <tr>
-                <td>
-                  <b>${escapeHtml(student.name)}</b><br>
-                  <span class="small-muted">${escapeHtml(seatOf(student) || "-")}號｜出席率 ${rate}%</span>
-                </td>
-                ${dates.map(d=>{
-                  const status = attendanceStatus(student.id,classContext.classId,d);
-                  return `<td style="text-align:center">
-                    <button class="btn small ${statusClass(status)} attendance-cell" onclick="cycleAttendance('${student.id}','${classContext.classId}','${d}')">${attendanceShortText(status)}</button>
-                  </td>`;
-                }).join("")}
-              </tr>
-            `;
-          }).join("")}
-        </table>
-      </div>
-    ` : `<div class="note">請先建立日期，或確認此課程有學生。</div>`}
-  `;
-}
-
+/* renderClassroomAttendanceTable 在 js/37-attendance-table.js（2026-12-08 重新設計，含放假日） */
 function attendanceShortText(status){
   return {present:"✓",leave:"假",sick:"病",late:"遲",absent:"缺"}[status] || "—";
 }

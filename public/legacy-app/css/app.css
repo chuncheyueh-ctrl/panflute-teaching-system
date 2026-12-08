@@ -5041,3 +5041,75 @@ body.dark-mode .st111-magic-comment{
   transform:translateY(0);
 }
 
+
+/* 2026-12-08 出席表：放假日、小選單、今天欄 */
+.att-dates{margin:12px 0;padding:12px 16px}
+.att-dates>summary{cursor:pointer;font-weight:900;list-style:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.att-dates>summary::-webkit-details-marker{display:none}
+.att-dates-edit{margin-left:auto;font-size:13px;color:#2f755e;background:#e8f5ee;border-radius:999px;padding:4px 10px}
+.att-date-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.att-chip-hol{background:#eef3fb !important;color:#3d5a85 !important;border-color:#cfdcf0 !important}
+.att-hint{margin:6px 2px 8px}
+.att-wrap{overflow:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+.attendance-grid .att-name-h,.attendance-grid .att-name{min-width:130px}
+.att-wrap .attendance-grid{width:max-content;min-width:100%;table-layout:auto}
+.attendance-grid th[data-date]{min-width:68px;text-align:center;white-space:nowrap}
+.attendance-grid td.att-name{white-space:nowrap}
+.attendance-grid td{text-align:center}
+.attendance-grid td.att-name{text-align:left}
+.att-head{all:unset;cursor:pointer;display:inline-flex;flex-direction:column;align-items:center;padding:4px 8px;border-radius:10px;font-weight:900;line-height:1.2;-webkit-touch-callout:none;user-select:none}
+.att-head small{font-size:11px;font-weight:700;color:#8a8070}
+.att-head:hover,.att-head:focus-visible{background:#f1ead9}
+.attendance-grid th.att-today .att-head{background:#2f755e;color:#fff}
+.attendance-grid th.att-today .att-head small{color:#e3f4ec}
+.attendance-grid td.att-today{background:#eef8f2 !important}
+.attendance-grid .att-future .attendance-cell{opacity:.55}
+.attendance-grid th.att-future .att-head{color:#9a9183}
+.att-hol-td{background:#f2f5fa !important;vertical-align:middle;padding:4px !important}
+.att-hol{cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border-radius:12px;border:1px dashed #b9c8de;color:#3d5a85;font-weight:900;min-height:120px;justify-content:center}
+.att-hol-ic{font-size:18px}
+.att-hol-text{writing-mode:vertical-rl;text-orientation:upright;letter-spacing:2px;font-size:14px}
+.attendance-grid th.att-hol-head .att-head{color:#3d5a85}
+.att-total-row td{border-top:2px solid #e6dcc8;font-weight:900;color:#5c6b62;font-size:13px}
+.attendance-cell{-webkit-touch-callout:none;user-select:none}
+.att-pop{position:fixed;z-index:9000;background:#fffdf7;border:1px solid #e3d8c3;border-radius:14px;box-shadow:0 10px 30px rgba(60,45,20,.18);padding:10px;max-width:calc(100vw - 16px)}
+.att-pop-title{font-weight:900;margin-bottom:8px;font-size:14px}
+.att-pop-row{display:flex;gap:6px;flex-wrap:wrap}
+.att-pop-col{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.att-pop-btn{min-width:46px;min-height:40px;padding:6px 12px;border-radius:12px;border:1px solid #e3d8c3;background:#fff;font-weight:900;font-size:15px;cursor:pointer;color:#4a4033}
+.att-pop-btn.on{outline:3px solid #2f755e;outline-offset:1px}
+.att-pop-btn.status-present{background:#dff3e9;color:#2f755e;border-color:#bfe6d3}
+.att-pop-btn.status-leave{background:#eee6da;color:#6b6256;border-color:#d9cdbb}
+.att-pop-btn.status-sick{background:#efe7fb;color:#6a4fa3;border-color:#d6c7f0}
+.att-pop-btn.status-late{background:#e6efff;color:#335aa8;border-color:#bad0ff}
+.att-pop-btn.status-absent{background:#fdeaea;color:#b94a4a;border-color:#f3c2c2}
+.att-pop-clear{color:#b94a4a}
+.att-pop-hol{background:#eef3fb;color:#3d5a85;border-color:#cfdcf0}
+.att-modal{position:fixed;inset:0;z-index:9001;background:rgba(40,30,15,.35);display:flex;align-items:center;justify-content:center;padding:16px}
+.att-modal-box{background:#fffdf7;border-radius:18px;padding:18px 20px;width:min(460px,100%);max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 20px 50px rgba(40,30,15,.25)}
+.att-modal-box h3{margin:0 0 10px}
+.att-modal-box label{display:block;font-weight:800;margin:10px 0 6px}
+.att-modal-box input#attHolNote{width:100%}
+.att-reasons{display:flex;flex-wrap:wrap;gap:6px}
+.att-reason{padding:8px 12px;border-radius:999px;border:1px solid #e3d8c3;background:#fff;font-weight:800;cursor:pointer;color:#4a4033}
+.att-reason.on{background:#3d5a85;color:#fff;border-color:#3d5a85}
+.att-scopes label{font-weight:700;margin:6px 0;display:flex;align-items:center;gap:8px}
+.att-modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+body.dark-mode .att-pop,body.dark-mode .att-modal-box{background:#2a2621;border-color:#4a4238;color:#eee4d3}
+body.dark-mode .att-pop-btn,body.dark-mode .att-reason{background:#353029;border-color:#4a4238;color:#eee4d3}
+body.dark-mode .att-hol-td{background:#262c36 !important}
+body.dark-mode .att-hol{color:#b9cbe8;border-color:#4b5c78}
+body.dark-mode .attendance-grid td.att-today{background:#24332b !important}
+body.dark-mode .att-head small{color:#a99f8e}
+body.dark-mode .att-head:hover{background:#3a342c}
+.att-pop{width:max-content}
+.att-pop button,.att-modal button{width:auto}
+.att-pop-row .att-pop-btn{flex:0 0 auto}
+.att-pop-col .att-pop-btn{width:100%;text-align:left}
+.att-reasons .att-reason{width:auto;padding:8px 14px}
+.att-scopes label{justify-content:flex-start}
+.att-scopes input[type="radio"]{width:20px !important;height:20px;flex:0 0 20px;margin:0;padding:0;box-shadow:none}
+/* 名字欄固定時把列和列之間的縫也蓋住，捲動時放假欄不會從縫裡露出來 */
+.att-wrap .attendance-grid td.att-name{box-shadow:0 -10px 0 var(--card),0 10px 0 var(--card)}
+.att-wrap .attendance-grid thead th:first-child{box-shadow:0 10px 0 var(--card)}
+body.dark-mode .att-dates-edit{background:#24332b;color:#9fd8bd}

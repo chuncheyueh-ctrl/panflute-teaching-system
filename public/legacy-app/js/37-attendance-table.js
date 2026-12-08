@@ -1,0 +1,382 @@
+/* =========================================================
+   2026-12-08 出席表重新設計
+   - 點空白格＝打勾出席；點有狀態的格子（或還沒到的日期）跳出小選單：出席／假／病／遲／缺／清除
+   - 點日期標題：全班到齊（還沒點的都打勾）、設成放假
+   - 放假日（國定假日、颱風假、學校活動、補假、老師請假…）整欄直排顯示原因，不用再把日期刪掉
+     放假可以只套這班、整間學校、或那天所有課；學校／全部的假只出現在這班平常上課的星期幾
+   - 出席率＝出席 ÷ 已點名次數（還沒上的課不算）
+   - 今天那一欄標色，打開時自動捲到今天；點日期設定收起來
+   資料：state.classHolidays = [{id,date,reason,note,scope:"class"|"school"|"all",schoolId,classId,exceptClassIds:[]}]
+   放假日不會出現在 getClassDates()（跟以前刪掉日期一樣，課綱週次照舊計算）；
+   那天這班已經有點名紀錄的話，點名紀錄優先、仍當作上課日。
+   ========================================================= */
+
+const ATT_HOLIDAY_REASONS = [
+  {v:"國定假日", scope:"all"},
+  {v:"颱風假", scope:"school"},
+  {v:"學校活動", scope:"school"},
+  {v:"補假", scope:"school"},
+  {v:"老師請假", scope:"all"},
+  {v:"其他", scope:"class"}
+];
+const ATT_STATUS_MENU = [["present","✓ 出席"],["leave","假"],["sick","病"],["late","遲"],["absent","缺"]];
+let attDatesOpen = false;
+let attLastScroll = {key:"", left:0};
+
+function attHolidayList(){
+  if(!Array.isArray(state.classHolidays)) state.classHolidays = [];
+  return state.classHolidays;
+}
+function attClassSchoolId(classId){ return findById(state.classes || [], classId)?.schoolId || ""; }
+function attHolidayCovers(h, classId){
+  if(!h || !classId) return false;
+  if((h.exceptClassIds || []).includes(classId)) return false;
+  if(h.scope === "all") return true;
+  if(h.scope === "school") return !!h.schoolId && h.schoolId === attClassSchoolId(classId);
+  return h.classId === classId;
+}
+/* 這天這班有放假嗎（不看星期幾；給 getClassDates 過濾用） */
+function attHolidayOn(classId, date){
+  const list = state.classHolidays;
+  if(!Array.isArray(list) || !list.length) return null;
+  return list.find(h => h.date === date && attHolidayCovers(h, classId)) || null;
+}
+function attHasAttendance(classId, date){
+  return (state.attendance || []).some(a => a.classId === classId && a.date === date && a.status);
+}
+function attTermRange(termId){
+  const [y, t] = String(termId || currentAcademicTermId()).split("-").map(Number);
+  const g = (Number(y) || 0) + 1911;
+  return t === 2 ? [`${g+1}-02-01`, `${g+1}-07-31`] : [`${g}-08-01`, `${g+1}-01-31`];
+}
+function attWeekday(date){ const d = new Date(date + "T00:00:00"); return isNaN(d.getTime()) ? -1 : d.getDay(); }
+function attClassWeekdays(termId, classId, dates){
+  const set = new Set((dates || []).map(attWeekday));
+  try{ ensureClassSchedule().forEach(e => { if(e && e.active !== false && e.classId === classId) set.add(Number(e.dayOfWeek)); }); }catch(e){}
+  set.delete(-1);
+  return set;
+}
+/* 出席表要顯示的放假日：在這學期內、套用到這班、而且是這班會上課的星期幾（只套這班的假一律顯示） */
+function attHolidaysFor(termId, classId, dates){
+  const [from, to] = attTermRange(termId);
+  const days = attClassWeekdays(termId, classId, dates);
+  const seen = new Set();
+  return attHolidayList()
+    .filter(h => h.date >= from && h.date <= to && attHolidayCovers(h, classId))
+    .filter(h => h.scope === "class" || days.has(attWeekday(h.date)))
+    .filter(h => !attHasAttendance(classId, h.date))
+    .filter(h => !seen.has(h.date) && seen.add(h.date));
+}
+function attHolidayLabel(h){ return h ? (h.note ? `${h.reason}・${h.note}` : h.reason) : ""; }
+function attScopeText(h){
+  if(!h) return "";
+  if(h.scope === "all") return "那天所有課";
+  if(h.scope === "school") return `${schoolName(h.schoolId)}全部班級`;
+  return `只有${className(h.classId)}`;
+}
+
+/* ---------- 小選單 ---------- */
+function attClosePop(){
+  document.getElementById("attPop")?.remove();
+  document.getElementById("attModal")?.remove();
+  document.removeEventListener("pointerdown", attPopOutside, true);
+}
+function attPopOutside(ev){
+  const p = document.getElementById("attPop");
+  if(p && !p.contains(ev.target)) attClosePop();
+}
+function attOpenPop(anchor, html){
+  attClosePop();
+  const p = document.createElement("div");
+  p.id = "attPop";
+  p.className = "att-pop";
+  p.innerHTML = html;
+  document.body.appendChild(p);
+  const r = anchor.getBoundingClientRect();
+  const w = p.offsetWidth, h = p.offsetHeight;
+  let left = Math.min(Math.max(8, r.left + r.width/2 - w/2), window.innerWidth - w - 8);
+  let top = r.bottom + 6;
+  if(top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 6);
+  p.style.left = left + "px";
+  p.style.top = top + "px";
+  setTimeout(() => document.addEventListener("pointerdown", attPopOutside, true), 0);
+}
+
+/* ---------- 點名格 ---------- */
+function attCellTap(btn, studentId, date){
+  const cid = classContext.classId;
+  const status = attendanceStatus(studentId, cid, date);
+  if(!status && date <= today()){ attClosePop(); setAttendance(studentId, cid, date, "present"); return; }
+  const name = findById(state.students, studentId)?.name || "";
+  attOpenPop(btn, `
+    <div class="att-pop-title">${escapeHtml(name)}｜${escapeHtml(date.slice(5))}</div>
+    <div class="att-pop-row">
+      ${ATT_STATUS_MENU.map(([v, label]) => `<button class="att-pop-btn ${statusClass(v)} ${status===v?"on":""}" onclick="attSetCell('${studentId}','${date}','${v}')">${label}</button>`).join("")}
+      ${status ? `<button class="att-pop-btn att-pop-clear" onclick="attSetCell('${studentId}','${date}','')">清除</button>` : ""}
+    </div>`);
+}
+function attSetCell(studentId, date, status){
+  attClosePop();
+  const cid = classContext.classId;
+  if(status){ if(attendanceStatus(studentId, cid, date) !== status) setAttendance(studentId, cid, date, status); return; }
+  attClearCell(studentId, cid, date);
+}
+function attClearCell(studentId, classId, date){
+  const ex = state.attendance.find(a => a.studentId === studentId && a.classId === classId && a.date === date);
+  if(!ex) return;
+  if(ex.status === "present"){
+    const rollback = ex.pointValue || Number(state.settings.attendPoint || 0);
+    state.points[studentId] = (Number(state.points[studentId]) || 0) - rollback;
+    state.pointLogs.push({id:makeId(), studentId, amount:-rollback, reason:"取消出席", date:new Date().toISOString()});
+  }
+  state.attendance = state.attendance.filter(a => a !== ex);
+  try{ markDirty("出席資料"); }catch(e){}
+  saveState();
+  render();
+}
+
+/* ---------- 日期標題 ---------- */
+function attHeadTap(btn, date){
+  const cid = classContext.classId;
+  const students = attCurrentStudents;
+  const unset = students.filter(s => !attendanceStatus(s.id, cid, date)).length;
+  const future = date > today();
+  attOpenPop(btn, `
+    <div class="att-pop-title">${escapeHtml(date)}（星期${SCHEDULE_WEEKDAY_NAMES[attWeekday(date)] || ""}）</div>
+    <div class="att-pop-col">
+      ${unset && !future ? `<button class="att-pop-btn status-present" onclick="attAllPresent('${date}')">✓ 全班到齊（${unset} 人還沒點）</button>` : ""}
+      ${!unset ? `<div class="small-muted">這天全班都點過名了</div>` : ""}
+      ${future && unset ? `<div class="small-muted">還沒到這天，可以先點個別學生記請假</div>` : ""}
+      <button class="att-pop-btn att-pop-hol" onclick="attHolidayDialog('${date}')">🏖 這天放假…</button>
+    </div>`);
+}
+function attAllPresent(date){
+  attClosePop();
+  const cid = classContext.classId;
+  const list = attCurrentStudents.filter(s => !attendanceStatus(s.id, cid, date));
+  list.forEach(s => setAttendance(s.id, cid, date, "present", {noRender:true}));
+  render();
+  try{ showToast(`✓ ${date.slice(5)} 全班到齊（${list.length} 人打勾）`); }catch(e){}
+}
+
+/* ---------- 放假 ---------- */
+function attHolidayDialog(date, holidayId){
+  attClosePop();
+  const cid = classContext.classId;
+  const h = holidayId ? attHolidayList().find(x => x.id === holidayId) : null;
+  if(!h && attHasAttendance(cid, date)){
+    try{ showToast("這天已經有點名紀錄。要設成放假，請先把這天的點名清掉。", {ms:5000}); }catch(e){}
+    return;
+  }
+  const sid = attClassSchoolId(cid);
+  const reason = h?.reason || "國定假日";
+  const scope = h?.scope || (ATT_HOLIDAY_REASONS.find(r => r.v === reason)?.scope || "class");
+  const m = document.createElement("div");
+  m.id = "attModal";
+  m.className = "att-modal";
+  m.innerHTML = `
+    <div class="att-modal-box" role="dialog" aria-label="設定放假">
+      <h3>🏖 ${escapeHtml(date)}（星期${SCHEDULE_WEEKDAY_NAMES[attWeekday(date)] || ""}）放假</h3>
+      <label>原因</label>
+      <div class="att-reasons">
+        ${ATT_HOLIDAY_REASONS.map(r => `<button type="button" class="att-reason ${r.v===reason?"on":""}" data-v="${r.v}" data-scope="${r.scope}" onclick="attPickReason(this)">${r.v}</button>`).join("")}
+      </div>
+      <label>補充說明（可不填）</label>
+      <input id="attHolNote" placeholder="例如：運動會補假、元旦、凱米颱風" value="${escapeHtml(h?.note || "")}">
+      <label>哪些課放假</label>
+      <div class="att-scopes">
+        <label><input type="radio" name="attHolScope" value="class" ${scope==="class"?"checked":""}> 只有${escapeHtml(className(cid))}</label>
+        ${sid ? `<label><input type="radio" name="attHolScope" value="school" ${scope==="school"?"checked":""}> ${escapeHtml(schoolName(sid))}全部班級</label>` : ""}
+        <label><input type="radio" name="attHolScope" value="all" ${scope==="all"?"checked":""}> 那天所有學校的課</label>
+      </div>
+      <div class="att-modal-actions">
+        <button class="btn ghost" onclick="attClosePop()">取消</button>
+        <button class="btn primary" onclick="attSaveHoliday('${date}','${h?.id || ""}')">確定</button>
+      </div>
+    </div>`;
+  m.addEventListener("pointerdown", ev => { if(ev.target === m) attClosePop(); });
+  document.body.appendChild(m);
+}
+function attPickReason(btn){
+  btn.parentElement.querySelectorAll(".att-reason").forEach(b => b.classList.toggle("on", b === btn));
+  const r = document.querySelector(`#attModal input[name="attHolScope"][value="${btn.dataset.scope}"]`) || document.querySelector('#attModal input[name="attHolScope"][value="class"]');
+  if(r) r.checked = true;
+}
+function attSaveHoliday(date, holidayId){
+  const m = document.getElementById("attModal");
+  if(!m) return;
+  const cid = classContext.classId;
+  const reason = m.querySelector(".att-reason.on")?.dataset.v || "其他";
+  const note = (m.querySelector("#attHolNote")?.value || "").trim().slice(0, 40);
+  const scope = m.querySelector('input[name="attHolScope"]:checked')?.value || "class";
+  const list = attHolidayList();
+  let h = holidayId ? list.find(x => x.id === holidayId) : null;
+  if(!h){ h = {id:makeId(), date, exceptClassIds:[]}; list.push(h); }
+  Object.assign(h, {reason, note, scope, schoolId: attClassSchoolId(cid), classId: cid});
+  h.exceptClassIds = (h.exceptClassIds || []).filter(x => x !== cid);
+  attClosePop();
+  try{ markDirty("放假日"); }catch(e){}
+  saveState();
+  render();
+  try{ showToast(`🏖 ${date.slice(5)} 設成放假：${attHolidayLabel(h)}`); }catch(e){}
+}
+function attHolidayTap(el, holidayId){
+  const h = attHolidayList().find(x => x.id === holidayId);
+  if(!h) return;
+  const shared = h.scope !== "class";
+  attOpenPop(el, `
+    <div class="att-pop-title">🏖 ${escapeHtml(h.date)} ${escapeHtml(attHolidayLabel(h))}</div>
+    <div class="small-muted" style="margin-bottom:8px">放假範圍：${escapeHtml(attScopeText(h))}</div>
+    <div class="att-pop-col">
+      <button class="att-pop-btn" onclick="attHolidayDialog('${h.date}','${h.id}')">✏️ 修改</button>
+      <button class="att-pop-btn" onclick="attUnHoliday('${h.id}', false)">↩️ ${shared ? "只有這班改回上課" : "改回上課"}</button>
+      ${shared ? `<button class="att-pop-btn att-pop-clear" onclick="attUnHoliday('${h.id}', true)">🗑 刪除這個假日（${escapeHtml(attScopeText(h))}）</button>` : ""}
+    </div>`);
+}
+function attUnHoliday(holidayId, all){
+  attClosePop();
+  const cid = classContext.classId;
+  const h = attHolidayList().find(x => x.id === holidayId);
+  if(!h) return;
+  if(all || h.scope === "class") state.classHolidays = attHolidayList().filter(x => x !== h);
+  else h.exceptClassIds = [...new Set([...(h.exceptClassIds || []), cid])];
+  /* 改回上課：確保這天在這班的上課日期裡 */
+  const key = classDateKey(classContext.termId, cid);
+  if(!state.hiddenDateLists) state.hiddenDateLists = {};
+  state.hiddenDateLists[key] = (state.hiddenDateLists[key] || []).filter(d => d !== h.date);
+  if(!state.classDateLists) state.classDateLists = {};
+  state.classDateLists[key] = [...new Set([...(state.classDateLists[key] || []), h.date])].sort();
+  try{ markDirty("放假日"); }catch(e){}
+  saveState();
+  render();
+}
+
+/* ---------- 出席表 ---------- */
+let attCurrentStudents = [];
+
+function renderClassroomAttendanceTable(students){
+  attClosePop();
+  attCurrentStudents = students || [];
+  const termId = classContext.termId, cid = classContext.classId;
+  const dates = getClassDates(termId, cid);
+  const holidays = attHolidaysFor(termId, cid, dates);
+  const holByDate = new Map(holidays.map(h => [h.date, h]));
+  const cols = [...new Set([...dates, ...holidays.map(h => h.date)])].sort();
+  const now = today();
+  const N = students.length;
+
+  const rows = students.map(s => {
+    let present = 0, marked = 0;
+    dates.forEach(d => { const st = attendanceStatus(s.id, cid, d); if(st){ marked++; if(st === "present") present++; } });
+    return {s, present, marked, rate: marked ? Math.round(present / marked * 100) : null};
+  });
+  const span = cols.length ? `${cols[0].slice(5)}～${cols[cols.length-1].slice(5)}` : "";
+
+  const headCell = d => {
+    const h = holByDate.get(d);
+    const cls = `${d === now ? "att-today" : ""} ${d > now ? "att-future" : ""} ${h ? "att-hol-head" : ""}`;
+    if(h) return `<th class="${cls}" data-date="${d}"><button class="att-head" onclick="attHolidayTap(this,'${h.id}')">${escapeHtml(d.slice(5))}<small>🏖 放假</small></button></th>`;
+    return `<th class="${cls}" data-date="${d}"><button class="att-head" onclick="attHeadTap(this,'${d}')">${escapeHtml(d.slice(5))}<small>${d === now ? "今天" : "星期" + (SCHEDULE_WEEKDAY_NAMES[attWeekday(d)] || "")}</small></button></th>`;
+  };
+  const bodyCell = (s, d, ri) => {
+    const h = holByDate.get(d);
+    if(h){
+      if(ri) return "";
+      return `<td class="att-hol-td" rowspan="${N + 1}"><div class="att-hol" onclick="attHolidayTap(this,'${h.id}')"><span class="att-hol-ic">🏖</span><span class="att-hol-text">${escapeHtml(attHolidayLabel(h))}</span></div></td>`;
+    }
+    const status = attendanceStatus(s.id, cid, d);
+    const cls = `${d === now ? "att-today" : ""} ${d > now ? "att-future" : ""}`;
+    return `<td class="${cls}"><button class="btn small ${statusClass(status)} attendance-cell" aria-label="${escapeHtml(s.name)} ${d} ${status ? statusText(status) : "未點名"}" onclick="attCellTap(this,'${s.id}','${d}')">${attendanceShortText(status)}</button></td>`;
+  };
+  const totalCell = d => {
+    if(holByDate.has(d)) return "";
+    const p = students.filter(s => attendanceStatus(s.id, cid, d) === "present").length;
+    const m = students.filter(s => attendanceStatus(s.id, cid, d)).length;
+    return `<td class="att-total ${d === now ? "att-today" : ""}">${m ? `${p}/${N}` : ""}</td>`;
+  };
+
+  document.getElementById("classroomBody").innerHTML = `
+    <div class="attendance-summary">
+      <span class="summary-chip">${escapeHtml(termName(termId))}</span>
+      <span class="summary-chip">今日總人數 ${N}</span>
+      ${[["present","出席"],["leave","請假"],["sick","病假"],["late","遲到"],["absent","缺席"]].map(([v, t]) => `<span class="summary-chip">${t} ${students.filter(s => attendanceStatus(s.id, cid, classContext.date) === v).length}</span>`).join("")}
+      <span class="summary-chip">未點名 ${students.filter(s => !attendanceStatus(s.id, cid, classContext.date)).length}</span>
+    </div>
+
+    <details class="card att-dates" ${attDatesOpen ? "open" : ""} ontoggle="attDatesOpen=this.open">
+      <summary>📅 上課日期：${dates.length} 堂${span ? `（${span}）` : ""}${holidays.length ? `、放假 ${holidays.length} 天` : ""}<span class="att-dates-edit">⚙️ 調整</span></summary>
+      <div class="row" style="margin-top:10px">
+        <div class="f4"><label>起始日期</label><input id="attendanceStartDate" type="date" value="${classContext.date}"></div>
+        <div class="f3"><label>週數</label><input id="attendanceWeeks" type="number" value="20"></div>
+        <div class="f5">
+          <button class="btn primary" onclick="generateWeeklyClassDates(classContext.termId,classContext.classId,document.getElementById('attendanceStartDate').value,document.getElementById('attendanceWeeks').value)">產生每週日期</button>
+          <button class="btn ghost" onclick="addClassDate(classContext.termId,classContext.classId,classContext.date)">加入目前日期</button>
+        </div>
+      </div>
+      <div class="row" style="margin-top:6px">
+        <div class="f4"><label>放假的日期</label><input id="attHolidayDate" type="date" value="${classContext.date}"></div>
+        <div class="f8"><button class="btn ghost" onclick="const v=document.getElementById('attHolidayDate').value;if(v)attHolidayDialog(v)">🏖 加放假日</button>
+          <span class="small-muted">颱風假、國定假日、運動會補假…設成放假後，出席表那一欄會寫出原因，不用把日期刪掉。</span></div>
+      </div>
+      <div class="att-date-chips">
+        ${cols.map(d => holByDate.has(d)
+          ? `<span class="summary-chip att-chip-hol">🏖 ${escapeHtml(d)} ${escapeHtml(attHolidayLabel(holByDate.get(d)))}</span>`
+          : `<span class="summary-chip">${escapeHtml(d)} <button class="btn red small" aria-label="刪除 ${d}" onclick="removeClassDate(classContext.termId,classContext.classId,'${d}')">×</button></span>`).join("") || `<span class="small-muted">尚未建立點名日期。</span>`}
+      </div>
+    </details>
+
+    ${N && cols.length ? `
+      <div class="att-hint small-muted">點空白格打勾；點已經點過的格子可以改成假、病、遲、缺；點日期可以「全班到齊」或設成放假。</div>
+      <div class="att-wrap" id="attWrap" onscroll="attClosePop()">
+        <table class="table attendance-table attendance-grid">
+          <thead><tr>
+            <th class="att-name-h">姓名 / 出席率</th>
+            ${cols.map(headCell).join("")}
+          </tr></thead>
+          <tbody>
+          ${rows.map((r, ri) => `
+            <tr>
+              <td class="att-name">
+                <b>${escapeHtml(r.s.name)}</b><br>
+                <span class="small-muted">${escapeHtml(seatOf(r.s, cid) || "-")}號｜${r.rate === null ? "還沒點名" : `出席率 ${r.rate}%`}</span>
+              </td>
+              ${cols.map(d => bodyCell(r.s, d, ri)).join("")}
+            </tr>`).join("")}
+            <tr class="att-total-row">
+              <td class="att-name"><b>出席人數</b></td>
+              ${cols.map(totalCell).join("")}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    ` : `<div class="note">請先在「📅 上課日期」產生每週日期，或確認此課程有學生。</div>`}
+  `;
+  attRestoreScroll(`${termId}__${cid}`, cols, now);
+}
+
+/* 同一班重畫時維持原本捲動位置（點完格子不會跳走）；換班或第一次打開時捲到今天 */
+function attRestoreScroll(key, cols, now){
+  const wrap = document.getElementById("attWrap");
+  if(!wrap) return;
+  const apply = () => {
+    if(attLastScroll.key === key){ wrap.scrollLeft = attLastScroll.left; }
+    else{
+      const target = cols.find(d => d >= now) || cols[cols.length - 1];
+      const th = target && wrap.querySelector(`th[data-date="${target}"]`);
+      const nameW = wrap.querySelector(".att-name-h")?.offsetWidth || 130;
+      if(th){
+        const x = th.getBoundingClientRect().left - wrap.getBoundingClientRect().left + wrap.scrollLeft;
+        wrap.scrollLeft = Math.max(0, x - nameW - th.offsetWidth * 2);
+      }
+    }
+    attLastScroll = {key, left: wrap.scrollLeft};
+  };
+  apply();
+  wrap.addEventListener("scroll", () => { attLastScroll = {key, left: wrap.scrollLeft}; }, {passive:true});
+}
+
+/* 切換上課介面分頁或左邊選單後再回到出席表＝重新打開，要捲到今天
+   （整頁重畫時表格也會被換掉，所以不能用「畫面上有沒有表格」判斷） */
+document.addEventListener("click", ev => {
+  try{ if(ev.target.closest?.(".classroom-tabs button, .nav button")) attLastScroll = {key:"", left:0}; }catch(e){}
+}, true);
