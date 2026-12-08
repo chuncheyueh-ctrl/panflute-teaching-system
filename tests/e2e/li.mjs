@@ -25,7 +25,7 @@ strip.querySelector(".lps-go").click();${W}500${E}
 const c=document.getElementById("lessonImagesCard");r.tab=classroomTab;r.inAdd=!!c?.closest(".prog-add");r.t=${card};r.accept=c?.querySelector("input[type=file]")?.accept;r.h=c?.offsetHeight||0;
 const cr=c?.getBoundingClientRect();r.seen=!!cr&&cr.bottom>0&&cr.top<innerHeight;return JSON.stringify(r)`));
 ok("課程紀錄最上方是一行「📚 今天發了什麼」（在四格前面、不佔大位置），原本四格還在，不再有大張照片卡",r1.noCard&&r1.top&&r1.sh<140&&/今天發了什麼/.test(r1.strip)&&/還沒記/.test(r1.strip)&&r1.four===4,r1);
-ok("按「去記錄／拍學習單」：到班級進度，學習單與照片在「今天發了什麼」那區、看得到；沒照片時不佔大位置",r1.tab==="progress"&&r1.inAdd&&r1.seen&&r1.h<200&&/學習單與照片/.test(r1.t)&&/這堂課還沒有照片/.test(r1.t)&&r1.accept==="image/*,application/pdf,.pdf"&&/拍照／選圖片／PDF/.test(r1.t),r1);
+ok("按「去記錄／拍學習單」：到班級進度，學習單與照片在「今天發了什麼」那區、看得到；沒照片時不佔大位置",r1.tab==="progress"&&r1.inAdd&&r1.seen&&r1.h<200&&/學習單照片/.test(r1.t)&&/這堂課還沒有學習單照片/.test(r1.t)&&r1.accept==="image/*,application/pdf,.pdf"&&/拍照／選圖片／PDF/.test(r1.t),r1);
 
 // 2. 選 3 張，其中 1 張失敗：成功的加進來，失敗的說是哪張；游標停在最後一張的說明
 const r2=JSON.parse(await d.ev(`__alerts.length=0;await addLessonImages([${file("a.png")},${file("bad.png")},${file("b.png")}]);${W}200${E}
@@ -61,7 +61,7 @@ b:${banner},bThumbs:b?.querySelectorAll(".llr-thumb").length||0,before:!!(b&&tab
 ok("這堂課（第一次發）不會出現「上次上課」提醒",r4.noneToday,r4);
 ok("下個禮拜：上方自動出現「🔔 上次上課（7 天前）」，有 2 張學習單縮圖和回家功課",/上次上課（\d+\/\d+，7 天前）/.test(r4.b)&&/發了 2 張學習單/.test(r4.b)&&r4.bThumbs===2&&/長音4拍每天3次/.test(r4.b)&&/節奏學習單 第3張/.test(r4.b)&&!/提醒事項/.test(r4.b),r4);
 ok("提醒在分頁上方、一進來就看得到",r4.before&&r4.seen,r4);
-ok("「每堂紀錄」直接看得到上次那天的學習單（2 張縮圖），不用點；今天的照片區還沒有照片，並說以前的在每堂紀錄",r4.lastShown&&r4.lastN===2&&/學習單／照片 2 張/.test(r4.lastHead)&&/這堂課還沒有照片/.test(r4.t)&&r4.more&&!r4.old,r4);
+ok("「每堂紀錄」直接看得到上次那天的學習單（2 張縮圖），不用點；今天的照片區還沒有照片，並說以前的在每堂紀錄",r4.lastShown&&r4.lastN===2&&/學習單照片 2 張/.test(r4.lastHead)&&/這堂課還沒有學習單照片/.test(r4.t)&&r4.more&&!r4.old,r4);
 ok("上次的學習單有說明（文字寫在每堂紀錄裡）",r4.cap.includes("節奏學習單 第3張"),r4);
 await d.ev(`scrollTo(0,0)`);
 await d.shot("li-remind");

@@ -44,7 +44,7 @@ ok("今天記錄的有老鷹之歌（發下去了）和半音（練習中）",/�
 // 3. 課程紀錄頁：一行摘要寫今天發了什麼、印好還沒發幾份
 const r3=JSON.parse(await d.ev(`state.lessonImages.push({id:"pm_i1",classId:__cid,date:${dayStr(-7)},url:"${PNG}",caption:"節奏學習單",at:"1"});saveState();
 classroomTab="notes";render();${W}300${E}return JSON.stringify({s:${T("#lessonProgressStrip")}})`));
-ok("課程紀錄最上方一行：「📚 今天發了什麼 🎼 老鷹之歌、🎵 半音 📎 學習單／照片 1 張 🖨️ 印好還沒發 1 份」",/今天發了什麼/.test(r3.s)&&/🎼 老鷹之歌、🎵 半音/.test(r3.s)&&/學習單／照片 1 張/.test(r3.s)&&/印好還沒發 1 份/.test(r3.s)&&/去記錄／拍學習單/.test(r3.s),r3);
+ok("課程紀錄最上方一行：「📚 今天發了什麼 🎼 老鷹之歌、🎵 半音 📎 學習單照片 1 張 🖨️ 印好還沒發 1 份」",/今天發了什麼/.test(r3.s)&&/🎼 老鷹之歌、🎵 半音/.test(r3.s)&&/學習單照片 1 張/.test(r3.s)&&/印好還沒發 1 份/.test(r3.s)&&/去記錄／拍學習單/.test(r3.s),r3);
 
 // 4. 今天：上次上課提醒列出上一堂發了／學了什麼；練習中的按「學會了 ✓」記今天
 const r4=JSON.parse(await d.ev(`classContext.date=today();classroomTab="rollcall";render();${W}300${E}
@@ -71,16 +71,16 @@ const t0=stepT("mats");
 document.querySelector('#endClassPrompt .mat-prep .mat-give').click();${W}300${E}const t1=stepT("mats");const wb=state.classMaterials.find(x=>x.title==="習作第 4 課");
 document.getElementById("endClassHomework").value="老鷹之歌吹 3 次";
 document.querySelector('#endClassPrompt .mat-type[data-type="score"]').click();${W}200${E}
-const i=document.getElementById("ecMatTitle");i.value="小蜜蜂";i.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}));${W}300${E}
+const i=document.getElementById("ecMatTitle");i.value="小蜜蜂";i.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}));${W}300${E}const enterNoAdd=!state.classMaterials.some(x=>x.title==="小蜜蜂")&&document.getElementById("ecMatTitle").value==="小蜜蜂";document.querySelector("#endClassPrompt .ec-mat-go").click();${W}300${E}
 const t2=stepT("mats");const hwKept=document.getElementById("endClassHomework").value;const cleared=document.getElementById("ecMatTitle").value;
 document.querySelector('#endClassPrompt .mat-type[data-type="workbook"]').click();${W}200${E}
 document.getElementById("ecMatTitle").value="習作第 5 課";document.querySelector("#endClassPrompt .ec-go").click();${W}800${E}
 const td=state.classMaterials.filter(x=>x.classId===__cid&&x.date===today()).map(x=>x.type+":"+x.title+":"+x.status);
-return JSON.stringify({kids,stPrep,t0,t1,wb,t2,hwKept,cleared,td,hw:lessonRecord().todayFlow?.homework,closed:!document.getElementById("endClassPrompt"),t:today()})`));
+return JSON.stringify({kids,stPrep,t0,t1,wb,t2,hwKept,cleared,enterNoAdd,td,hw:lessonRecord().todayFlow?.homework,closed:!document.getElementById("endClassPrompt"),t:today()})`));
 ok("開始上課左邊：上次上課提醒在最上面，下面是印好還沒發",r6.kids[0]==="lastLessonReminder"&&r6.kids[1]==="preparedReminder"&&/習作第 4 課/.test(r6.stPrep),r6);
 ok("下課提醒：「📚 今天發了什麼？」列出印好還沒發、可以直接記",/今天發了什麼？/.test(r6.t0)&&/印好還沒發/.test(r6.t0)&&/習作第 4 課/.test(r6.t0)&&/＋ 記錄/.test(r6.t0)&&/學習單照片/.test(r6.t0),r6);
 ok("在下課提醒按「今天發了 ✓」：習作變發下去了、日期今天，視窗裡列在今天發的",r6.wb.status==="given"&&r6.wb.date===r6.t&&!/印好還沒發/.test(r6.t1)&&/習作第 4 課 ?發下去了/.test(r6.t1),r6);
-ok("下課提醒裡打譜名按 Enter 就記；已經打的回家功課不會不見",/小蜜蜂 ?發下去了/.test(r6.t2)&&r6.hwKept==="老鷹之歌吹 3 次"&&r6.cleared==="",r6);
+ok("下課提醒裡打譜名按 Enter 不會馬上記，按「＋ 記錄」才記；已經打的回家功課不會不見",r6.enterNoAdd&&/小蜜蜂 ?發下去了/.test(r6.t2)&&r6.hwKept==="老鷹之歌吹 3 次"&&r6.cleared==="",r6);
 ok("打了名稱沒按記錄，直接按「儲存並結束課堂」也會存；功課也存",r6.closed&&r6.hw==="老鷹之歌吹 3 次"&&r6.td.includes("score:小蜜蜂:given")&&r6.td.includes("workbook:習作第 5 課:given")&&r6.td.includes("workbook:習作第 4 課:given"),r6);
 await d.ev(`try{st1063CloseSummary()}catch(e){}${W}300${E}try{exitStartClassMode()}catch(e){}${W}400${E}document.querySelectorAll(".bt-toast").forEach(t=>t.remove());`);
 
@@ -90,9 +90,9 @@ classroomTab="progress";materialScope="all";render();${W}300${E}
 const D7=${dayStr(-7)},D10=${dayStr(-10)};const q=x=>document.querySelector('.prog-day[data-date="'+x+'"]');
 const d7=(q(D7)?.innerText||"").replace(/\s+/g," ");const d10=q(D10);
 const text=classProgressText(__cid,"");return JSON.stringify({d7,d10:(d10?.innerText||"").replace(/\s+/g," "),d10thumb:d10?.querySelectorAll(".prog-thumb").length||0,text,counts:${T(".prog-img-count")}})`));
-ok("每堂紀錄：那天寫「📎 學習單／照片 1 張：節奏學習單」",/學習單／照片 1 張：節奏學習單/.test(r7.d7)&&/老鷹之歌/.test(r7.d7),r7);
+ok("每堂紀錄：那天寫「📎 學習單照片 1 張：節奏學習單」",/學習單照片 1 張：節奏學習單/.test(r7.d7)&&/老鷹之歌/.test(r7.d7),r7);
 ok("只拍了照片、沒記譜的那天也列在每堂紀錄（有縮圖）",/指法圖/.test(r7.d10)&&r7.d10thumb===1,r7);
-ok("複製文字的每堂紀錄也寫學習單；數字有「2 張學習單／照片」",/學習單／照片 1 張（節奏學習單）/.test(r7.text)&&/學習單／照片 1 張（指法圖）/.test(r7.text)&&/學習單／照片 2 張/.test(r7.counts),r7);
+ok("複製文字的每堂紀錄也寫學習單；數字有「學習單照片 2 張」",/學習單照片 1 張（節奏學習單）/.test(r7.text)&&/學習單照片 1 張（指法圖）/.test(r7.text)&&/學習單照片 2 張/.test(r7.counts),r7);
 await d.ev(`document.querySelector(".prog-add").scrollIntoView({block:"start"})`);await d.shot("pm-progress");
 
 // 8. 深色模式：新加的區塊沒有大塊亮底

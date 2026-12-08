@@ -5178,3 +5178,9 @@ body.dark-mode .rc-feedback .st140-tab{background:#2c3a33;color:#e6f2ea;border-c
 body.dark-mode .rc-feedback .st140-tab.active{background:#3f6f58;color:#fff}
 body.dark-mode .rc-feedback .st140-chip{background:#26352e;color:#d9efe3;border-color:#46594f}
 body.dark-mode .rc-feedback .st140-chip.correction{background:#3a3220;color:#f3dfa8;border-color:#5e5032}
+/* 2026-12-09 譜／習作的照片跟學習單照片分開 */
+.lesson-image-assign{width:100%;margin-top:4px;font-size:12px;padding:4px 6px;border-radius:8px}
+.mat-photo-quick{cursor:pointer;width:auto}
+.prog-day-mphoto{margin-left:6px;font-size:12px;color:var(--muted,#7a7a7a)}
+.mat-add-photo{width:auto;white-space:nowrap}
+.llr-thumb-mini{width:34px;height:34px;margin:0 4px;vertical-align:middle}.llr-thumb-mini img{width:100%;height:100%;object-fit:cover;border-radius:6px}

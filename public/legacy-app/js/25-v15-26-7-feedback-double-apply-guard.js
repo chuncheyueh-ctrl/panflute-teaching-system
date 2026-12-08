@@ -83,10 +83,17 @@
     const touchedStudents = new Set();
 
     if(st && Array.isArray(st.growthLogs)){
+      /* 2026-12-09：原本每一筆都跟前面全部比一次（n²），紀錄一多，按一下按鈕要卡好幾秒。
+         改成用 key 分組，只跟「同一個 key」的紀錄比時間，結果完全一樣。 */
       const keep = [];
+      const seen = new Map();
       for(const log of st.growthLogs){
-        const dupIndex = keep.findIndex(prev => isRecentDuplicate(prev, log));
-        if(dupIndex >= 0){
+        const k = log ? logKey(log) : '';
+        const t = log ? parseTime(log.createdAt || log.date || log.at) : 0;
+        const times = seen.get(k);
+        const isDup = !!log && !!times && times.some(pt => !t || !pt || Math.abs(t - pt) <= 3500);
+        if(!isDup && log){ if(times) times.push(t); else seen.set(k, [t]); }
+        if(isDup){
           removed.push(log);
           if(log?.studentId) touchedStudents.add(String(log.studentId));
         }else{
@@ -101,17 +108,14 @@
     if(st && Array.isArray(st.activityLogs)){
       const keep = [];
       const isGrowthAct = x => norm(x?.type)==='growth' || /XP|成長|魔法|\+\d+/.test(norm(x?.text));
+      const seenAct = new Map();
       for(const log of st.activityLogs){
         if(!isGrowthAct(log)){ keep.push(log); continue; }
         const key = [norm(log.studentId), norm(log.text), norm(log.type), norm(log.classId)].join('||');
         const t = parseTime(log.date || log.createdAt || log.at);
-        const dup = keep.find(prev => {
-          if(!isGrowthAct(prev)) return false;
-          const pk = [norm(prev.studentId), norm(prev.text), norm(prev.type), norm(prev.classId)].join('||');
-          if(pk !== key) return false;
-          const pt = parseTime(prev.date || prev.createdAt || prev.at);
-          return !t || !pt || Math.abs(t-pt) <= 3500;
-        });
+        const times = seenAct.get(key);
+        const dup = !!times && times.some(pt => !t || !pt || Math.abs(t-pt) <= 3500);
+        if(!dup){ if(times) times.push(t); else seenAct.set(key, [t]); }
         if(dup){
           metrics.activityDuplicatesRemoved++;
           if(log?.studentId) touchedStudents.add(String(log.studentId));
@@ -304,6 +308,7 @@
   };
 
   cleanupSnapshots(1);
+  window.__dedupeGrowthLogs = dedupeGrowthLogs; /* 給測試用 */
   setTimeout(()=>dedupeGrowthLogs('startup'), 1000);
   console.info(`${VERSION} loaded. 可用：FeedbackDoubleProbe('學生姓名') / FeedbackClickTraceProbe('學生姓名') / ST150QuotaProbe() / ST150QuotaCleanupNow(0) / FeedbackGuardHealthProbe('學生姓名')`, {wrappedFns, metrics});
 })();

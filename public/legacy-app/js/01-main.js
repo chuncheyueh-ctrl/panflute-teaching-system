@@ -6476,6 +6476,18 @@ function lessonImagesList(){ return ensureArray(state.lessonImages); }
 function lessonImagesFor(classId,date){
   return lessonImagesList().filter(x=>x.classId===classId && x.date===date).sort((a,b)=>String(a.at).localeCompare(String(b.at)));
 }
+/* 2026-12-09 照片分兩種：掛在某一項（譜、習作…）的照片（有 materialId）跟那一項放一起；
+   沒掛的才是「學習單照片」，兩邊分開算張數，不混在一起 */
+function sheetImagesFor(classId,date){ return lessonImagesFor(classId,date).filter(x=>!x.materialId); }
+function assignLessonImage(iid, mid){
+  const x = lessonImagesList().find(i=>i.id===iid);
+  if(!x) return;
+  const m = mid ? classMaterials().find(k=>k.id===mid) : null;
+  if(m){ x.materialId = m.id; if(!x.caption) x.caption = m.title; } else delete x.materialId;
+  saveState(); try{ markDirty("照片歸類"); }catch(e){}
+  showToast(m ? `已歸到「${m.title}」` : "已改成學習單照片");
+  renderClassroomBodyKeepScroll();
+}
 function lessonImageThumb(x,showDate){
   return `<figure class="lesson-image" data-iid="${x.id}">
     <button type="button" class="lesson-image-open" onclick="openLessonImage('${x.id}')" aria-label="放大"><img ${cachedImgAttrs(x.url,{lazy:true,lessonDate:x.date||""})} alt="${escapeHtml(x.caption || "課堂照片")}"></button>
@@ -6489,10 +6501,10 @@ function lessonProgressStripHtml(){
   const date = iso8601Date(classContext.date);
   const items = (typeof materialsOfClass === "function" ? materialsOfClass(cid, "") : []).filter(m=>iso8601Date(m.date)===date && m.status!=="prepared");
   const prepared = typeof preparedMaterials === "function" ? preparedMaterials(cid) : [];
-  const imgs = lessonImagesFor(cid, date);
+  const imgs = sheetImagesFor(cid, date);
   const parts = [];
-  if(items.length) parts.push(items.map(m=>`${materialType(m.type).icon} ${escapeHtml(m.title)}`).join("、"));
-  if(imgs.length) parts.push(`📎 學習單／照片 ${imgs.length} 張`);
+  if(items.length) parts.push(items.map(m=>`${materialType(m.type).icon} ${escapeHtml(m.title)}${(()=>{ const n = materialPhotos(m.id).length; return n ? `（📷${n}）` : ""; })()}`).join("、"));
+  if(imgs.length) parts.push(`📎 學習單照片 ${imgs.length} 張`);
   return `<section class="story-card lesson-progress-strip" id="lessonProgressStrip">
     <div class="lps-text"><b>📚 今天發了什麼</b>　${parts.length ? parts.join("　") : `<span class="small-muted">還沒記（譜、習作、學習單照片都在「班級進度」）</span>`}${prepared.length ? `<span class="lps-prep">🖨️ 印好還沒發 ${prepared.length} 份</span>` : ""}</div>
     <button type="button" class="btn primary lps-go" onclick="classroomTab='progress'; render(); requestAnimationFrame(()=>document.querySelector('.prog-add')?.scrollIntoView({block:'start'}))">去記錄／拍學習單 →</button>
@@ -6500,12 +6512,13 @@ function lessonProgressStripHtml(){
 }
 function lessonImagesHtml(){
   const cid = classContext.classId, date = iso8601Date(classContext.date);
-  if(!cid) return `<h3>📎 學習單與照片</h3><div class="note">請先選擇班級。</div>`;
-  const mine = lessonImagesFor(cid,date);
+  if(!cid) return `<h3>📎 學習單照片</h3><div class="note">請先選擇班級。</div>`;
+  const mine = sheetImagesFor(cid,date);
+  const todayMats = materialsOfClass(cid, "").filter(m=>iso8601Date(m.date)===date && m.status!=="prepared");
   const earlier = lessonImagesList().filter(x=>x.classId===cid && x.date!==date).sort((a,b)=>String(b.date).localeCompare(String(a.date)) || String(b.at).localeCompare(String(a.at)));
   return `
     <div class="lesson-images-head">
-      <h3>📎 學習單與照片${mine.length ? `<span class="lesson-image-count">今天 ${mine.length} 張</span>` : ""}</h3>
+      <h3>📎 學習單照片${mine.length ? `<span class="lesson-image-count">今天 ${mine.length} 張</span>` : ""}</h3>
       <label class="btn primary lesson-image-add ${lessonImageUploading ? "is-busy" : ""}">
         ${lessonImageConverting ? "PDF 轉換中…" : lessonImageUploading ? `上傳中…（${lessonImageUploading}）` : "＋ 拍照／選圖片／PDF"}
         <input type="file" accept="image/*,application/pdf,.pdf" multiple hidden onchange="addLessonImages(this.files); this.value=''">
@@ -6518,7 +6531,8 @@ function lessonImagesHtml(){
           <input class="lesson-image-caption" value="${escapeHtml(x.caption || "")}" placeholder="說明，例如：節奏學習單 第3張" aria-label="說明" oninput="setLessonImageCaption('${x.id}',this.value)">
           <button type="button" class="lesson-image-del" aria-label="刪除這張" title="刪除這張" onclick="deleteLessonImage('${x.id}')">🗑</button>
         </div>
-      </div>`).join("")}</div>` : `<div class="small-muted lesson-image-empty">這堂課還沒有照片。</div>`}
+        ${todayMats.length ? `<select class="lesson-image-assign" aria-label="這張是哪一份的照片" onchange="assignLessonImage('${x.id}',this.value)"><option value="">📎 學習單</option>${todayMats.map(m=>`<option value="${escapeHtml(m.id)}">改成「${materialType(m.type).icon} ${escapeHtml(m.title)}」的照片</option>`).join("")}</select>` : ""}
+      </div>`).join("")}</div>` : `<div class="small-muted lesson-image-empty">這堂課還沒有學習單照片。譜、習作的照片按那一項旁邊的 📷。</div>`}
     ${earlier.length && !mine.length ? `<div class="small-muted lesson-image-more">以前的在「📅 每堂紀錄」。</div>` : ""}`;
 }
 /* 上次上課提醒（2026-12-01，12-01 改版）
@@ -6587,10 +6601,11 @@ function lastLessonReminderBoxHtml(compact){
   if(!info || lessonReminderDone(classContext.classId, info.date)) return "";
   const parts = [];
   if(info.materials.length) parts.push(`<div class="llr-row llr-mats"><b>📚 發了／學了</b>
-    <div class="llr-mat-list">${info.materials.map(m=>`<span class="llr-mat" data-mid="${escapeHtml(m.id)}">${materialType(m.type).icon} ${escapeHtml(materialLine(m))}<span class="mat-tag mat-tag-${escapeHtml(m.status)}">${escapeHtml(materialStatus(m.status).name)}</span>${m.status==="practice" ? `<button type="button" class="llr-learned" onclick="setMaterialStatus('${escapeHtml(m.id)}','learned')" title="標成學會了（記今天）">學會了 ✓</button>` : ""}</span>`).join("")}</div></div>`);
-  if(info.images.length) parts.push(`<div class="llr-row"><b>📎 發了 ${info.images.length} 張學習單／照片</b>
-    <div class="llr-thumbs">${info.images.map(x=>`<button type="button" class="llr-thumb" onclick="openLessonImage('${x.id}')" title="${escapeHtml(x.caption||"")}"><img ${cachedImgAttrs(x.url,{lazy:true,lessonDate:x.date||""})} alt="${escapeHtml(x.caption||"學習單")}"></button>`).join("")}</div>
-    ${info.images.some(x=>x.caption) ? `<div class="llr-caps">${info.images.filter(x=>x.caption).map(x=>escapeHtml(x.caption)).join("、")}</div>` : ""}</div>`);
+    <div class="llr-mat-list">${info.materials.map(m=>`<span class="llr-mat" data-mid="${escapeHtml(m.id)}">${materialType(m.type).icon} ${escapeHtml(materialLine(m))}${info.images.filter(x=>x.materialId===m.id).map(x=>`<button type="button" class="llr-thumb llr-thumb-mini" onclick="openLessonImage('${x.id}')" aria-label="看照片"><img ${cachedImgAttrs(x.url,{lazy:true,lessonDate:x.date||""})} alt=""></button>`).join("")}<span class="mat-tag mat-tag-${escapeHtml(m.status)}">${escapeHtml(materialStatus(m.status).name)}</span>${m.status==="practice" ? `<button type="button" class="llr-learned" onclick="setMaterialStatus('${escapeHtml(m.id)}','learned')" title="標成學會了（記今天）">學會了 ✓</button>` : ""}</span>`).join("")}</div></div>`);
+  const sheets = info.images.filter(x=>!x.materialId);
+  if(sheets.length) parts.push(`<div class="llr-row"><b>📎 發了 ${sheets.length} 張學習單</b>
+    <div class="llr-thumbs">${sheets.map(x=>`<button type="button" class="llr-thumb" onclick="openLessonImage('${x.id}')" title="${escapeHtml(x.caption||"")}"><img ${cachedImgAttrs(x.url,{lazy:true,lessonDate:x.date||""})} alt="${escapeHtml(x.caption||"學習單")}"></button>`).join("")}</div>
+    ${sheets.some(x=>x.caption) ? `<div class="llr-caps">${sheets.filter(x=>x.caption).map(x=>escapeHtml(x.caption)).join("、")}</div>` : ""}</div>`);
   if(info.homework) parts.push(`<div class="llr-row"><b>🏠 回家功課</b><div class="llr-text">${escapeHtml(info.homework)}</div>
     <div class="llr-hw-tools"><button type="button" class="btn llr-hw-btn" onclick="openHomeworkCheck()">${homeworkButtonLabel(classContext.classId, info.date)}</button><button type="button" class="btn llr-hw-grade" onclick="gradeHomework()">📝 評分</button></div></div>`);
   if(info.reminder) parts.push(`<div class="llr-row"><b>📝 提醒事項</b><div class="llr-text">${escapeHtml(info.reminder)}</div></div>`);
@@ -7299,13 +7314,15 @@ function classProgressSummary(cid, termId){
   const prepared = all.filter(m=>m.status==="prepared");
   const list = all.filter(m=>m.status!=="prepared");
   const by = type=>list.filter(m=>m.type===type);
-  const imgDates = lessonImagesList().filter(x=>x.classId===cid && (!termId || currentAcademicTermId(x.date)===termId)).map(x=>iso8601Date(x.date));
+  const imgsAll = lessonImagesList().filter(x=>x.classId===cid && (!termId || currentAcademicTermId(x.date)===termId));
+  const imgDates = imgsAll.map(x=>iso8601Date(x.date));
   return {
     list, prepared,
     scores:by("score"), workbooks:by("workbook"), songs:by("song"), others:by("other"),
     learned:list.filter(m=>m.status==="learned"),
     practice:list.filter(m=>m.status==="practice"),
-    images:imgDates.length,
+    images:imgsAll.filter(x=>!x.materialId).length,      /* 學習單照片 */
+    matImages:imgsAll.filter(x=>x.materialId).length,    /* 譜／習作等那一項的照片 */
     dates:[...new Set([...list.map(m=>iso8601Date(m.date)), ...imgDates])].sort().reverse()
   };
 }
@@ -7326,8 +7343,8 @@ function classProgressText(cid, termId){
   lines.push("", "每堂紀錄：");
   s.dates.forEach(d=>{
     const parts = s.list.filter(m=>iso8601Date(m.date)===d).map(m=>`${materialType(m.type).name}：${materialLine(m)}`);
-    const imgs = lessonImagesFor(cid, d);
-    if(imgs.length) parts.push(`學習單／照片 ${imgs.length} 張${imgs.some(x=>x.caption) ? `（${imgs.filter(x=>x.caption).map(x=>x.caption).join("、")}）` : ""}`);
+    const imgs = sheetImagesFor(cid, d);
+    if(imgs.length) parts.push(`學習單照片 ${imgs.length} 張${imgs.some(x=>x.caption) ? `（${imgs.filter(x=>x.caption).map(x=>x.caption).join("、")}）` : ""}`);
     lines.push(`${md(d)}　${parts.join("；")}`);
   });
   return lines.join("\n");
@@ -7398,6 +7415,7 @@ function materialItemHtml(m, opts={}){
     <span class="mat-title">${t.icon} ${escapeHtml(m.title)}${m.note ? `<span class="mat-note">（${escapeHtml(m.note)}）</span>` : ""}</span>
     ${photos.length ? `<span class="mat-photos">${photos.map(x=>`<button type="button" class="mat-photo" onclick="openLessonImage('${x.id}')" aria-label="看照片"><img ${cachedImgAttrs(x.url,{lazy:true,lessonDate:x.date||""})} alt=""></button>`).join("")}</span>` : ""}
     ${dateText ? `<span class="mat-date" title="${m.status === "learned" ? "學會的日期" : "日期"}">${escapeHtml(dateText)}</span>` : ""}
+    ${opts.noPhotos ? "" : `<label class="mat-mini mat-photo-quick" title="加這一項的照片（不會算進學習單）">📷<input type="file" accept="image/*,application/pdf,.pdf" multiple hidden onchange="addMaterialPhotos('${id}',this.files); this.value=''"></label>`}
     ${(()=>{ const lb = learnedByCount(m); return lb.n ? `<button type="button" class="mat-mini mat-who" onclick="openLearnedBy('${id}')" title="誰學會了">👥 ${lb.n}/${lb.total}</button>` : ""; })()}
     ${m.type === "workbook" && m.status !== "prepared" ? `<button type="button" class="mat-mini mat-grade" onclick="gradeMaterial('${id}')">📝 評分${(()=>{ const a = assignmentsList().find(x=>x.source?.kind==="material" && x.source?.id===m.id); if(!a) return ""; const s = assignmentStats(a); return `（${s.done}/${s.total}）`; })()}</button>` : ""}
     <button type="button" class="mat-cycle mat-tag-${escapeHtml(m.status)}" data-st="${escapeHtml(m.status)}" onclick="cycleMaterialStatus('${id}')" title="點一下換成「${escapeHtml(materialStatus(MATERIAL_CYCLE[m.status] || "given").name)}」">${escapeHtml(st.name)} ›</button>
@@ -7439,7 +7457,7 @@ function renderClassroomProgress(students){
     return `<div class="prog-day" data-date="${escapeHtml(d)}">
       <div class="prog-day-date">${escapeHtml(md(d))}</div>
       <div class="prog-day-body">
-        <div class="prog-day-text">${items.map(m=>`<div>${materialType(m.type).icon} <b>${escapeHtml(materialType(m.type).name)}</b>：${escapeHtml(materialLine(m))}<span class="mat-tag mat-tag-${escapeHtml(m.status)}">${escapeHtml(materialStatus(m.status).name)}</span></div>`).join("")}${imgs.length ? `<div class="prog-day-imgcap">📎 <b>學習單／照片 ${imgs.length} 張</b>${imgs.some(x=>x.caption) ? `：${escapeHtml(imgs.filter(x=>x.caption).map(x=>x.caption).join("、"))}` : ""}</div>` : ""}</div>
+        <div class="prog-day-text">${items.map(m=>`<div>${materialType(m.type).icon} <b>${escapeHtml(materialType(m.type).name)}</b>：${escapeHtml(materialLine(m))}${(()=>{ const n = imgs.filter(x=>x.materialId===m.id).length; return n ? `<span class="prog-day-mphoto">📷 ${n} 張</span>` : ""; })()}<span class="mat-tag mat-tag-${escapeHtml(m.status)}">${escapeHtml(materialStatus(m.status).name)}</span></div>`).join("")}${(()=>{ const sh = imgs.filter(x=>!x.materialId); return sh.length ? `<div class="prog-day-imgcap">📎 <b>學習單照片 ${sh.length} 張</b>${sh.some(x=>x.caption) ? `：${escapeHtml(sh.filter(x=>x.caption).map(x=>x.caption).join("、"))}` : ""}</div>` : ""; })()}</div>
         ${imgs.length ? `<div class="prog-day-imgs">${imgs.map(x=>`<button type="button" class="prog-thumb" onclick="openLessonImage('${x.id}')" aria-label="看學習單"><img ${cachedImgAttrs(x.url,{lazy:true,lessonDate:x.date||""})} alt=""></button>`).join("")}</div>` : ""}
       </div>
     </div>`;
@@ -7451,9 +7469,9 @@ function renderClassroomProgress(students){
         <h3>📝 今天（${escapeHtml(md(date))}）發了什麼、學了什麼</h3>
         <div class="mat-types" role="group" aria-label="種類">${MATERIAL_TYPES.map(t=>`<button type="button" class="mat-type ${dt===t.id ? "on" : ""}" data-type="${t.id}" onclick="setMaterialDraftType('${t.id}')">${t.icon} ${t.name}</button>`).join("")}</div>
         <div class="mat-form ${showNote ? "has-note" : ""}">
-          <input id="materialTitle" list="materialTitleList" placeholder="${dt==="score" ? "譜的名稱，例如：小星星" : dt==="workbook" ? "例如：習作第 3 課" : dt==="song" ? "例如：長音 4 拍、Do Re Mi" : "名稱"}" value="${escapeHtml(materialDraft.title)}" oninput="materialDraft.title=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();addClassMaterial()}">
+          <input id="materialTitle" list="materialTitleList" placeholder="${dt==="score" ? "譜的名稱，例如：小星星" : dt==="workbook" ? "例如：習作第 3 課" : dt==="song" ? "例如：長音 4 拍、Do Re Mi" : "名稱"}" value="${escapeHtml(materialDraft.title)}" oninput="materialDraft.title=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault()}">
           <datalist id="materialTitleList">${sug.map(t=>`<option value="${escapeHtml(t)}"></option>`).join("")}</datalist>
-          ${showNote ? `<input id="materialNote" placeholder="備註（頁數、段落…）" value="${escapeHtml(materialDraft.note)}" oninput="materialDraft.note=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault();addClassMaterial()}">` : ""}
+          ${showNote ? `<input id="materialNote" placeholder="備註（頁數、段落…）" value="${escapeHtml(materialDraft.note)}" oninput="materialDraft.note=this.value" onkeydown="if(event.key==='Enter'){event.preventDefault()}">` : ""}
         </div>
         <div class="mat-form-bottom">
           <span class="mat-form-opts">
@@ -7462,14 +7480,14 @@ function renderClassroomProgress(students){
             ${materialDraft.showStatus ? `<span class="mat-status" role="group" aria-label="進度">${MATERIAL_STATUS.map(x=>`<button type="button" class="mat-st ${dst===x.id ? "on" : ""}" data-st="${x.id}" onclick="materialDraft.title=document.getElementById('materialTitle')?.value||'';materialDraft.status='${x.id}';materialDraft.showStatus=false;renderClassroomBodyKeepScroll()">${x.name}</button>`).join("")}</span>` : ""}
           </span>
           <span class="mat-form-go">
-            <label class="btn mat-add-photo ${lessonImageUploading ? "is-busy" : ""}" title="記錄並附上照片／PDF">📷<input type="file" accept="image/*,application/pdf,.pdf" multiple hidden onchange="addClassMaterialWithPhotos(this.files); this.value=''"></label>
+            <label class="btn mat-add-photo ${lessonImageUploading ? "is-busy" : ""}" title="記錄這一項，並附上它的照片／PDF">📷 記錄＋照片<input type="file" accept="image/*,application/pdf,.pdf" multiple hidden onchange="addClassMaterialWithPhotos(this.files); this.value=''"></label>
             <button type="button" class="btn primary mat-add" onclick="addClassMaterial()">＋ 記錄</button>
           </span>
         </div>
         ${prepared.length ? `<div class="mat-prepared"><b>🖨️ 印好還沒發（${prepared.length}）</b>
           <div class="mat-prep-list">${prepared.map(m=>`<span class="mat-prep" data-mid="${escapeHtml(m.id)}">${materialType(m.type).icon} ${escapeHtml(materialLine(m))}<button type="button" class="mat-give" onclick="giveMaterialToday('${escapeHtml(m.id)}')">今天發了 ✓</button><button type="button" class="mat-mini" aria-label="刪除" onclick="deleteClassMaterial('${escapeHtml(m.id)}')">刪</button></span>`).join("")}</div></div>` : ""}
         <div class="prog-today-row">
-          ${todays.length ? `<div class="mat-today"><b>今天記錄的</b><ul class="mat-list">${todays.map(m=>materialItemHtml(m)).join("")}</ul></div>` : `<div class="mat-today mat-today-empty"><b>今天記錄的</b><div class="small-muted">還沒有。上面打名稱按「＋ 記錄」。</div></div>`}
+          ${todays.length ? `<div class="mat-today"><b>今天記錄的</b><ul class="mat-list">${todays.map(m=>materialItemHtml(m)).join("")}</ul></div>` : `<div class="mat-today mat-today-empty"><b>今天記錄的</b><div class="small-muted">還沒有。上面打名稱，按「＋ 記錄」或「📷 記錄＋照片」。</div></div>`}
           <div class="lesson-images-card prog-images" id="lessonImagesCard">${lessonImagesHtml()}</div>
         </div>
       </section>
@@ -7492,7 +7510,7 @@ function renderClassroomProgress(students){
       </section>
 
       <section class="prog-sec prog-days">
-        <h3>📅 每堂紀錄${s.images ? `<span class="prog-img-count">📎 學習單／照片 ${s.images} 張</span>` : ""}</h3>
+        <h3>📅 每堂紀錄${s.images ? `<span class="prog-img-count">📎 學習單照片 ${s.images} 張</span>` : ""}${s.matImages ? `<span class="prog-img-count">📷 譜／習作照片 ${s.matImages} 張</span>` : ""}</h3>
         ${s.dates.length ? `
         <div class="prog-timeline">${s.dates.slice(0, RECENT).map(dayHtml).join("")}</div>
         ${s.dates.length > RECENT ? `<details class="prog-more"><summary>看全部（還有 ${s.dates.length - RECENT} 堂）</summary><div class="prog-timeline">${s.dates.slice(RECENT).map(dayHtml).join("")}</div></details>` : ""}` : `<div class="note">這個範圍還沒有紀錄。</div>`}
@@ -8919,7 +8937,7 @@ function ecqFlowHtml(){
 function ecqMatsHtml(){
   const v = document.getElementById("endClassPrompt");
   const cid = classContext.classId, date = iso8601Date(classContext.date);
-  const imgs = lessonImagesFor(cid, date);
+  const imgs = sheetImagesFor(cid, date);
   const matTyped = v?.querySelector("#ecMatTitle")?.value || "";
   const mats = materialsOfClass(cid, "").filter(m=>iso8601Date(m.date)===date && m.status!=="prepared");
   const prepared = preparedMaterials(cid);
@@ -8930,7 +8948,7 @@ function ecqMatsHtml(){
       <div class="ec-mat-add">
         <span class="ec-mat-types" role="group" aria-label="種類">${MATERIAL_TYPES.map(t=>`<button type="button" class="mat-type ${ecMatType===t.id ? "on" : ""}" data-type="${t.id}" onclick="ecSetMatType('${t.id}')">${t.icon} ${t.name}</button>`).join("")}</span>
         <div class="ec-row">
-          <input id="ecMatTitle" list="ecMatTitleList" value="${escapeHtml(matTyped)}" placeholder="${ecMatType==="score" ? "譜的名稱，例如：小星星" : ecMatType==="workbook" ? "例如：習作第 3 課" : ecMatType==="song" ? "例如：長音 4 拍" : "名稱"}" onkeydown="if(event.key==='Enter'){event.preventDefault();ecAddMaterial()}">
+          <input id="ecMatTitle" list="ecMatTitleList" value="${escapeHtml(matTyped)}" placeholder="${ecMatType==="score" ? "譜的名稱，例如：小星星" : ecMatType==="workbook" ? "例如：習作第 3 課" : ecMatType==="song" ? "例如：長音 4 拍" : "名稱"}" onkeydown="if(event.key==='Enter'){event.preventDefault()}">
           <datalist id="ecMatTitleList">${sug.map(t=>`<option value="${escapeHtml(t)}"></option>`).join("")}</datalist>
           <button type="button" class="btn ec-mat-go" onclick="ecAddMaterial()">＋ 記錄</button>
         </div>

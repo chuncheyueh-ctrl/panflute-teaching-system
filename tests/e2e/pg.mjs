@@ -19,17 +19,18 @@ const head=document.querySelector(".prog-add h3")?.innerText;
 const noteHidden=!document.getElementById("materialNote");const stHidden=!document.querySelector(".prog-add .mat-form-bottom .mat-st");const chip0=document.querySelector(".mat-draft-st")?.innerText;
 const t0=document.getElementById("materialTitle");t0.value="小星星";t0.dispatchEvent(new Event("input"));document.querySelector(".mat-note-btn").click();${W}300${E}
 const keptTitle=document.getElementById("materialTitle").value;const nt=document.getElementById("materialNote");nt.value="第 1-2 行";nt.dispatchEvent(new Event("input"));
-const t=document.getElementById("materialTitle");t.focus();t.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}));${W}400${E}const noteAfter=!document.getElementById("materialNote");
-const afterEnter=document.querySelectorAll(".mat-today .mat-item").length;
+const t=document.getElementById("materialTitle");t.focus();t.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}));${W}400${E}
+const afterEnter=document.querySelectorAll(".mat-today .mat-item").length;const titleAfterEnter=document.getElementById("materialTitle").value;
+document.querySelector(".mat-add").click();${W}400${E}const noteAfter=!document.getElementById("materialNote");const afterAdd=document.querySelectorAll(".mat-today .mat-item").length;
 document.querySelector('.mat-type[data-type="workbook"]').click();${W}200${E}const ph=document.getElementById("materialTitle").placeholder;
 document.getElementById("materialTitle").value="習作第 1 課";document.querySelector(".mat-add").click();${W}300${E}
 document.querySelector('.mat-type[data-type="song"]').click();${W}200${E}const songDefault=document.querySelector('.mat-draft-st')?.innerText;
 document.getElementById("materialTitle").value="長音 4 拍";document.querySelector(".mat-add").click();${W}300${E}
-const m=state.classMaterials;return JSON.stringify({tab:tab?.classList.contains("active"),head,afterEnter,ph,songDefault,n:m.length,noteHidden,stHidden,chip0,keptTitle,noteAfter,
+const m=state.classMaterials;return JSON.stringify({tab:tab?.classList.contains("active"),head,afterEnter,afterAdd,titleAfterEnter,ph,songDefault,n:m.length,noteHidden,stHidden,chip0,keptTitle,noteAfter,
  first:m[0],types:m.map(x=>x.type+":"+x.status).join(","),today:document.querySelectorAll(".mat-today .mat-item").length,dirty:syncStatus.dirty,inputCleared:document.getElementById("materialTitle").value})`));
 ok("上課介面有「📚 班級進度」分頁，標題寫今天日期",r1.tab&&/今天（\d+\/\d+）發了什麼、學了什麼/.test(r1.head),r1);
 ok("新增區精簡：備註和狀態平常收起來，只顯示「狀態：發下去了 ▾」；按「＋ 備註」才出現備註欄，已打的名稱不會不見；記完備註欄收起來",r1.noteHidden&&r1.stHidden&&/狀態：發下去了/.test(r1.chip0)&&r1.keptTitle==="小星星"&&r1.noteAfter,r1);
-ok("在名稱欄按 Enter 就記錄（譜，預設「發下去了」，備註也存）",r1.afterEnter===1&&r1.first.title==="小星星"&&r1.first.note==="第 1-2 行"&&r1.first.type==="score"&&r1.first.status==="given"&&r1.first.classId===JSON.parse(await d.ev(`return JSON.stringify(__cid)`)),r1);
+ok("在名稱欄按 Enter 不會記錄（電腦打字來得及加照片）、名稱還在；按「＋ 記錄」才記（譜，預設「發下去了」，備註也存）",r1.afterEnter===0&&r1.titleAfterEnter==="小星星"&&r1.afterAdd===1&&r1.first.title==="小星星"&&r1.first.note==="第 1-2 行"&&r1.first.type==="score"&&r1.first.status==="given"&&r1.first.classId===JSON.parse(await d.ev(`return JSON.stringify(__cid)`)),r1);
 ok("換成習作、曲目：提示字跟著換；曲目預設「練習中」；記完輸入框清空、標成要上傳",/習作第 3 課/.test(r1.ph)&&/狀態：練習中/.test(r1.songDefault)&&r1.types==="score:given,workbook:given,song:practice"&&r1.today===3&&r1.inputCleared===""&&r1.dirty,r1);
 
 // 今天：再發一份譜、一份學會的曲目，並放一張學習單
