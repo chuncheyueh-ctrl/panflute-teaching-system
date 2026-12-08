@@ -15,6 +15,7 @@ const ibb=url=>{hits[url]=(hits[url]||0)+1;
   if(mode==="down") return null;
   if(mode==="unavailable") return {status:503,type:"image/png",body:PNG};      /* ImgBB 的藍色替代圖 */
   if(mode==="wrongtype") return {status:200,type:"image/png",body:PNG};       /* .jpg 卻回 png */
+  if(mode==="jpgtype") return {status:200,type:"image/jpg",body:JPG};         /* 有的伺服器寫 image/jpg */
   return {status:200,type:"image/jpeg",body:JPG};};
 const d=await device("new.html",{w:1180,h:820,ibb});
 
@@ -110,8 +111,23 @@ const cache=await caches.open("bt-student-photos-v1");const k0=(await cache.keys
 box.scrollIntoView();${W}800${E}const k1=(await cache.keys()).map(r=>r.url).includes(${JSON.stringify(U11)});const i=box.querySelector("img");
 const r=JSON.stringify({k0,k1,blob:i.src.startsWith("blob:")});box.remove();window.scrollTo(0,0);return r`));
 ok("班級進度這類很多張的地方：捲到附近才下載、存起來",!r9b.k0&&r9b.k1&&r9b.blob&&before===0&&hits[U11]===1,{r9b,hits:hits[U11]});
+// 9b. 學習單遇到 ImgBB 回替代圖：顯示「圖片暫時載不到」（不是一片空白），好了就換成照片（2026-12-08）
+mode="unavailable";
+const U12="https://i.ibb.co/ph12/sheet.jpg", U13="https://i.ibb.co/ph13/jpg.jpg";
+const r9w=JSON.parse(await d.ev(`state.lessonImages.push({id:"phL3",classId:classContext.classId,schoolId:classContext.schoolId,date:today(),url:${JSON.stringify(U12)},caption:"學習單",at:new Date().toISOString()});saveState();
+openLessonImage("phL3");${W}800${E}const i=document.querySelector("#lessonImageViewer img");
+return JSON.stringify({wait:i.classList.contains("pc-wait"),svg:i.getAttribute("src").startsWith("data:image/svg"),text:decodeURIComponent(i.getAttribute("src")).includes("圖片暫時載不到"),vis:getComputedStyle(i).visibility,w:i.naturalWidth,retry:photoRetryCount(${JSON.stringify(U12)})})`));
+ok("學習單載不到：顯示「圖片暫時載不到」的圖（看得到、不是空白），排了自動重試",r9w.wait&&r9w.svg&&r9w.text&&r9w.vis==="visible"&&r9w.w>0&&r9w.retry>=1,r9w);
+mode="ok";
+const r9x=JSON.parse(await d.ev(`await photoResolve(${JSON.stringify(U12)});${W}300${E}const i=document.querySelector("#lessonImageViewer img");closeLessonImage();
+return JSON.stringify({wait:i.classList.contains("pc-wait"),blob:i.src.startsWith("blob:"),w:i.naturalWidth})`));
+ok("重試成功：直接換成學習單照片",!r9x.wait&&r9x.blob&&r9x.w===40,r9x);
+mode="jpgtype";
+const r9y=JSON.parse(await d.ev(`const b=await photoResolve(${JSON.stringify(U13)});return JSON.stringify({ok:!!b&&b.startsWith("blob:")})`));
+ok("伺服器寫 image/jpg（不是 image/jpeg）也當成正常的 jpg",r9y.ok,r9y);
+mode="ok";
 const r9c=JSON.parse(await d.ev(`const cache=await caches.open("bt-student-photos-v1");await cache.put(${JSON.stringify(U10)},new Response(new Blob(["x"],{type:"image/jpeg"}),{headers:{"content-type":"image/jpeg"}}));
 const n=await photoCachePrune();const keys=(await cache.keys()).map(r=>r.url);return JSON.stringify({n,keys})`));
-ok("清理時：超過 60 天的課堂照片清掉；近的課堂照片、獎品圖、學生照片留著",!r9c.keys.includes(U10)&&r9c.keys.includes(U9)&&r9c.keys.includes(U6)&&r9c.keys.includes(U8)&&r9c.keys.includes(U3)&&!r9c.keys.includes(U11),r9c);
+ok("清理時：超過 60 天的課堂照片清掉；近的課堂照片、獎品圖、學生照片留著",!r9c.keys.includes(U10)&&r9c.keys.includes(U9)&&r9c.keys.includes(U6)&&r9c.keys.includes(U8)&&r9c.keys.includes(U3)&&!r9c.keys.includes(U11)&&r9c.keys.includes(U12),r9c);
 
 console.log("errs",d.errs,"fails",fail);done(fail||d.errs.length?1:0);

@@ -109,21 +109,21 @@ const r8b=JSON.parse(await d.ev(`window.uploadImageToImgBB=async f=>"${PNG}#"+f.
 const cls=findById(state.classes,__cid);[-21,-28].forEach((o,k)=>{const x=new Date(today()+"T00:00:00");x.setDate(x.getDate()+o);const dd=x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
 state.classMaterials.push({id:"old"+k,classId:__cid,schoolId:cls.schoolId,termId:currentAcademicTermId(dd),date:dd,type:"score",title:"更早的譜"+k,note:"",status:"given",learnedDate:"",at:"0"+k});});saveState();
 classroomTab="progress";materialScope="all";render();${W}300${E}
-const sec=document.querySelector(".prog-summary");const shown=[...sec.querySelectorAll(":scope > .prog-timeline > .prog-day")].length;const more=sec.querySelector(".prog-more");const moreTxt=more?.querySelector("summary").innerText;const hidden=more?[...more.querySelectorAll(".prog-day")].length:0;
+const sec=document.querySelector(".prog-days");const shown=[...sec.querySelectorAll(":scope > .prog-timeline > .prog-day")].length;const more=sec.querySelector(".prog-more");const moreTxt=more?.querySelector("summary").innerText;const hidden=more?[...more.querySelectorAll(".prog-day")].length:0;
 const last=[...document.querySelectorAll(".progress-wrap > section")].pop();const helperLast=last.classList.contains("prog-helpers");const helperH=last.offsetHeight;
 const file=n=>new File([new Uint8Array([137,80,78,71])],n,{type:"image/png"});
 const it=[...document.querySelectorAll(".prog-summary .prog-list .mat-item")].find(x=>x.innerText.includes("小蜜蜂"));const mid=it.dataset.mid;
 await addMaterialPhotos(mid,[file("p1.png")]);${W}300${E}
 const ph=lessonImagesList().filter(x=>x.materialId===mid);const it2=[...document.querySelectorAll(".prog-summary .prog-list .mat-item")].find(x=>x.dataset.mid===mid);
-const thumbs=it2?.querySelectorAll(".mat-photo").length||0;it2.querySelector(".mat-photo").click();${W}200${E}const viewer=!!document.getElementById("lessonImageViewer");closeLessonImage();
+const thumbs=it2?.querySelectorAll(".mat-photo").length||0;const pid=ph[0]?.id;const dayThumb=[...document.querySelectorAll(".prog-days .prog-thumb")].find(b=>(b.getAttribute("onclick")||"").includes(pid));const todayThumb=document.querySelectorAll(".mat-today .mat-photo").length;dayThumb.click();${W}200${E}const viewer=!!document.getElementById("lessonImageViewer");closeLessonImage();
 __alerts.length=0;document.getElementById("materialTitle").value="";await addClassMaterialWithPhotos([file("x.png")]);${W}200${E}const noTitle=lessonImagesList().length;
 document.querySelector('.mat-type[data-type="score"]').click();${W}200${E}const ti=document.getElementById("materialTitle");ti.value="望春風";ti.dispatchEvent(new Event("input"));
 const before=lessonImagesList().length;await addClassMaterialWithPhotos([file("q.png")]);${W}300${E}const nm=state.classMaterials.find(x=>x.title==="望春風");const np=lessonImagesList().filter(x=>x.materialId===nm?.id);
 const delId=nm.id;deleteClassMaterial(delId);${W}300${E}const kept=lessonImagesList().find(x=>x.id===np[0]?.id);
-return JSON.stringify({shown,moreTxt,hidden,helperLast,helperH,ph:ph.map(x=>({cap:x.caption,date:x.date})),thumbs,viewer,noTitle,before,nm:nm&&{st:nm.status,date:nm.date},np:np.map(x=>x.caption),kept:kept&&!kept.materialId,t:today()})`));
+return JSON.stringify({shown,moreTxt,hidden,helperLast,helperH,ph:ph.map(x=>({cap:x.caption,date:x.date})),thumbs,dayThumb:!!dayThumb,todayThumb,viewer,noTitle,before,nm:nm&&{st:nm.status,date:nm.date},np:np.map(x=>x.caption),kept:kept&&!kept.materialId,t:today()})`));
 ok("每堂紀錄只顯示最近 3 堂，其他收在「看全部（還有 N 堂）」",r8b.shown===3&&/看全部（還有 2 堂）/.test(r8b.moreTxt)&&r8b.hidden===2,r8b);
 ok("音樂小老師在最下面，只佔一小塊",r8b.helperLast&&r8b.helperH<120,r8b);
-ok("「⋯ → 📷 加照片」：照片掛在那一項（說明是名稱、日期是那堂），清單裡有小縮圖，點了放大",r8b.ph.length===1&&r8b.ph[0].cap==="小蜜蜂"&&r8b.thumbs===1&&r8b.viewer,r8b);
+ok("「⋯ → 📷 加照片」：照片掛在那一項（說明是名稱、日期是那堂）；曲目清單裡不放照片，照片在「每堂紀錄」那天，點了放大",r8b.ph.length===1&&r8b.ph[0].cap==="小蜜蜂"&&r8b.thumbs===0&&r8b.dayThumb&&r8b.viewer,r8b);
 ok("記錄時按「📷」：沒寫名稱先提醒、不上傳；寫了名稱就記一筆並掛上照片",r8b.noTitle===r8b.before&&r8b.nm&&r8b.nm.st==="given"&&r8b.nm.date===r8b.t&&r8b.np.join()==="望春風",r8b);
 ok("刪掉那一項：照片留著（變回一般學習單照片）",r8b.kept,r8b);
 

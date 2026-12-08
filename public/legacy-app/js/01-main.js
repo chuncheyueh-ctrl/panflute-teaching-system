@@ -3257,13 +3257,13 @@ function photoTypeOk(url, type){
   type = String(type || "").toLowerCase();
   if(!/^image\//.test(type)) return false;
   const ext = (String(url).split(/[?#]/)[0].match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase();
-  const want = {jpg:"jpeg", jpeg:"jpeg", png:"png", gif:"gif", webp:"webp"}[ext];
-  return !want || type.includes(want);
+  const want = {jpg:/jpe?g/, jpeg:/jpe?g/, png:/png/, gif:/gif/, webp:/webp/}[ext];
+  return !want || want.test(type);
 }
 function photoApply(url, blobUrl, mode){
   document.querySelectorAll("img[data-pc]").forEach(img => {
     if(img.dataset.pc !== url) return;
-    if(blobUrl){ img.classList.remove("pc-broken"); if(img.src !== blobUrl) img.src = blobUrl; }
+    if(blobUrl){ img.classList.remove("pc-broken","pc-wait"); if(img.src !== blobUrl) img.src = blobUrl; }
     else if(mode === "direct"){ if(!img.dataset.pcDirect){ img.dataset.pcDirect = "1"; img.src = url; } }
     else img.src = "data:,";          /* 觸發 onerror → 換成預設圖示 */
   });
@@ -3303,24 +3303,33 @@ function cachedImgAttrs(url, {lazy=false, lessonDate=null}={}){
       });
     }else queueMicrotask(() => photoResolve(url));
   }
-  return `data-pc="${escapeHtml(url)}"${lazy ? " data-pc-lazy" : ""} src="${blob || PHOTO_BLANK}" onerror="photoImgBroken(this)"`;
+  return `data-pc="${escapeHtml(url)}"${lazy ? " data-pc-lazy" : ""}${lessonDate !== null ? ` data-pc-ph="1"` : ""} src="${blob || PHOTO_BLANK}" onerror="photoImgBroken(this)"`;
 }
-/* 載不到（ImgBB 回替代圖、連不上）：先藏起來，不顯示藍色圖或破圖；之後重試成功會再出現 */
-function photoImgBroken(img){ img.classList.add("pc-broken"); }
+/* 載不到（ImgBB 回替代圖、連不上）：不顯示藍色圖或破圖；之後重試成功會再出現
+   - 獎品圖：先藏起來
+   - 課堂照片／學習單：顯示「暫時載不到」，不然看起來像空白的（2026-12-08） */
+const PHOTO_WAIT_SVG = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240" viewBox="0 0 320 240"><rect width="320" height="240" fill="#f3efe6"/><text x="160" y="104" font-size="40" text-anchor="middle">⏳</text><text x="160" y="148" font-size="20" font-weight="700" fill="#6b6357" text-anchor="middle" font-family="sans-serif">圖片暫時載不到</text><text x="160" y="178" font-size="15" fill="#8a8173" text-anchor="middle" font-family="sans-serif">圖床忙線中，稍後會自動再試</text></svg>`);
+function photoImgBroken(img){
+  if(img.dataset.pcPh){ img.classList.add("pc-wait"); if(img.getAttribute("src") !== PHOTO_WAIT_SVG) img.src = PHOTO_WAIT_SVG; return; }
+  img.classList.add("pc-broken");
+}
 function photoRetryCount(url){ return photoRetry.get(url) || 0; }
 function photoScheduleRetry(url){
   const n = (photoRetry.get(url) || 0) + 1;
   photoRetry.set(url, n);
-  if(n <= 3) setTimeout(() => { if(!photoBlobUrls.has(url)) photoResolve(url); }, 20000 * n);
+  /* 20、40、60 秒後再試；之後每 2 分鐘再試（頁面開著時，最多再 10 次） */
+  if(n <= 13) setTimeout(() => { if(!photoBlobUrls.has(url)) photoResolve(url); }, n <= 3 ? 20000 * n : 120000);
 }
 function photoResolve(url){
   if(photoBlobUrls.has(url)){ photoApply(url, photoBlobUrls.get(url)); return Promise.resolve(photoBlobUrls.get(url)); }
   if(photoPending.has(url)) return photoPending.get(url);
   const p = (async () => {
     let cache = null;
+    /* 這台的儲存空間偶爾會卡住：等太久就不用存的，直接下載 */
+    const within = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error("timeout")), ms))]);
     try{
-      cache = await caches.open(PHOTO_CACHE_NAME);
-      const hit = await cache.match(url);
+      cache = await within(caches.open(PHOTO_CACHE_NAME), 5000);
+      const hit = await within(cache.match(url), 5000);
       if(hit){
         const b = await hit.blob();
         if(b.size && photoTypeOk(url, b.type || hit.headers.get("content-type"))) return photoDone(url, b);
@@ -7414,7 +7423,7 @@ function materialItemHtml(m, opts={}){
   const t = materialType(m.type);
   const id = escapeHtml(m.id);
   const st = materialStatus(m.status);
-  const photos = materialPhotos(m.id);
+  const photos = opts.noPhotos ? [] : materialPhotos(m.id);   /* 曲目清單不放學習單照片（照片在每堂紀錄） */
   const dateText = opts.date ? md(m.status === "learned" ? (m.learnedDate || m.date) : m.date) : "";
   return `<li class="mat-item mat-${escapeHtml(m.status)}" data-mid="${id}">
     <span class="mat-title">${t.icon} ${escapeHtml(m.title)}${m.note ? `<span class="mat-note">（${escapeHtml(m.note)}）</span>` : ""}</span>
@@ -7505,14 +7514,19 @@ function renderClassroomProgress(students){
           </div>
         </div>
         ${all.length ? `
-        <div class="prog-filters" role="group" aria-label="篩選">${filters.map(f=>`<button type="button" class="prog-filter ${materialFilter===f.id ? "on" : ""}" data-f="${f.id}" onclick="materialFilter='${f.id}';renderClassroomBodyKeepScroll()">${f.name} <b>${f.n}</b></button>`).join("")}${s.images ? `<span class="prog-img-count">📎 學習單／照片 ${s.images} 張</span>` : ""}</div>
+        <div class="prog-filters" role="group" aria-label="篩選">${filters.map(f=>`<button type="button" class="prog-filter ${materialFilter===f.id ? "on" : ""}" data-f="${f.id}" onclick="materialFilter='${f.id}';renderClassroomBodyKeepScroll()">${f.name} <b>${f.n}</b></button>`).join("")}</div>
         <div class="small-muted">標籤點一下換下一個狀態（發下去了 → 練習中 → 學會了）；每筆右邊的「⋯」裡可以直接選狀態、加照片、改名稱、刪除。學會了的日期是學會那天。</div>
-        ${shown.length ? `<ul class="mat-list prog-list">${shown.map(m=>materialItemHtml(m, {date:true})).join("")}</ul>` : `<div class="small-muted">沒有。</div>`}` : ""}
+        ${shown.length ? `<ul class="mat-list prog-list">${shown.map(m=>materialItemHtml(m, {date:true, noPhotos:true})).join("")}</ul>` : `<div class="small-muted">沒有。</div>`}` : ""}
+        ${all.length ? "" : `<div class="note">這個範圍還沒有曲目或譜的紀錄。從上面「今天發了什麼」開始記，這裡會自動整理。</div>`}
         ${renderProgressCompare(cid, termId)}
+      </section>
+
+      <section class="prog-sec prog-days">
+        <h3>📅 每堂紀錄${s.images ? `<span class="prog-img-count">📎 學習單／照片 ${s.images} 張</span>` : ""}</h3>
+        <div class="small-muted">每一堂發了什麼、學了什麼，以及那天的學習單和照片。</div>
         ${s.dates.length ? `
-        <h4>📅 每堂紀錄</h4>
         <div class="prog-timeline">${s.dates.slice(0, RECENT).map(dayHtml).join("")}</div>
-        ${s.dates.length > RECENT ? `<details class="prog-more"><summary>看全部（還有 ${s.dates.length - RECENT} 堂）</summary><div class="prog-timeline">${s.dates.slice(RECENT).map(dayHtml).join("")}</div></details>` : ""}` : `<div class="note">這個範圍還沒有紀錄。從上面「今天發了什麼」開始記（也可以拍學習單），這裡會自動整理。</div>`}
+        ${s.dates.length > RECENT ? `<details class="prog-more"><summary>看全部（還有 ${s.dates.length - RECENT} 堂）</summary><div class="prog-timeline">${s.dates.slice(RECENT).map(dayHtml).join("")}</div></details>` : ""}` : `<div class="note">這個範圍還沒有紀錄。</div>`}
       </section>
 
       <section class="prog-sec prog-helpers">

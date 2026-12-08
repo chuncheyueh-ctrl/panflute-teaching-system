@@ -53,13 +53,14 @@ const pick=async f=>{document.querySelector('.prog-filter[data-f="'+f+'"]').clic
 const all=titles();const learned=await pick("learned");const practice=await pick("practice");const scores=await pick("score");const wb=await pick("workbook");await pick("all");
 const tags=[...document.querySelectorAll(".prog-summary .prog-list .mat-item")].map(x=>x.querySelector(".mat-title").innerText.replace(/\s+/g," ")+"="+x.querySelector(".mat-cycle").innerText);
 const btns=document.querySelector(".prog-summary .prog-list .mat-item").querySelectorAll(":scope > button.mat-st").length;
-const days=[...sec.querySelectorAll(".prog-day")].map(x=>({date:x.dataset.date,text:x.querySelector(".prog-day-text").innerText.replace(/\s+/g," "),imgs:x.querySelectorAll(".prog-thumb").length}));
-return JSON.stringify({chips,all,learned,practice,scores,wb,tags,btns,days,today:${dayStr(0)},cols:!!sec.querySelector(".prog-cols")})`));
+const daysSec=document.querySelector(".prog-days");const days=[...daysSec.querySelectorAll(".prog-day")].map(x=>({date:x.dataset.date,text:x.querySelector(".prog-day-text").innerText.replace(/\s+/g," "),imgs:x.querySelectorAll(".prog-thumb").length}));
+return JSON.stringify({chips,all,learned,practice,scores,wb,tags,btns,days,mixed:sec.querySelectorAll(".prog-day,.prog-thumb,.mat-photo,.prog-img-count").length+(/學習單/.test(sec.innerText)?1:0),today:${dayStr(0)},cols:!!sec.querySelector(".prog-cols")})`));
 ok("篩選鈕帶數字：全部 5、學會了 1、練習中 1、譜 2、習作 1、曲目 2",r3.chips.join("|")==="全部 5|✅ 學會了 1|🔄 練習中 1|🎼 譜 2|📒 習作 1|🎵 曲目／技巧 2",r3.chips);
 ok("「全部」每一項只出現一次（不再分好幾欄重複列出）",r3.all.length===5&&new Set(r3.all).size===5&&!r3.cols,r3);
 ok("篩選：學會了／練習中／譜（含備註）／習作",r3.learned.join()==="🎵 Do Re Mi"&&r3.practice.join()==="🎵 長音 4 拍"&&r3.scores.slice().sort().join("|")==="🎼 小星星（第 1-2 行）|🎼 歡樂頌"&&r3.wb.join()==="📒 習作第 1 課",r3);
 ok("每一項只有一個狀態標籤（不是四顆按鈕）",r3.tags.includes("🎵 長音 4 拍=練習中 ›")&&r3.tags.includes("🎵 Do Re Mi=學會了 ›")&&r3.btns===0,r3.tags);
-ok("每堂紀錄：新的日期在上面，文字列出每一項和進度；那天有學習單就附小縮圖",r3.days.length===2&&r3.days[0].date===r3.today&&/譜：歡樂頌 ?發下去了/.test(r3.days[0].text)&&/曲目／技巧：Do Re Mi ?學會了/.test(r3.days[0].text)&&r3.days[0].imgs===1&&r3.days[1].imgs===0&&/譜：小星星（第 1-2 行）/.test(r3.days[1].text),r3.days);
+ok("曲目清單裡只有曲目和譜：沒有每堂紀錄、學習單、照片",r3.mixed===0,r3);
+ok("每堂紀錄（另一區）：新的日期在上面，文字列出每一項和進度；那天有學習單就附小縮圖",r3.days.length===2&&r3.days[0].date===r3.today&&/譜：歡樂頌 ?發下去了/.test(r3.days[0].text)&&/曲目／技巧：Do Re Mi ?學會了/.test(r3.days[0].text)&&r3.days[0].imgs===1&&r3.days[1].imgs===0&&/譜：小星星（第 1-2 行）/.test(r3.days[1].text),r3.days);
 
 // 標籤點一下換下一個；「⋯」直接選、改、刪
 const r4=JSON.parse(await d.ev(`const item=t=>[...document.querySelectorAll(".prog-summary .prog-list .mat-item")].find(x=>x.innerText.includes(t));
@@ -108,7 +109,7 @@ document.querySelector(".prog-sum-tools select").value="all";document.querySelec
 const all=document.querySelector(".prog-summary").innerText.includes("舊學期的譜");
 const oc=makeId();state.classes.push({id:oc,schoolId:classContext.schoolId,name:"別班",order:9,active:true});classContext.classId=oc;render();${W}300${E}
 const other=document.querySelector(".prog-summary").innerText;materialScope="term";classContext.classId=__cid;render();${W}200${E}
-return JSON.stringify({term,all,other:/還沒有紀錄/.test(other)})`));
+return JSON.stringify({term,all,other:/還沒有曲目或譜的紀錄/.test(other)&&!other.includes("舊學期的譜")})`));
 ok("統整預設只看這學期，可以切成「全部」；別班看不到這班的紀錄",!r7.term&&r7.all&&r7.other,r7);
 
 // 刪除班級時一起清掉
