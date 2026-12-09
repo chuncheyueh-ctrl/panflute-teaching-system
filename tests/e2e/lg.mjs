@@ -4,7 +4,7 @@ let fail=0;const ok=(n,c,x="")=>{console.log(c?"PASS":"FAIL",n,c?"":JSON.stringi
    1. 開始上課學生面板按鍵：資料多（4000 筆成長日誌）也不卡——以前每按一下，防重複的程式把每筆跟前面全部比一次，要卡十幾秒
       防重複結果不變：3.5 秒內同一筆重複的刪掉，隔久的、不同的留著
    2. 面板裡加點數＝外面點名操作的點數，同一個數字
-   3. 課程紀錄：照片分「學習單照片」和「譜／習作那一項的照片」，張數分開算；學習單照片可以改歸到今天的某一項 */
+   3. 課程紀錄：今天發了什麼分成三張卡片（譜｜學習單｜習作／曲目），學習單跟譜一樣有名稱、狀態、照片；照片張數依種類分開算 */
 const W=`await new Promise(r=>setTimeout(r,`, E=`));`;
 const PNG="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 const d=await device("new.html",{w:1180,h:820});
@@ -34,18 +34,36 @@ ok("面板裡按 +3 點：學生資料、小卡、外面點名操作都是同一
 ok("資料多時按 +3 點、魔法 XP、快捷評語都不卡（主執行緒沒有超過 1.5 秒的停頓；以前每下 16 秒）",r2.xp===10&&r2.maxTask<1500,r2);
 await d.send("Emulation.setCPUThrottlingRate",{rate:1});
 const r3=JSON.parse(await d.ev(`window.confirm=()=>true;const cid=classContext.classId;const sch=findById(state.classes,cid).schoolId;state.classMaterials=[];state.lessonImages=[];saveState();
+window.uploadImageToImgBB=async f=>"${PNG}#"+f.name;const file=n=>new File([new Uint8Array([137,80,78,71])],n,{type:"image/png"});
 classroomTab="progress";render();${W}300${E}
-const t=document.getElementById("materialTitle");t.value="一番星";t.dispatchEvent(new Event("input"));t.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}));${W}300${E}
-const enterAdded=state.classMaterials.length;document.querySelector(".mat-add").click();${W}300${E}const m=state.classMaterials[0];
-state.lessonImages.push({id:"sh1",classId:cid,schoolId:sch,date:today(),url:"${PNG}",caption:"節奏學習單",at:"1"},{id:"sc1",classId:cid,schoolId:sch,date:today(),url:"${PNG}#2",caption:"一番星",at:"2",materialId:m.id},{id:"sh2",classId:cid,schoolId:sch,date:today(),url:"${PNG}#3",caption:"線上音學習",at:"3"});saveState();render();${W}300${E}
-const head=document.querySelector("#lessonImagesCard h3").innerText;const sheetN=document.querySelectorAll("#lessonImagesCard .lesson-image-item").length;
-const rowPhotos=document.querySelectorAll('.mat-today .mat-item[data-mid="'+m.id+'"] .mat-photo').length;const quick=!!document.querySelector('.mat-today .mat-item[data-mid="'+m.id+'"] .mat-photo-quick input[type=file]');
-const sel=document.querySelectorAll("#lessonImagesCard .lesson-image-assign")[1];const opts=[...sel.options].map(o=>o.text);sel.value=m.id;sel.dispatchEvent(new Event("change"));${W}400${E}
-const head2=document.querySelector("#lessonImagesCard h3").innerText;const rowPhotos2=document.querySelectorAll('.mat-today .mat-item[data-mid="'+m.id+'"] .mat-photo').length;
-const cnt=[...document.querySelectorAll(".prog-img-count")].map(x=>x.innerText).join("|");const strip=lessonProgressStripHtml().replace(/<[^>]+>/g,"");
-return JSON.stringify({enterAdded,head,sheetN,rowPhotos,quick,opts,head2,rowPhotos2,cnt,strip,moved:state.lessonImages.find(x=>x.id==="sh2").materialId===m.id})`));
-ok("名稱欄按 Enter 不會馬上記（來得及加照片），按「＋ 記錄」才記",r3.enterAdded===0&&r3.rowPhotos>=0,r3);
-ok("學習單照片只算沒掛在譜上的（2 張）；譜的照片跟「一番星」放一起，旁邊有 📷 可以再加",/今天 2 張/.test(r3.head)&&r3.sheetN===2&&r3.rowPhotos===1&&r3.quick,r3);
-ok("學習單照片可以改歸到今天的「一番星」：學習單變 1 張、一番星變 2 張",r3.opts.some(o=>/一番星/.test(o))&&r3.moved&&/今天 1 張/.test(r3.head2)&&r3.rowPhotos2===2,r3);
-ok("每堂紀錄、課程紀錄摘要的張數分開寫：學習單照片 1 張、譜／習作照片 2 張",/學習單照片 1 張/.test(r3.cnt)&&/譜／習作照片 2 張/.test(r3.cnt)&&/一番星（📷2）/.test(r3.strip)&&/學習單照片 1 張/.test(r3.strip),r3);
+const cards=[...document.querySelectorAll(".prog-add .mat-card")].map(c=>c.querySelector(".mat-card-head").innerText.replace(/\\s+/g," ").trim());
+const typesIn=k=>[...document.querySelectorAll(".mat-card-"+k+" .mat-type")].map(b=>b.dataset.type).join(",");
+const T=(k,v)=>{const i=document.getElementById("materialTitle_"+k);i.value=v;i.dispatchEvent(new Event("input"));return i;};
+const t=T("score","一番星");t.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}));${W}300${E}
+const enterAdded=state.classMaterials.length;
+T("sheet","節奏");T("misc","習作第 3 課");document.querySelector(".mat-card-score .mat-add").click();${W}300${E}
+const keptOther=[document.getElementById("materialTitle_sheet").value,document.getElementById("materialTitle_misc").value];
+await addClassMaterialWithPhotos([file("s1.png"),file("s2.png")],"sheet");${W}300${E}
+const sheet=state.classMaterials.find(m=>m.type==="sheet");const score=state.classMaterials.find(m=>m.type==="score");
+state.lessonImages.push({id:"sc1",classId:cid,schoolId:sch,date:today(),url:"${PNG}#sc",caption:"一番星",at:"9",materialId:score.id},{id:"lo1",classId:cid,schoolId:sch,date:today(),url:"${PNG}#lo",caption:"線上音學習",at:"9z"});saveState();render();${W}300${E}
+const inCard=(k,mid)=>document.querySelectorAll('.mat-card-'+k+' .mat-item[data-mid="'+mid+'"] .mat-photo').length;
+const r={cards,scoreTypes:typesIn("score"),sheetTypes:typesIn("sheet"),miscTypes:typesIn("misc"),enterAdded,keptOther,sheet:sheet&&{title:sheet.title,status:sheet.status},sheetPhotos:inCard("sheet",sheet?.id),scorePhotos:inCard("score",score.id),
+ quick:!!document.querySelector('.mat-card-score .mat-item .mat-photo-quick input[type=file]'),loose:document.querySelectorAll(".mat-card-sheet #lessonImagesCard .lesson-image-item").length,
+ filters:[...document.querySelectorAll(".prog-filter")].map(b=>b.innerText.replace(/\\s+/g," ").trim()).join("|"),
+ cnt:[...document.querySelectorAll(".prog-img-count")].map(x=>x.innerText).join("|"),strip:lessonProgressStripHtml().replace(/<[^>]+>/g,""),text:classProgressText(cid,classContext.termId)};
+const sel=document.querySelector("#lessonImagesCard .lesson-image-assign");r.opts=[...sel.options].map(o=>o.text);sel.value="__sheet";sel.dispatchEvent(new Event("change"));${W}400${E}
+const ns=state.classMaterials.find(m=>m.title==="線上音學習");r.newSheet=ns&&{type:ns.type,status:ns.status,photo:state.lessonImages.find(x=>x.id==="lo1").materialId===ns.id,inCard:inCard("sheet",ns.id)};r.looseAfter=document.querySelectorAll("#lessonImagesCard .lesson-image-item").length;
+r.miniBtn=/只存照片/.test(document.getElementById("lessonImagesCard").innerText);
+/* 下課提醒：打了名稱按 📷 → 記這一份並掛照片 */
+endClassPrompt();${W}300${E}r.ec=!!document.getElementById("endClassPrompt");
+if(r.ec){document.querySelector('#endClassPrompt .mat-type[data-type="sheet"]').click();${W}200${E}const ei=document.getElementById("ecMatTitle");ei.value="指法圖";await ecAddWithPhotos([file("e.png")]);${W}300${E}
+const em=state.classMaterials.find(m=>m.title==="指法圖");r.ecSheet=em&&{type:em.type,photo:state.lessonImages.some(x=>x.materialId===em.id)};closeEndClassPrompt();}
+return JSON.stringify(r)`));
+ok("「今天發了什麼」分成三張卡片：🎼 譜｜📄 學習單｜📚 習作／曲目（習作、曲目／技巧、其他三種）",JSON.stringify(r3.cards.map(c=>c.replace(/今天.*/,"").trim()))===JSON.stringify(["🎼 譜","📄 學習單","📚 習作／曲目"])&&r3.scoreTypes===""&&r3.sheetTypes===""&&r3.miscTypes==="workbook,song,other",r3);
+ok("名稱欄按 Enter 不會馬上記（來得及加照片）；在譜那張按「＋ 記錄」，另外兩張打到一半的字還在",r3.enterAdded===0&&JSON.stringify(r3.keptOther)===JSON.stringify(["節奏","習作第 3 課"]),r3);
+ok("學習單跟譜一樣：有名稱、預設「發下去了」，「📷 記錄＋照片」的 2 張照片跟著那份學習單；譜的照片在譜那張卡片，旁邊有 📷 可以再加",r3.sheet?.title==="節奏"&&r3.sheet.status==="given"&&r3.sheetPhotos===2&&r3.scorePhotos===1&&r3.quick,r3);
+ok("曲目清單多一個「📄 學習單」篩選；複製文字有「發過的學習單（1）」",/📄 學習單 1/.test(r3.filters)&&/發過的學習單（1）：節奏/.test(r3.text),r3);
+ok("張數分開寫：每堂紀錄「🎼 譜照片 1 張｜📄 學習單照片 2 張｜📎 其他照片 1 張」；課程紀錄摘要「一番星（📷1）、節奏（📷2）」",/譜照片 1 張/.test(r3.cnt)&&/學習單照片 2 張/.test(r3.cnt)&&/其他照片 1 張/.test(r3.cnt)&&/一番星（📷1）/.test(r3.strip)&&/節奏（📷2）/.test(r3.strip)&&/其他照片 1 張/.test(r3.strip),r3);
+ok("還沒取名的照片在學習單卡片裡，選「一份新的學習單」→ 用說明當名稱變成一份學習單（發下去了），照片跟著它",r3.loose===1&&r3.opts.some(o=>/新的學習單/.test(o))&&r3.opts.some(o=>/一番星/.test(o))&&r3.newSheet?.type==="sheet"&&r3.newSheet.status==="given"&&r3.newSheet.photo&&r3.newSheet.inCard===1&&r3.looseAfter===0&&r3.miniBtn,r3);
+ok("下課提醒：選學習單、打名稱再按 📷 → 記一份學習單並掛上照片",r3.ec&&r3.ecSheet?.type==="sheet"&&r3.ecSheet.photo,r3);
 console.log("errs",d.errs,"fails",fail);done(fail?1:0);

@@ -16,18 +16,18 @@ document.querySelector('.nav button[data-page="classroom"]').click();${W}300${E}
 const r1=JSON.parse(await d.ev(`classContext.date=${dayStr(-7)};classroomTab="progress";render();${W}300${E}
 const tab=[...document.querySelectorAll(".classroom-tabs button")].find(b=>b.innerText.includes("班級進度"));
 const head=document.querySelector(".prog-add h3")?.innerText;
-const noteHidden=!document.getElementById("materialNote");const stHidden=!document.querySelector(".prog-add .mat-form-bottom .mat-st");const chip0=document.querySelector(".mat-draft-st")?.innerText;
-const t0=document.getElementById("materialTitle");t0.value="小星星";t0.dispatchEvent(new Event("input"));document.querySelector(".mat-note-btn").click();${W}300${E}
-const keptTitle=document.getElementById("materialTitle").value;const nt=document.getElementById("materialNote");nt.value="第 1-2 行";nt.dispatchEvent(new Event("input"));
-const t=document.getElementById("materialTitle");t.focus();t.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}));${W}400${E}
-const afterEnter=document.querySelectorAll(".mat-today .mat-item").length;const titleAfterEnter=document.getElementById("materialTitle").value;
-document.querySelector(".mat-add").click();${W}400${E}const noteAfter=!document.getElementById("materialNote");const afterAdd=document.querySelectorAll(".mat-today .mat-item").length;
-document.querySelector('.mat-type[data-type="workbook"]').click();${W}200${E}const ph=document.getElementById("materialTitle").placeholder;
-document.getElementById("materialTitle").value="習作第 1 課";document.querySelector(".mat-add").click();${W}300${E}
-document.querySelector('.mat-type[data-type="song"]').click();${W}200${E}const songDefault=document.querySelector('.mat-draft-st')?.innerText;
-document.getElementById("materialTitle").value="長音 4 拍";document.querySelector(".mat-add").click();${W}300${E}
+const noteHidden=!document.getElementById("materialNote_score");const stHidden=!document.querySelector(".prog-add .mat-form-bottom .mat-st");const chip0=document.querySelector(".mat-card-score .mat-draft-st")?.innerText;
+const t0=document.getElementById("materialTitle_score");t0.value="小星星";t0.dispatchEvent(new Event("input"));document.querySelector(".mat-card-score .mat-note-btn").click();${W}300${E}
+const keptTitle=document.getElementById("materialTitle_score").value;const nt=document.getElementById("materialNote_score");nt.value="第 1-2 行";nt.dispatchEvent(new Event("input"));
+const t=document.getElementById("materialTitle_score");t.focus();t.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}));${W}400${E}
+const afterEnter=document.querySelectorAll(".mat-cards .mat-item").length;const titleAfterEnter=document.getElementById("materialTitle_score").value;
+document.querySelector(".mat-card-score .mat-add").click();${W}400${E}const noteAfter=!document.getElementById("materialNote_score");const afterAdd=document.querySelectorAll(".mat-cards .mat-item").length;
+document.querySelector('.mat-type[data-type="workbook"]').click();${W}200${E}const ph=document.getElementById("materialTitle_misc").placeholder;
+document.getElementById("materialTitle_misc").value="習作第 1 課";document.querySelector(".mat-card-misc .mat-add").click();${W}300${E}
+document.querySelector('.mat-type[data-type="song"]').click();${W}200${E}const songDefault=document.querySelector('.mat-card-misc .mat-draft-st')?.innerText;
+document.getElementById("materialTitle_misc").value="長音 4 拍";document.querySelector(".mat-card-misc .mat-add").click();${W}300${E}
 const m=state.classMaterials;return JSON.stringify({tab:tab?.classList.contains("active"),head,afterEnter,afterAdd,titleAfterEnter,ph,songDefault,n:m.length,noteHidden,stHidden,chip0,keptTitle,noteAfter,
- first:m[0],types:m.map(x=>x.type+":"+x.status).join(","),today:document.querySelectorAll(".mat-today .mat-item").length,dirty:syncStatus.dirty,inputCleared:document.getElementById("materialTitle").value})`));
+ first:m[0],types:m.map(x=>x.type+":"+x.status).join(","),today:document.querySelectorAll(".mat-cards .mat-item").length,dirty:syncStatus.dirty,inputCleared:document.getElementById("materialTitle_misc").value})`));
 ok("上課介面有「📚 班級進度」分頁，標題寫今天日期",r1.tab&&/今天（\d+\/\d+）發了什麼、學了什麼/.test(r1.head),r1);
 ok("新增區精簡：備註和狀態平常收起來，只顯示「狀態：發下去了 ▾」；按「＋ 備註」才出現備註欄，已打的名稱不會不見；記完備註欄收起來",r1.noteHidden&&r1.stHidden&&/狀態：發下去了/.test(r1.chip0)&&r1.keptTitle==="小星星"&&r1.noteAfter,r1);
 ok("在名稱欄按 Enter 不會記錄（電腦打字來得及加照片）、名稱還在；按「＋ 記錄」才記（譜，預設「發下去了」，備註也存）",r1.afterEnter===0&&r1.titleAfterEnter==="小星星"&&r1.afterAdd===1&&r1.first.title==="小星星"&&r1.first.note==="第 1-2 行"&&r1.first.type==="score"&&r1.first.status==="given"&&r1.first.classId===JSON.parse(await d.ev(`return JSON.stringify(__cid)`)),r1);
@@ -35,14 +35,14 @@ ok("換成習作、曲目：提示字跟著換；曲目預設「練習中」；�
 
 // 今天：再發一份譜、一份學會的曲目，並放一張學習單
 const r2=JSON.parse(await d.ev(`classContext.date=today();state.lessonImages=ensureArray(state.lessonImages);state.lessonImages.push({id:"img1",classId:__cid,date:today(),url:"${PNG}",at:new Date().toISOString()});render();${W}300${E}
-const before=document.querySelectorAll(".mat-today .mat-item").length;
-document.querySelector('.mat-type[data-type="score"]').click();${W}200${E}const sug=[...document.querySelectorAll("#materialTitleList option")].map(o=>o.value);
-document.getElementById("materialTitle").value="歡樂頌";document.querySelector(".mat-add").click();${W}300${E}
-document.querySelector('.mat-type[data-type="song"]').click();${W}200${E}document.querySelector(".mat-draft-st").click();${W}200${E}document.querySelector('.prog-add .mat-form-bottom .mat-st[data-st="learned"]').click();${W}200${E}
-document.getElementById("materialTitle").value="Do Re Mi";document.querySelector(".mat-add").click();${W}300${E}
-const empty=document.getElementById("materialTitle");empty.value="";document.querySelector(".mat-add").click();${W}200${E}
+const before=document.querySelectorAll(".mat-cards .mat-item").length;
+const sug=[...document.querySelectorAll("#materialTitleList_score option")].map(o=>o.value);
+document.getElementById("materialTitle_score").value="歡樂頌";document.querySelector(".mat-card-score .mat-add").click();${W}300${E}
+document.querySelector('.mat-type[data-type="song"]').click();${W}200${E}document.querySelector(".mat-card-misc .mat-draft-st").click();${W}200${E}document.querySelector('.mat-card-misc .mat-form-bottom .mat-st[data-st="learned"]').click();${W}200${E}
+document.getElementById("materialTitle_misc").value="Do Re Mi";document.querySelector(".mat-card-misc .mat-add").click();${W}300${E}
+const empty=document.getElementById("materialTitle_score");empty.value="";document.querySelector(".mat-card-score .mat-add").click();${W}200${E}
 const dm=state.classMaterials.find(x=>x.title==="Do Re Mi");
-return JSON.stringify({before,sug,n:state.classMaterials.length,dm:{status:dm.status,learned:dm.learnedDate===today()},today:document.querySelectorAll(".mat-today .mat-item").length})`));
+return JSON.stringify({before,sug,n:state.classMaterials.length,dm:{status:dm.status,learned:dm.learnedDate===today()},today:document.querySelectorAll(".mat-cards .mat-item").length})`));
 ok("換一天：「今天記錄的」只列今天的；之前輸入過的名稱會出現在建議清單",r2.before===0&&r2.sug.includes("小星星")&&r2.today===2,r2);
 ok("可以直接記「學會了」（記下學會的日期）；名稱空白不會新增",r2.dm.status==="learned"&&r2.dm.learned&&r2.n===5,r2);
 
@@ -72,9 +72,9 @@ item("長音 4 拍").querySelector(".mat-more summary").click();${W}100${E}const
 item("長音 4 拍").querySelector('.mat-more .mat-st[data-st="learned"]').click();${W}300${E}const st3=m.status;
 document.querySelector('.prog-filter[data-f="learned"]').click();${W}250${E}const learnedNow=document.querySelector(".prog-summary .prog-list").innerText;document.querySelector('.prog-filter[data-f="all"]').click();${W}250${E}
 const prompts=["歡樂頌（第一段）","第 5 頁"];window.prompt=()=>prompts.shift();
-[...document.querySelectorAll(".mat-today .mat-item")].find(x=>x.innerText.includes("歡樂頌")).querySelector(".mat-edit-btn").click();${W}300${E}
+[...document.querySelectorAll(".mat-cards .mat-item")].find(x=>x.innerText.includes("歡樂頌")).querySelector(".mat-edit-btn").click();${W}300${E}
 const ed=state.classMaterials.find(x=>x.title.startsWith("歡樂頌"));
-[...document.querySelectorAll(".mat-today .mat-item")].find(x=>x.innerText.includes("Do Re Mi")).querySelector(".mat-del-btn").click();${W}300${E}
+[...document.querySelectorAll(".mat-cards .mat-item")].find(x=>x.innerText.includes("Do Re Mi")).querySelector(".mat-del-btn").click();${W}300${E}
 return JSON.stringify({st1,ld,tag1,st2,menuOpen,st3,learnedNow:/長音 4 拍/.test(learnedNow),ed:{t:ed.title,n:ed.note},gone:!state.classMaterials.some(x=>x.title==="Do Re Mi"),n:state.classMaterials.length})`));
 ok("標籤點一下：練習中 → 學會了（記下今天），再點 → 發下去了",r4.st1==="learned"&&r4.ld&&/學會了/.test(r4.tag1)&&r4.st2==="given",r4);
 ok("「⋯」打開選單，可以直接選「學會了」，篩選「學會了」看得到",r4.menuOpen&&r4.st3==="learned"&&r4.learnedNow,r4);

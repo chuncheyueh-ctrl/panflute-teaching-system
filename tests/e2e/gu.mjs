@@ -27,8 +27,8 @@ ok("門檻：59 分以下不能兌換、60/10、71/30、81/40、91/50、95/不�
 
 // 2. 習作「📝 評分」：等第、全部設成、免交、沒交、自訂分數、補交
 const r2=JSON.parse(await d.ev(`${go("classroom")}classroomTab="progress";render();${W}300${E}
-document.querySelector('.mat-type[data-type="workbook"]').click();${W}200${E}document.getElementById("materialTitle").value="習作第 2 課";document.querySelector(".mat-add").click();${W}300${E}
-document.querySelector(".mat-today .mat-grade").click();${W}300${E}
+document.querySelector('.mat-type[data-type="workbook"]').click();${W}200${E}document.getElementById("materialTitle_misc").value="習作第 2 課";document.querySelector(".mat-card-misc .mat-add").click();${W}300${E}
+document.querySelector(".mat-cards .mat-grade").click();${W}300${E}
 const m=document.getElementById("gradeAssign");const head=(m?.innerText||"").replace(/\\s+/g," ");const a0=state.assignments[0];
 const row=i=>document.querySelector('#gradeAssign .ga-row[data-sid="'+__s[i]+'"]');const g=(i,x)=>row(i).querySelector('.ga-g[data-g="'+x+'"]').click();
 document.querySelector('#gradeAssign .ga-fill-btn[data-g="good"]').click();${W}200${E}const filled=Object.values(state.assignments[0].scores).every(e=>e.g==="good");
@@ -41,7 +41,7 @@ g(1,"good");${W}150${E}const v1=row(1).querySelector(".ga-val").innerText;const 
 g(0,"excellent");${W}100${E}const cleared=!state.assignments[0].scores[__s[0]];g(0,"excellent");${W}100${E}
 const sum=${T("#gradeAssign .ga-sum")};const vals=__s.map(id=>assignmentEntryValue(state.assignments[0],id,gradeConfig(__cid)));
 document.querySelector("#gradeAssign .ga-close").click();${W}300${E}
-const closedNow=!document.getElementById("gradeAssign");const btn=document.querySelector(".mat-today .mat-grade")?.innerText;classroomTab="grades";render();${W}300${E}const sec=${T(".prog-assign")};classroomTab="progress";render();${W}200${E}
+const closedNow=!document.getElementById("gradeAssign");const btn=document.querySelector(".mat-cards .mat-grade")?.innerText;classroomTab="grades";render();${W}300${E}const sec=${T(".prog-assign")};classroomTab="progress";render();${W}200${E}
 return JSON.stringify({head,src:a0.source.kind,title:a0.title,mode:a0.mode,filled,v3,v3late,missTxt,v1,late1,cleared,sum,vals,closed:closedNow,
 sec,btn,dirty:syncStatus.dirty})`));
 ok("習作旁邊按「📝 評分」：開作業評分視窗，名稱是習作名稱，預設等第",/作業評分/.test(r2.head)&&r2.src==="material"&&r2.title==="習作第 2 課"&&r2.mode==="grade",r2);

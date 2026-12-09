@@ -16,12 +16,12 @@ document.querySelector('.nav button[data-page="classroom"]').click();${W}300${E}
 
 // 1. 14 天前：印好兩份還沒發（譜、習作），上一堂（7 天前）記了一些 → 統整不把印好的算成發過
 const r1=JSON.parse(await d.ev(`classContext.date=${dayStr(-14)};classroomTab="progress";render();${W}300${E}
-document.querySelector(".mat-draft-st").click();${W}200${E}const sts=[...document.querySelectorAll('.prog-add .mat-form-bottom .mat-st')].map(b=>b.innerText);
-document.getElementById("materialTitle").value="老鷹之歌";document.querySelector('.prog-add .mat-form-bottom .mat-st[data-st="prepared"]').click();${W}200${E}const chip=document.querySelector(".mat-draft-st").innerText;
-document.getElementById("materialTitle").value="老鷹之歌";document.querySelector(".mat-add").click();${W}300${E}
-document.querySelector('.mat-type[data-type="workbook"]').click();${W}200${E}document.querySelector(".mat-draft-st").click();${W}200${E}document.querySelector('.prog-add .mat-form-bottom .mat-st[data-st="prepared"]').click();${W}200${E}
-document.getElementById("materialTitle").value="習作第 4 課";document.querySelector(".mat-add").click();${W}300${E}
-const prep=${T(".mat-prepared")};const todayList=document.querySelectorAll(".mat-today .mat-item").length;
+document.querySelector(".mat-card-score .mat-draft-st").click();${W}200${E}const sts=[...document.querySelectorAll('.mat-card-score .mat-form-bottom .mat-st')].map(b=>b.innerText);
+document.getElementById("materialTitle_score").value="老鷹之歌";document.querySelector('.mat-card-score .mat-form-bottom .mat-st[data-st="prepared"]').click();${W}200${E}const chip=document.querySelector(".mat-card-score .mat-draft-st").innerText;
+document.getElementById("materialTitle_score").value="老鷹之歌";document.querySelector(".mat-card-score .mat-add").click();${W}300${E}
+document.querySelector('.mat-type[data-type="workbook"]').click();${W}200${E}document.querySelector(".mat-card-misc .mat-draft-st").click();${W}200${E}document.querySelector('.mat-card-misc .mat-form-bottom .mat-st[data-st="prepared"]').click();${W}200${E}
+document.getElementById("materialTitle_misc").value="習作第 4 課";document.querySelector(".mat-card-misc .mat-add").click();${W}300${E}
+const prep=${T(".mat-prepared")};const todayList=document.querySelectorAll(".mat-cards .mat-item").length;
 const counts=[...document.querySelectorAll(".prog-filter")].map(b=>b.innerText.replace(/\s+/g," ").trim()).join("|");const cols=${T(".prog-summary .prog-list")};const days=document.querySelectorAll(".prog-day").length;const text=classProgressText(__cid,classContext.termId);
 return JSON.stringify({sts,chip,prep,todayList,counts,cols,days,text,st:state.classMaterials.map(m=>m.status)})`));
 ok("進度多一個「印好還沒發」（在發下去了前面）；選了之後收起來，標籤寫「狀態：印好還沒發」",r1.sts.join(",")==="印好還沒發,發下去了,練習中,學會了"&&/狀態：印好還沒發/.test(r1.chip),r1);
@@ -34,8 +34,8 @@ const rem=${T("#preparedReminder")};const order=(()=>{const a=document.getElemen
 syncStatus.dirty=false;document.querySelector('#preparedReminder .mat-prep .mat-give').click();${W}300${E}
 const m=state.classMaterials.find(x=>x.title==="老鷹之歌");const rem2=${T("#preparedReminder")};const dirty=syncStatus.dirty;
 classroomTab="progress";render();${W}300${E}
-document.querySelector('.mat-type[data-type="song"]').click();${W}200${E}document.getElementById("materialTitle").value="半音";document.querySelector(".mat-add").click();${W}300${E}
-const tl=${T(".mat-today")};
+document.querySelector('.mat-type[data-type="song"]').click();${W}200${E}document.getElementById("materialTitle_misc").value="半音";document.querySelector(".mat-card-misc .mat-add").click();${W}300${E}
+const tl=${T(".mat-cards")};
 return JSON.stringify({rem,order,m,rem2,dirty,today:tl,d7:${dayStr(-7)},d14:${dayStr(-14)}})`));
 ok("上這個班時，分頁上方提醒「🖨️ 印好還沒發（2）」，每份有「今天發了 ✓」",/印好還沒發（2）/.test(r2.rem)&&/老鷹之歌/.test(r2.rem)&&/今天發了/.test(r2.rem)&&r2.order,r2);
 ok("按「今天發了 ✓」：變成發下去了，日期改成這堂課、原本印好的日期記著；提醒剩 1 份；標成要上傳",r2.m.status==="given"&&r2.m.date===r2.d7&&r2.m.preparedDate===r2.d14&&/印好還沒發（1）/.test(r2.rem2)&&!/老鷹之歌/.test(r2.rem2)&&r2.dirty,r2);
@@ -44,14 +44,14 @@ ok("今天記錄的有老鷹之歌（發下去了）和半音（練習中）",/�
 // 3. 課程紀錄頁：一行摘要寫今天發了什麼、印好還沒發幾份
 const r3=JSON.parse(await d.ev(`state.lessonImages.push({id:"pm_i1",classId:__cid,date:${dayStr(-7)},url:"${PNG}",caption:"節奏學習單",at:"1"});saveState();
 classroomTab="notes";render();${W}300${E}return JSON.stringify({s:${T("#lessonProgressStrip")}})`));
-ok("課程紀錄最上方一行：「📚 今天發了什麼 🎼 老鷹之歌、🎵 半音 📎 學習單照片 1 張 🖨️ 印好還沒發 1 份」",/今天發了什麼/.test(r3.s)&&/🎼 老鷹之歌、🎵 半音/.test(r3.s)&&/學習單照片 1 張/.test(r3.s)&&/印好還沒發 1 份/.test(r3.s)&&/去記錄／拍學習單/.test(r3.s),r3);
+ok("課程紀錄最上方一行：「📚 今天發了什麼 🎼 老鷹之歌、🎵 半音 📎 其他照片 1 張 🖨️ 印好還沒發 1 份」",/今天發了什麼/.test(r3.s)&&/🎼 老鷹之歌、🎵 半音/.test(r3.s)&&/其他照片 1 張/.test(r3.s)&&/印好還沒發 1 份/.test(r3.s)&&/去記錄／拍學習單/.test(r3.s),r3);
 
 // 4. 今天：上次上課提醒列出上一堂發了／學了什麼；練習中的按「學會了 ✓」記今天
 const r4=JSON.parse(await d.ev(`classContext.date=today();classroomTab="rollcall";render();${W}300${E}
 const b=${T("#lastLessonReminder")};const learnedBtns=document.querySelectorAll("#lastLessonReminder .llr-learned").length;
 document.querySelector("#lastLessonReminder .llr-learned").click();${W}300${E}const m=state.classMaterials.find(x=>x.title==="半音");
 return JSON.stringify({b,learnedBtns,m,b2:${T("#lastLessonReminder")},prep:${T("#preparedReminder")},t:today()})`));
-ok("今天：上次上課提醒有「📚 發了／學了：🎼 老鷹之歌 發下去了、🎵 半音 練習中」和學習單",/上次上課（\d+\/\d+，7 天前）/.test(r4.b)&&/發了／學了/.test(r4.b)&&/老鷹之歌 ?發下去了/.test(r4.b)&&/半音 ?練習中/.test(r4.b)&&/發了 1 張學習單/.test(r4.b),r4);
+ok("今天：上次上課提醒有「📚 發了／學了：🎼 老鷹之歌 發下去了、🎵 半音 練習中」和照片",/上次上課（\d+\/\d+，7 天前）/.test(r4.b)&&/發了／學了/.test(r4.b)&&/老鷹之歌 ?發下去了/.test(r4.b)&&/半音 ?練習中/.test(r4.b)&&/其他照片 1 張/.test(r4.b),r4);
 ok("只有練習中的有「學會了 ✓」；按了記成今天學會",r4.learnedBtns===1&&r4.m.status==="learned"&&r4.m.learnedDate===r4.t&&/半音 ?學會了/.test(r4.b2),r4);
 ok("印好還沒發的習作還是每次提醒",/習作第 4 課/.test(r4.prep),r4);
 
@@ -78,7 +78,7 @@ document.getElementById("ecMatTitle").value="習作第 5 課";document.querySele
 const td=state.classMaterials.filter(x=>x.classId===__cid&&x.date===today()).map(x=>x.type+":"+x.title+":"+x.status);
 return JSON.stringify({kids,stPrep,t0,t1,wb,t2,hwKept,cleared,enterNoAdd,td,hw:lessonRecord().todayFlow?.homework,closed:!document.getElementById("endClassPrompt"),t:today()})`));
 ok("開始上課左邊：上次上課提醒在最上面，下面是印好還沒發",r6.kids[0]==="lastLessonReminder"&&r6.kids[1]==="preparedReminder"&&/習作第 4 課/.test(r6.stPrep),r6);
-ok("下課提醒：「📚 今天發了什麼？」列出印好還沒發、可以直接記",/今天發了什麼？/.test(r6.t0)&&/印好還沒發/.test(r6.t0)&&/習作第 4 課/.test(r6.t0)&&/＋ 記錄/.test(r6.t0)&&/學習單照片/.test(r6.t0),r6);
+ok("下課提醒：「📚 今天發了什麼？」列出印好還沒發、可以直接記",/今天發了什麼？/.test(r6.t0)&&/印好還沒發/.test(r6.t0)&&/習作第 4 課/.test(r6.t0)&&/＋ 記錄/.test(r6.t0)&&/記錄＋照片/.test(r6.t0),r6);
 ok("在下課提醒按「今天發了 ✓」：習作變發下去了、日期今天，視窗裡列在今天發的",r6.wb.status==="given"&&r6.wb.date===r6.t&&!/印好還沒發/.test(r6.t1)&&/習作第 4 課 ?發下去了/.test(r6.t1),r6);
 ok("下課提醒裡打譜名按 Enter 不會馬上記，按「＋ 記錄」才記；已經打的回家功課不會不見",r6.enterNoAdd&&/小蜜蜂 ?發下去了/.test(r6.t2)&&r6.hwKept==="老鷹之歌吹 3 次"&&r6.cleared==="",r6);
 ok("打了名稱沒按記錄，直接按「儲存並結束課堂」也會存；功課也存",r6.closed&&r6.hw==="老鷹之歌吹 3 次"&&r6.td.includes("score:小蜜蜂:given")&&r6.td.includes("workbook:習作第 5 課:given")&&r6.td.includes("workbook:習作第 4 課:given"),r6);
@@ -90,9 +90,9 @@ classroomTab="progress";materialScope="all";render();${W}300${E}
 const D7=${dayStr(-7)},D10=${dayStr(-10)};const q=x=>document.querySelector('.prog-day[data-date="'+x+'"]');
 const d7=(q(D7)?.innerText||"").replace(/\s+/g," ");const d10=q(D10);
 const text=classProgressText(__cid,"");return JSON.stringify({d7,d10:(d10?.innerText||"").replace(/\s+/g," "),d10thumb:d10?.querySelectorAll(".prog-thumb").length||0,text,counts:${T(".prog-img-count")}})`));
-ok("每堂紀錄：那天寫「📎 學習單照片 1 張：節奏學習單」",/學習單照片 1 張：節奏學習單/.test(r7.d7)&&/老鷹之歌/.test(r7.d7),r7);
+ok("每堂紀錄：那天寫「📎 其他照片 1 張：節奏學習單」（還沒取名的照片）",/其他照片 1 張：節奏學習單/.test(r7.d7)&&/老鷹之歌/.test(r7.d7),r7);
 ok("只拍了照片、沒記譜的那天也列在每堂紀錄（有縮圖）",/指法圖/.test(r7.d10)&&r7.d10thumb===1,r7);
-ok("複製文字的每堂紀錄也寫學習單；數字有「學習單照片 2 張」",/學習單照片 1 張（節奏學習單）/.test(r7.text)&&/學習單照片 1 張（指法圖）/.test(r7.text)&&/學習單照片 2 張/.test(r7.counts),r7);
+ok("複製文字的每堂紀錄也寫學習單；數字有「其他照片 2 張」",/其他照片 1 張（節奏學習單）/.test(r7.text)&&/其他照片 1 張（指法圖）/.test(r7.text)&&/其他照片 2 張/.test(r7.counts),r7);
 await d.ev(`document.querySelector(".prog-add").scrollIntoView({block:"start"})`);await d.shot("pm-progress");
 
 // 8. 深色模式：新加的區塊沒有大塊亮底
@@ -115,9 +115,9 @@ const file=n=>new File([new Uint8Array([137,80,78,71])],n,{type:"image/png"});
 const it=[...document.querySelectorAll(".prog-summary .prog-list .mat-item")].find(x=>x.innerText.includes("小蜜蜂"));const mid=it.dataset.mid;
 await addMaterialPhotos(mid,[file("p1.png")]);${W}300${E}
 const ph=lessonImagesList().filter(x=>x.materialId===mid);const it2=[...document.querySelectorAll(".prog-summary .prog-list .mat-item")].find(x=>x.dataset.mid===mid);
-const thumbs=it2?.querySelectorAll(".mat-photo").length||0;const pid=ph[0]?.id;const dayThumb=[...document.querySelectorAll(".prog-days .prog-thumb")].find(b=>(b.getAttribute("onclick")||"").includes(pid));const todayThumb=document.querySelectorAll(".mat-today .mat-photo").length;dayThumb.click();${W}200${E}const viewer=!!document.getElementById("lessonImageViewer");closeLessonImage();
-__alerts.length=0;document.getElementById("materialTitle").value="";await addClassMaterialWithPhotos([file("x.png")]);${W}200${E}const noTitle=lessonImagesList().length;
-document.querySelector('.mat-type[data-type="score"]').click();${W}200${E}const ti=document.getElementById("materialTitle");ti.value="望春風";ti.dispatchEvent(new Event("input"));
+const thumbs=it2?.querySelectorAll(".mat-photo").length||0;const pid=ph[0]?.id;const dayThumb=[...document.querySelectorAll(".prog-days .prog-thumb")].find(b=>(b.getAttribute("onclick")||"").includes(pid));const todayThumb=document.querySelectorAll(".mat-cards .mat-photo").length;dayThumb.click();${W}200${E}const viewer=!!document.getElementById("lessonImageViewer");closeLessonImage();
+__alerts.length=0;document.getElementById("materialTitle_score").value="";await addClassMaterialWithPhotos([file("x.png")]);${W}200${E}const noTitle=lessonImagesList().length;
+const ti=document.getElementById("materialTitle_score");ti.value="望春風";ti.dispatchEvent(new Event("input"));
 const before=lessonImagesList().length;await addClassMaterialWithPhotos([file("q.png")]);${W}300${E}const nm=state.classMaterials.find(x=>x.title==="望春風");const np=lessonImagesList().filter(x=>x.materialId===nm?.id);
 const delId=nm.id;deleteClassMaterial(delId);${W}300${E}const kept=lessonImagesList().find(x=>x.id===np[0]?.id);
 return JSON.stringify({shown,moreTxt,hidden,helperLast,helperH,ph:ph.map(x=>({cap:x.caption,date:x.date})),thumbs,dayThumb:!!dayThumb,todayThumb,viewer,noTitle,before,nm:nm&&{st:nm.status,date:nm.date},np:np.map(x=>x.caption),kept:kept&&!kept.materialId,t:today()})`));

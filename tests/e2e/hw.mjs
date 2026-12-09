@@ -48,8 +48,8 @@ const t1=stepT("mats");const thumbs=document.querySelectorAll("#endClassPrompt .
 [...document.querySelectorAll("#endClassPrompt button")].find(b=>/回去上課/.test(b.innerText)).click();${W}200${E}
 const closed=!document.getElementById("endClassPrompt");const still=!!document.querySelector(".v1529-shell");const notSaved=!String(lessonRecord().todayFlow?.homework||"").includes("長音");
 return JSON.stringify({t0,t1,thumbs,closed,still,notSaved,imgs:lessonImagesFor(__cid,today()).length})`));
-ok("按「儲存並結束課堂」先跳出：今天發了什麼（譜、習作、學習單，照片還沒有）＋回家功課",/下課前，記一下這堂課/.test(r1.t0)&&/今天發了什麼？（譜、習作、學習單）/.test(r1.t0)&&/還沒有/.test(r1.t0)&&/回家功課/.test(r1.t0),r1);
-ok("在視窗裡直接拍照／選檔：存進這堂課，視窗顯示「已存 1 張」和縮圖",r1.imgs===1&&/已存 1 張/.test(r1.t1)&&r1.thumbs===1,r1);
+ok("按「儲存並結束課堂」先跳出：今天發了什麼（譜、習作、學習單；提示先打名稱再按 📷）＋回家功課",/下課前，記一下這堂課/.test(r1.t0)&&/今天發了什麼？（譜、習作、學習單）/.test(r1.t0)&&/先打名稱再按 📷/.test(r1.t0)&&/回家功課/.test(r1.t0),r1);
+ok("在視窗裡沒打名稱就拍照／選檔：先存進這堂課，視窗顯示「還沒取名的照片 1 張」和縮圖",r1.imgs===1&&/還沒取名的照片 1 張/.test(r1.t1)&&r1.thumbs===1,r1);
 ok("按「回去上課」：視窗關掉，還在開始上課，功課還沒存",r1.closed&&r1.still&&r1.notSaved,r1);
 await d.ev(`[...document.querySelectorAll("#app button")].find(b=>/儲存並結束課堂/.test(b.innerText)).click();${W}300${E}document.getElementById("endClassHomework").value="長音4拍每天3次";`);
 await d.shot("hw-end-prompt");

@@ -22,16 +22,16 @@ const strip=document.getElementById("lessonProgressStrip");const first=document.
 const r={noCard:!document.getElementById("lessonImagesCard"),strip:(strip?.innerText||"").replace(/\s+/g," "),four:document.querySelectorAll(".lesson-core-card").length,
  top:!!(strip&&first&&(strip.compareDocumentPosition(first)&Node.DOCUMENT_POSITION_FOLLOWING)),sh:strip?.offsetHeight||0};
 strip.querySelector(".lps-go").click();${W}500${E}
-const c=document.getElementById("lessonImagesCard");r.tab=classroomTab;r.inAdd=!!c?.closest(".prog-add");r.t=${card};r.accept=c?.querySelector("input[type=file]")?.accept;r.h=c?.offsetHeight||0;
+const c=document.getElementById("lessonImagesCard");r.tab=classroomTab;r.inAdd=!!c?.closest(".prog-add");r.inSheet=!!c?.closest(".mat-card-sheet");r.t=${card};r.accept=c?.querySelector("input[type=file]")?.accept;r.h=c?.offsetHeight||0;
 const cr=c?.getBoundingClientRect();r.seen=!!cr&&cr.bottom>0&&cr.top<innerHeight;return JSON.stringify(r)`));
 ok("課程紀錄最上方是一行「📚 今天發了什麼」（在四格前面、不佔大位置），原本四格還在，不再有大張照片卡",r1.noCard&&r1.top&&r1.sh<140&&/今天發了什麼/.test(r1.strip)&&/還沒記/.test(r1.strip)&&r1.four===4,r1);
-ok("按「去記錄／拍學習單」：到班級進度，學習單與照片在「今天發了什麼」那區、看得到；沒照片時不佔大位置",r1.tab==="progress"&&r1.inAdd&&r1.seen&&r1.h<200&&/學習單照片/.test(r1.t)&&/這堂課還沒有學習單照片/.test(r1.t)&&r1.accept==="image/*,application/pdf,.pdf"&&/拍照／選圖片／PDF/.test(r1.t),r1);
+ok("按「去記錄／拍學習單」：到班級進度，「📄 學習單」卡片裡有「＋ 只存照片（之後再取名）」、看得到；沒照片時不佔大位置",r1.tab==="progress"&&r1.inAdd&&r1.seen&&r1.h<200&&r1.inSheet&&/只存照片（之後再取名）/.test(r1.t)&&r1.accept==="image/*,application/pdf,.pdf",r1);
 
 // 2. 選 3 張，其中 1 張失敗：成功的加進來，失敗的說是哪張；游標停在最後一張的說明
 const r2=JSON.parse(await d.ev(`__alerts.length=0;await addLessonImages([${file("a.png")},${file("bad.png")},${file("b.png")}]);${W}200${E}
 const imgs=lessonImagesFor(classContext.classId,today());const caps=document.querySelectorAll("#lessonImagesCard .lesson-image-caption");
-return JSON.stringify({head:document.querySelector("#lessonImagesCard h3")?.innerText||"",n:imgs.length,max:__uploads.map(u=>u.max),alert:__alerts.join("|"),focus:document.activeElement===caps[caps.length-1],thumbs:document.querySelectorAll("#lessonImagesCard .lesson-image-grid .lesson-image").length,dirty:syncStatus.dirty,bar:(document.querySelector(".sync-status,#syncStatusBar,.sync-bar")?.innerText||document.body.innerText).includes("學生照片"),date:imgs[0]?.date,cls:imgs[0]?.classId===classContext.classId})`));
-ok("成功的 2 張加入這堂課，用 1600px 上傳；標題顯示「今天 2 張」",/今天 2 張/.test(r2.head)&&r2.n===2&&r2.thumbs===2&&r2.max.every(m=>m===1600)&&r2.cls,r2);
+return JSON.stringify({head:document.querySelector("#lessonImagesCard .lesson-loose-title")?.innerText||"",n:imgs.length,max:__uploads.map(u=>u.max),alert:__alerts.join("|"),focus:document.activeElement===caps[caps.length-1],thumbs:document.querySelectorAll("#lessonImagesCard .lesson-image-grid .lesson-image").length,dirty:syncStatus.dirty,bar:(document.querySelector(".sync-status,#syncStatusBar,.sync-bar")?.innerText||document.body.innerText).includes("學生照片"),date:imgs[0]?.date,cls:imgs[0]?.classId===classContext.classId})`));
+ok("成功的 2 張加入這堂課，用 1600px 上傳；標題顯示「還沒取名的照片 2 張」",/還沒取名的照片\s*2 張/.test(r2.head)&&r2.n===2&&r2.thumbs===2&&r2.max.every(m=>m===1600)&&r2.cls,r2);
 ok("失敗的那張會說「bad.png」沒有上傳成功",/1 個沒有上傳成功：bad\.png/.test(r2.alert),r2);
 ok("加入後游標停在說明欄；算成要上傳的修改",r2.focus&&r2.dirty,r2);
 ok("同步列寫「課堂照片」，不是「學生照片」",!r2.bar,r2);
@@ -59,9 +59,9 @@ return JSON.stringify({noneToday,t:${card},lastHead:(last?.innerText||"").replac
 cap:(last?.querySelector(".prog-day-imgcap")?.innerText||""),old:!!document.querySelector(".lesson-image-earlier"),more:!!document.querySelector("#lessonImagesCard .lesson-image-more"),
 b:${banner},bThumbs:b?.querySelectorAll(".llr-thumb").length||0,before:!!(b&&tabs&&(b.compareDocumentPosition(tabs)&Node.DOCUMENT_POSITION_FOLLOWING)),seen:!!br&&br.top>=0&&br.top<innerHeight-100})`));
 ok("這堂課（第一次發）不會出現「上次上課」提醒",r4.noneToday,r4);
-ok("下個禮拜：上方自動出現「🔔 上次上課（7 天前）」，有 2 張學習單縮圖和回家功課",/上次上課（\d+\/\d+，7 天前）/.test(r4.b)&&/發了 2 張學習單/.test(r4.b)&&r4.bThumbs===2&&/長音4拍每天3次/.test(r4.b)&&/節奏學習單 第3張/.test(r4.b)&&!/提醒事項/.test(r4.b),r4);
+ok("下個禮拜：上方自動出現「🔔 上次上課（7 天前）」，有 2 張照片縮圖和回家功課",/上次上課（\d+\/\d+，7 天前）/.test(r4.b)&&/其他照片 2 張/.test(r4.b)&&r4.bThumbs===2&&/長音4拍每天3次/.test(r4.b)&&/節奏學習單 第3張/.test(r4.b)&&!/提醒事項/.test(r4.b),r4);
 ok("提醒在分頁上方、一進來就看得到",r4.before&&r4.seen,r4);
-ok("「每堂紀錄」直接看得到上次那天的學習單（2 張縮圖），不用點；今天的照片區還沒有照片，並說以前的在每堂紀錄",r4.lastShown&&r4.lastN===2&&/學習單照片 2 張/.test(r4.lastHead)&&/這堂課還沒有學習單照片/.test(r4.t)&&r4.more&&!r4.old,r4);
+ok("「每堂紀錄」直接看得到上次那天的學習單（2 張縮圖），不用點；今天的照片區還沒有照片，並說以前的在每堂紀錄",r4.lastShown&&r4.lastN===2&&/其他照片 2 張/.test(r4.lastHead)&&/只存照片/.test(r4.t)&&/以前的照片在「📅 每堂紀錄」/.test(r4.t)&&r4.more&&!r4.old,r4);
 ok("上次的學習單有說明（文字寫在每堂紀錄裡）",r4.cap.includes("節奏學習單 第3張"),r4);
 await d.ev(`scrollTo(0,0)`);
 await d.shot("li-remind");
@@ -92,7 +92,7 @@ ok("沒按、中間上了一堂（有點名、沒發新學習單）：不再提�
 ok("「每堂紀錄」還是安靜地顯示最早那天（14 天前）的學習單",r4c.card7===2,r4c);
 ok("直接按「開始上課」：左邊最上面也有上次上課提醒（學習單縮圖、回家功課）",r4c.stFirst==="lastLessonReminder"&&r4c.stThumbs===2&&/7 天前/.test(r4c.st)&&/長音4拍每天3次/.test(r4c.st),r4c);
 ok("在開始上課按「已檢查」：收起來，回到上課介面也不會再跳",r4c.stGone&&r4c.stStay&&r4c.clsGone&&r4c.done===1,r4c);
-ok("中間那堂沒上課（沒點名）：還是提醒上一堂發的",/14 天前/.test(r4c.back)&&/發了 2 張學習單/.test(r4c.back),r4c);
+ok("中間那堂沒上課（沒點名）：還是提醒上一堂發的",/14 天前/.test(r4c.back)&&/其他照片 2 張/.test(r4c.back),r4c);
 
 // 5. 上傳雲端 → 另一台讀取後看得到
 await d.ev(`const di=document.querySelector('#app input[type=date]');di.value=today();di.dispatchEvent(new Event("change",{bubbles:true}));${W}400${E}await firebaseUploadAll(true,true);${W}400${E}`);
