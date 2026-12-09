@@ -27,7 +27,7 @@ ok("門檻：59 分以下不能兌換、60/10、71/30、81/40、91/50、95/不�
 
 // 2. 習作「📝 評分」：等第、全部設成、免交、沒交、自訂分數、補交
 const r2=JSON.parse(await d.ev(`${go("classroom")}classroomTab="progress";render();${W}300${E}
-document.querySelector('.mat-type[data-type="workbook"]').click();${W}200${E}document.getElementById("materialTitle_misc").value="習作第 2 課";document.querySelector(".mat-card-misc .mat-add").click();${W}300${E}
+document.querySelector('.mat-card-sheet .mat-type[data-type="workbook"]').click();${W}200${E}document.getElementById("materialTitle_sheet").value="習作第 2 課";document.querySelector(".mat-card-sheet .mat-add").click();${W}300${E}
 document.querySelector(".mat-cards .mat-grade").click();${W}300${E}
 const m=document.getElementById("gradeAssign");const head=(m?.innerText||"").replace(/\\s+/g," ");const a0=state.assignments[0];
 const row=i=>document.querySelector('#gradeAssign .ga-row[data-sid="'+__s[i]+'"]');const g=(i,x)=>row(i).querySelector('.ga-g[data-g="'+x+'"]').click();

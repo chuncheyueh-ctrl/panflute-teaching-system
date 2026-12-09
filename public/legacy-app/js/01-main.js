@@ -7202,20 +7202,19 @@ function materialsOfClass(cid, termId){
   return classMaterials().filter(m=>m && m.classId===cid && (!termId || (m.termId || currentAcademicTermId(m.date))===termId))
     .sort((a,b)=>String(a.date).localeCompare(String(b.date)) || String(a.at).localeCompare(String(b.at)));
 }
-/* 2026-12-09 「今天發了什麼」分成三張卡片：🎼 譜｜📄 學習單｜📚 習作／曲目（習作、曲目／技巧、其他）
+/* 2026-12-09 「今天發了什麼」分成兩張卡片：🎼 譜／曲目（譜、曲目／技巧）｜📄 學習單／習作（學習單、習作、其他）
    每張卡片有自己的輸入欄（materialTitle_<卡片>），打到一半切到別張也不會不見 */
 const MAT_CARDS = [
-  {id:"score", icon:"🎼", name:"譜", types:["score"]},
-  {id:"sheet", icon:"📄", name:"學習單", types:["sheet"]},
-  {id:"misc", icon:"📚", name:"習作／曲目", types:["workbook","song","other"]}
+  {id:"score", icon:"🎼", name:"譜／曲目", types:["score","song"]},
+  {id:"sheet", icon:"📄", name:"學習單／習作", types:["sheet","workbook","other"]}
 ];
+const SONG_TYPES = ["score","song"];   /* 算「教過的歌曲」的種類 */
 const matDrafts = {
   score:{type:"score", title:"", note:"", status:""},
-  sheet:{type:"sheet", title:"", note:"", status:""},
-  misc:{type:"workbook", title:"", note:"", status:""}
+  sheet:{type:"sheet", title:"", note:"", status:""}
 };
 let materialDraft = matDrafts.score;   /* 舊名稱 */
-function matCardOf(type){ return MAT_CARDS.find(c=>c.types.includes(type)) || MAT_CARDS[2]; }
+function matCardOf(type){ return MAT_CARDS.find(c=>c.types.includes(type)) || MAT_CARDS[1]; }
 function matDraft(k){ return matDrafts[k] || matDrafts.score; }
 function matPlaceholder(type){
   return type==="score" ? "譜的名稱，例如：小星星" : type==="sheet" ? "學習單名稱，例如：節奏學習單" : type==="workbook" ? "例如：習作第 3 課" : type==="song" ? "例如：長音 4 拍、Do Re Mi" : "名稱";
@@ -7376,12 +7375,37 @@ function classProgressSummary(cid, termId){
     dates:[...new Set([...list.map(m=>iso8601Date(m.date)), ...imgDates])].sort().reverse()
   };
 }
+/* 這班教過的歌曲：譜＋曲目／技巧，同名算一首（不分大小寫、空白），印好還沒發的不算
+   回傳 [{title, dates:[…], first, learned}]，照第一次教的日期排 */
+function classSongTally(cid, termId){
+  const map = new Map();
+  materialsOfClass(cid, termId).filter(m=>SONG_TYPES.includes(m.type) && m.status!=="prepared" && String(m.title||"").trim()).forEach(m=>{
+    const key = String(m.title).trim().replace(/\s+/g,"").toLowerCase();
+    const d = iso8601Date(m.date);
+    const r = map.get(key) || {title:String(m.title).trim(), dates:[], learned:false};
+    if(!r.dates.includes(d)) r.dates.push(d);
+    if(m.status==="learned") r.learned = true;
+    map.set(key, r);
+  });
+  return [...map.values()].map(r=>({...r, dates:r.dates.sort(), first:r.dates.slice().sort()[0]})).sort((a,b)=>String(a.first).localeCompare(String(b.first)));
+}
+function songTallyHtml(cid, termId){
+  const songs = classSongTally(cid, termId);
+  if(!songs.length) return `<div class="song-tally is-empty"><div class="song-tally-head">🎵 教過的歌曲 <b>0</b> 首</div><div class="small-muted">在「🎼 譜／曲目」記下譜或曲目，這裡會自動統計。</div></div>`;
+  const learned = songs.filter(x=>x.learned).length;
+  return `<div class="song-tally">
+    <div class="song-tally-head">🎵 教過的歌曲 <b>${songs.length}</b> 首${learned ? `<span class="song-tally-sub">✅ 學會 ${learned} 首</span>` : ""}</div>
+    <ol class="song-chips">${songs.map(x=>`<li class="song-chip ${x.learned ? "is-learned" : ""}" title="${escapeHtml(x.dates.map(md).join("、"))}">${x.learned ? "✅ " : ""}<b>${escapeHtml(x.title)}</b><span class="song-chip-meta">${escapeHtml(md(x.first))}${x.dates.length > 1 ? ` · ${x.dates.length} 堂` : ""}</span></li>`).join("")}</ol>
+  </div>`;
+}
 function classProgressText(cid, termId){
   const cls = findById(state.classes, cid), sch = findById(state.schools, cls?.schoolId);
   const s = classProgressSummary(cid, termId);
   const helpers = musicHelpers(cid).map(id=>findById(state.students,id)?.name).filter(Boolean);
   const lines = [`【${sch?.name || ""} ${cls?.name || ""}｜班級進度${termId ? `｜${termName(termId)}` : ""}】`];
   if(helpers.length) lines.push(`音樂小老師：${helpers.join("、")}`);
+  const songs = classSongTally(cid, termId);
+  lines.push(`教過的歌曲（${songs.length}）：${songs.map(x=>`${x.title}${x.learned ? "✅" : ""}`).join("、") || "還沒有"}`);
   lines.push(`學會了（${s.learned.length}）：${s.learned.map(m=>`${m.title}（${md(m.learnedDate || m.date)}）`).join("、") || "還沒有"}`);
   const partial = s.list.filter(m=>learnedByCount(m).n);
   if(partial.length) lines.push(`個別學會：${partial.map(m=>{ const c = learnedByCount(m); const no = studentsByClass(cid).filter(st=>!(m.learnedBy||{})[st.id]).map(st=>st.name); return `${m.title} ${c.n}/${c.total}${no.length && no.length <= 8 ? `（還沒：${no.join("、")}）` : ""}`; }).join("；")}`);
@@ -7422,10 +7446,8 @@ const MATERIAL_FILTERS = [
   {id:"all", name:"全部", test:m=>m.status!=="prepared"},
   {id:"learned", name:"✅ 學會了", test:m=>m.status==="learned"},
   {id:"practice", name:"🔄 練習中", test:m=>m.status==="practice"},
-  {id:"score", name:"🎼 譜", test:m=>m.type==="score" && m.status!=="prepared"},
-  {id:"sheet", name:"📄 學習單", test:m=>m.type==="sheet" && m.status!=="prepared"},
-  {id:"workbook", name:"📒 習作", test:m=>m.type==="workbook" && m.status!=="prepared"},
-  {id:"song", name:"🎵 曲目／技巧", test:m=>m.type==="song" && m.status!=="prepared"},
+  {id:"score", name:"🎼 譜／曲目", test:m=>SONG_TYPES.includes(m.type) && m.status!=="prepared"},
+  {id:"sheet", name:"📄 學習單／習作", test:m=>["sheet","workbook"].includes(m.type) && m.status!=="prepared"},
   {id:"other", name:"🗂️ 其他", test:m=>m.type==="other" && m.status!=="prepared"},
   {id:"prepared", name:"🖨️ 印好還沒發", test:m=>m.status==="prepared"}
 ];
@@ -7564,6 +7586,7 @@ function renderClassroomProgress(students){
             <button type="button" class="btn" onclick="copyClassProgress()">📋 複製文字</button>
           </div>
         </div>
+        ${songTallyHtml(cid, termId)}
         ${all.length ? `
         <div class="prog-filters" role="group" aria-label="篩選">${filters.map(f=>`<button type="button" class="prog-filter ${materialFilter===f.id ? "on" : ""}" data-f="${f.id}" onclick="materialFilter='${f.id}';renderClassroomBodyKeepScroll()">${f.name} <b>${f.n}</b></button>`).join("")}</div>
         <div class="small-muted">點狀態標籤換下一個；「⋯」可以改名稱、加照片、刪除。</div>

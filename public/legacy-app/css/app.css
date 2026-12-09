@@ -5184,8 +5184,8 @@ body.dark-mode .rc-feedback .st140-chip.correction{background:#3a3220;color:#f3d
 .prog-day-mphoto{margin-left:6px;font-size:12px;color:var(--muted,#7a7a7a)}
 .mat-add-photo{width:auto;white-space:nowrap}
 .llr-thumb-mini{width:34px;height:34px;margin:0 4px;vertical-align:middle}.llr-thumb-mini img{width:100%;height:100%;object-fit:cover;border-radius:6px}
-/* 2026-12-09 今天發了什麼：三張卡片（譜｜學習單｜習作／曲目） */
-.mat-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px;margin-top:10px;align-items:start}
+/* 2026-12-09 今天發了什麼：兩張卡片（譜／曲目｜學習單／習作） */
+.mat-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;margin-top:10px;align-items:start}
 .mat-card{border:1px solid var(--line,#ece3cf);border-radius:16px;padding:12px;background:var(--card,#fffdf6);display:flex;flex-direction:column;gap:8px;min-width:0}
 .mat-card-head{margin:0;font-size:16px;display:flex;align-items:center;gap:8px}
 .mat-card-n{font-size:12px;font-weight:700;background:#f3d36b;color:#5a4300;border-radius:999px;padding:2px 8px}
@@ -5204,3 +5204,18 @@ body.dark-mode .rc-feedback .st140-chip.correction{background:#3a3220;color:#f3d
 body.dark-mode .mat-card{background:#1f2a25;border-color:#3b4a42}
 body.dark-mode .mat-card-n{background:#6b5a1e;color:#fff3c4}
 .mat-card .lesson-image-grid{grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}.mat-card .lesson-image img{max-height:110px;object-fit:cover}
+/* 2026-12-09 曲目清單上方：這班教過的歌曲 */
+.song-tally{border:1px solid #e6dcc2;background:#fffaf0;border-radius:14px;padding:10px 12px;margin:6px 0 10px}
+.song-tally-head{font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.song-tally-head b{font-size:20px;color:#2f6b4f}
+.song-tally-sub{font-size:12px;font-weight:700;background:#dff3e6;color:#1f5f3c;border-radius:999px;padding:2px 8px}
+.song-chips{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.song-chip{display:inline-flex;align-items:baseline;gap:6px;border:1px solid #e3d6b5;background:#fff;border-radius:999px;padding:4px 10px;font-size:14px}
+.song-chip.is-learned{border-color:#9fd3b2;background:#effaf3}
+.song-chip-meta{font-size:12px;color:#8a7b5c}
+body.dark-mode .song-tally{background:#1f2a25;border-color:#3b4a42}
+body.dark-mode .song-tally-head b{color:#9fe0bb}
+body.dark-mode .song-tally-sub{background:#2c4a39;color:#cdeedb}
+body.dark-mode .song-chip{background:#26332d;border-color:#3b4a42;color:#e8efe9}
+body.dark-mode .song-chip.is-learned{background:#24402f;border-color:#3f7a57}
+body.dark-mode .song-chip-meta{color:#b0bdb4}

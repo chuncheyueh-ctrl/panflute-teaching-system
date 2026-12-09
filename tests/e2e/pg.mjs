@@ -22,24 +22,26 @@ const keptTitle=document.getElementById("materialTitle_score").value;const nt=do
 const t=document.getElementById("materialTitle_score");t.focus();t.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true}));${W}400${E}
 const afterEnter=document.querySelectorAll(".mat-cards .mat-item").length;const titleAfterEnter=document.getElementById("materialTitle_score").value;
 document.querySelector(".mat-card-score .mat-add").click();${W}400${E}const noteAfter=!document.getElementById("materialNote_score");const afterAdd=document.querySelectorAll(".mat-cards .mat-item").length;
-document.querySelector('.mat-type[data-type="workbook"]').click();${W}200${E}const ph=document.getElementById("materialTitle_misc").placeholder;
-document.getElementById("materialTitle_misc").value="習作第 1 課";document.querySelector(".mat-card-misc .mat-add").click();${W}300${E}
-document.querySelector('.mat-type[data-type="song"]').click();${W}200${E}const songDefault=document.querySelector('.mat-card-misc .mat-draft-st')?.innerText;
-document.getElementById("materialTitle_misc").value="長音 4 拍";document.querySelector(".mat-card-misc .mat-add").click();${W}300${E}
-const m=state.classMaterials;return JSON.stringify({tab:tab?.classList.contains("active"),head,afterEnter,afterAdd,titleAfterEnter,ph,songDefault,n:m.length,noteHidden,stHidden,chip0,keptTitle,noteAfter,
- first:m[0],types:m.map(x=>x.type+":"+x.status).join(","),today:document.querySelectorAll(".mat-cards .mat-item").length,dirty:syncStatus.dirty,inputCleared:document.getElementById("materialTitle_misc").value})`));
+document.querySelector('.mat-card-sheet .mat-type[data-type="workbook"]').click();${W}200${E}const ph=document.getElementById("materialTitle_sheet").placeholder;
+document.getElementById("materialTitle_sheet").value="習作第 1 課";document.querySelector(".mat-card-sheet .mat-add").click();${W}300${E}
+document.querySelector('.mat-card-score .mat-type[data-type="song"]').click();${W}200${E}const songDefault=document.querySelector('.mat-card-score .mat-draft-st')?.innerText;
+document.getElementById("materialTitle_score").value="長音 4 拍";document.querySelector(".mat-card-score .mat-add").click();${W}300${E}
+const keptSong=document.querySelector('.mat-card-score .mat-type.on')?.dataset.type;document.querySelector('.mat-card-score .mat-type[data-type="score"]').click();${W}200${E}
+const m=state.classMaterials;return JSON.stringify({keptSong,tab:tab?.classList.contains("active"),head,afterEnter,afterAdd,titleAfterEnter,ph,songDefault,n:m.length,noteHidden,stHidden,chip0,keptTitle,noteAfter,
+ first:m[0],types:m.map(x=>x.type+":"+x.status).join(","),today:document.querySelectorAll(".mat-cards .mat-item").length,dirty:syncStatus.dirty,inputCleared:document.getElementById("materialTitle_score").value})`));
 ok("上課介面有「📚 班級進度」分頁，標題寫今天日期",r1.tab&&/今天（\d+\/\d+）發了什麼、學了什麼/.test(r1.head),r1);
 ok("新增區精簡：備註和狀態平常收起來，只顯示「狀態：發下去了 ▾」；按「＋ 備註」才出現備註欄，已打的名稱不會不見；記完備註欄收起來",r1.noteHidden&&r1.stHidden&&/狀態：發下去了/.test(r1.chip0)&&r1.keptTitle==="小星星"&&r1.noteAfter,r1);
 ok("在名稱欄按 Enter 不會記錄（電腦打字來得及加照片）、名稱還在；按「＋ 記錄」才記（譜，預設「發下去了」，備註也存）",r1.afterEnter===0&&r1.titleAfterEnter==="小星星"&&r1.afterAdd===1&&r1.first.title==="小星星"&&r1.first.note==="第 1-2 行"&&r1.first.type==="score"&&r1.first.status==="given"&&r1.first.classId===JSON.parse(await d.ev(`return JSON.stringify(__cid)`)),r1);
-ok("換成習作、曲目：提示字跟著換；曲目預設「練習中」；記完輸入框清空、標成要上傳",/習作第 3 課/.test(r1.ph)&&/狀態：練習中/.test(r1.songDefault)&&r1.types==="score:given,workbook:given,song:practice"&&r1.today===3&&r1.inputCleared===""&&r1.dirty,r1);
+ok("換成習作、曲目：提示字跟著換；曲目預設「練習中」；記完輸入框清空、標成要上傳",/習作第 3 課/.test(r1.ph)&&/狀態：練習中/.test(r1.songDefault)&&r1.types==="score:given,workbook:given,song:practice"&&r1.today===3&&r1.inputCleared===""&&r1.dirty&&r1.keptSong==="song",r1);
 
 // 今天：再發一份譜、一份學會的曲目，並放一張學習單
 const r2=JSON.parse(await d.ev(`classContext.date=today();state.lessonImages=ensureArray(state.lessonImages);state.lessonImages.push({id:"img1",classId:__cid,date:today(),url:"${PNG}",at:new Date().toISOString()});render();${W}300${E}
 const before=document.querySelectorAll(".mat-cards .mat-item").length;
 const sug=[...document.querySelectorAll("#materialTitleList_score option")].map(o=>o.value);
 document.getElementById("materialTitle_score").value="歡樂頌";document.querySelector(".mat-card-score .mat-add").click();${W}300${E}
-document.querySelector('.mat-type[data-type="song"]').click();${W}200${E}document.querySelector(".mat-card-misc .mat-draft-st").click();${W}200${E}document.querySelector('.mat-card-misc .mat-form-bottom .mat-st[data-st="learned"]').click();${W}200${E}
-document.getElementById("materialTitle_misc").value="Do Re Mi";document.querySelector(".mat-card-misc .mat-add").click();${W}300${E}
+document.querySelector('.mat-card-score .mat-type[data-type="song"]').click();${W}200${E}document.querySelector(".mat-card-score .mat-draft-st").click();${W}200${E}document.querySelector('.mat-card-score .mat-form-bottom .mat-st[data-st="learned"]').click();${W}200${E}
+document.getElementById("materialTitle_score").value="Do Re Mi";document.querySelector(".mat-card-score .mat-add").click();${W}300${E}
+document.querySelector('.mat-card-score .mat-type[data-type="score"]').click();${W}200${E}
 const empty=document.getElementById("materialTitle_score");empty.value="";document.querySelector(".mat-card-score .mat-add").click();${W}200${E}
 const dm=state.classMaterials.find(x=>x.title==="Do Re Mi");
 return JSON.stringify({before,sug,n:state.classMaterials.length,dm:{status:dm.status,learned:dm.learnedDate===today()},today:document.querySelectorAll(".mat-cards .mat-item").length})`));
@@ -51,14 +53,19 @@ const r3=JSON.parse(await d.ev(`const sec=document.querySelector(".prog-summary"
 const chips=[...sec.querySelectorAll(".prog-filter")].map(b=>b.innerText.replace(/\s+/g," ").trim());
 const titles=()=>[...document.querySelectorAll(".prog-summary .prog-list .mat-title")].map(x=>x.innerText.replace(/\s+/g," "));
 const pick=async f=>{document.querySelector('.prog-filter[data-f="'+f+'"]').click();await new Promise(r=>setTimeout(r,250));return titles();};
-const all=titles();const learned=await pick("learned");const practice=await pick("practice");const scores=await pick("score");const wb=await pick("workbook");await pick("all");
+const all=titles();const learned=await pick("learned");const practice=await pick("practice");const scores=await pick("score");const wb=await pick("sheet");await pick("all");
 const tags=[...document.querySelectorAll(".prog-summary .prog-list .mat-item")].map(x=>x.querySelector(".mat-title").innerText.replace(/\s+/g," ")+"="+x.querySelector(".mat-cycle").innerText);
 const btns=document.querySelector(".prog-summary .prog-list .mat-item").querySelectorAll(":scope > button.mat-st").length;
 const daysSec=document.querySelector(".prog-days");const days=[...daysSec.querySelectorAll(".prog-day")].map(x=>({date:x.dataset.date,text:x.querySelector(".prog-day-text").innerText.replace(/\s+/g," "),imgs:x.querySelectorAll(".prog-thumb").length}));
-return JSON.stringify({chips,all,learned,practice,scores,wb,tags,btns,days,mixed:sec.querySelectorAll(".prog-day,.prog-thumb,.mat-photo,.prog-img-count").length+(/學習單/.test(sec.innerText)?1:0),today:${dayStr(0)},cols:!!sec.querySelector(".prog-cols")})`));
-ok("篩選鈕帶數字：全部 5、學會了 1、練習中 1、譜 2、習作 1、曲目 2",r3.chips.join("|")==="全部 5|✅ 學會了 1|🔄 練習中 1|🎼 譜 2|📒 習作 1|🎵 曲目／技巧 2",r3.chips);
+const listText=(()=>{const c=sec.cloneNode(true);c.querySelectorAll(".prog-filters").forEach(x=>x.remove());return c.innerText;})();
+const tally=sec.querySelector(".song-tally");const tallyHead=tally?.querySelector(".song-tally-head")?.innerText.replace(/\\s+/g," ").trim();const tallySongs=[...(tally?.querySelectorAll(".song-chip")||[])].map(x=>x.querySelector("b").innerText+(x.classList.contains("is-learned")?"✅":""));
+const tallyBeforeFilters=!!(tally&&sec.querySelector(".prog-filters")&&(tally.compareDocumentPosition(sec.querySelector(".prog-filters"))&Node.DOCUMENT_POSITION_FOLLOWING));
+const txt=classProgressText(__cid,classContext.termId);
+return JSON.stringify({chips,all,learned,practice,scores,wb,tags,btns,days,tallyHead,tallySongs,tallyBeforeFilters,txtSongs:(txt.match(/教過的歌曲.*$/m)||[""])[0],mixed:sec.querySelectorAll(".prog-day,.prog-thumb,.mat-photo,.prog-img-count").length+(/學習單/.test(listText)?1:0),today:${dayStr(0)},cols:!!sec.querySelector(".prog-cols")})`));
+ok("篩選鈕帶數字：全部 5、學會了 1、練習中 1、譜／曲目 4、學習單／習作 1",r3.chips.join("|")==="全部 5|✅ 學會了 1|🔄 練習中 1|🎼 譜／曲目 4|📄 學習單／習作 1",r3.chips);
+ok("曲目清單上方統計「教過的歌曲」：譜＋曲目共 4 首（照第一次教的順序），學會 1 首；複製文字也有",r3.tallyBeforeFilters&&/教過的歌曲 4 首/.test(r3.tallyHead)&&/學會 1 首/.test(r3.tallyHead)&&r3.tallySongs.join("|")==="小星星|長音 4 拍|歡樂頌|Do Re Mi✅"&&r3.txtSongs==="教過的歌曲（4）：小星星、長音 4 拍、歡樂頌、Do Re Mi✅",r3);
 ok("「全部」每一項只出現一次（不再分好幾欄重複列出）",r3.all.length===5&&new Set(r3.all).size===5&&!r3.cols,r3);
-ok("篩選：學會了／練習中／譜（含備註）／習作",r3.learned.join()==="🎵 Do Re Mi"&&r3.practice.join()==="🎵 長音 4 拍"&&r3.scores.slice().sort().join("|")==="🎼 小星星（第 1-2 行）|🎼 歡樂頌"&&r3.wb.join()==="📒 習作第 1 課",r3);
+ok("篩選：學會了／練習中／譜／曲目（含備註）／學習單／習作",r3.learned.join()==="🎵 Do Re Mi"&&r3.practice.join()==="🎵 長音 4 拍"&&r3.scores.slice().sort().join("|")==="🎵 Do Re Mi|🎵 長音 4 拍|🎼 小星星（第 1-2 行）|🎼 歡樂頌"&&r3.wb.join()==="📒 習作第 1 課",r3);
 ok("每一項只有一個狀態標籤（不是四顆按鈕）",r3.tags.includes("🎵 長音 4 拍=練習中 ›")&&r3.tags.includes("🎵 Do Re Mi=學會了 ›")&&r3.btns===0,r3.tags);
 ok("曲目清單裡只有曲目和譜：沒有每堂紀錄、學習單、照片",r3.mixed===0,r3);
 ok("每堂紀錄（另一區）：新的日期在上面，文字列出每一項和進度；那天有學習單就附小縮圖",r3.days.length===2&&r3.days[0].date===r3.today&&/譜：歡樂頌 ?發下去了/.test(r3.days[0].text)&&/曲目／技巧：Do Re Mi ?學會了/.test(r3.days[0].text)&&r3.days[0].imgs===1&&r3.days[1].imgs===0&&/譜：小星星（第 1-2 行）/.test(r3.days[1].text),r3.days);

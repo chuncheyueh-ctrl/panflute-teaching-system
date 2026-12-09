@@ -19,8 +19,8 @@ const r1=JSON.parse(await d.ev(`classContext.date=${dayStr(-14)};classroomTab="p
 document.querySelector(".mat-card-score .mat-draft-st").click();${W}200${E}const sts=[...document.querySelectorAll('.mat-card-score .mat-form-bottom .mat-st')].map(b=>b.innerText);
 document.getElementById("materialTitle_score").value="老鷹之歌";document.querySelector('.mat-card-score .mat-form-bottom .mat-st[data-st="prepared"]').click();${W}200${E}const chip=document.querySelector(".mat-card-score .mat-draft-st").innerText;
 document.getElementById("materialTitle_score").value="老鷹之歌";document.querySelector(".mat-card-score .mat-add").click();${W}300${E}
-document.querySelector('.mat-type[data-type="workbook"]').click();${W}200${E}document.querySelector(".mat-card-misc .mat-draft-st").click();${W}200${E}document.querySelector('.mat-card-misc .mat-form-bottom .mat-st[data-st="prepared"]').click();${W}200${E}
-document.getElementById("materialTitle_misc").value="習作第 4 課";document.querySelector(".mat-card-misc .mat-add").click();${W}300${E}
+document.querySelector('.mat-card-sheet .mat-type[data-type="workbook"]').click();${W}200${E}document.querySelector(".mat-card-sheet .mat-draft-st").click();${W}200${E}document.querySelector('.mat-card-sheet .mat-form-bottom .mat-st[data-st="prepared"]').click();${W}200${E}
+document.getElementById("materialTitle_sheet").value="習作第 4 課";document.querySelector(".mat-card-sheet .mat-add").click();${W}300${E}
 const prep=${T(".mat-prepared")};const todayList=document.querySelectorAll(".mat-cards .mat-item").length;
 const counts=[...document.querySelectorAll(".prog-filter")].map(b=>b.innerText.replace(/\s+/g," ").trim()).join("|");const cols=${T(".prog-summary .prog-list")};const days=document.querySelectorAll(".prog-day").length;const text=classProgressText(__cid,classContext.termId);
 return JSON.stringify({sts,chip,prep,todayList,counts,cols,days,text,st:state.classMaterials.map(m=>m.status)})`));
@@ -34,7 +34,7 @@ const rem=${T("#preparedReminder")};const order=(()=>{const a=document.getElemen
 syncStatus.dirty=false;document.querySelector('#preparedReminder .mat-prep .mat-give').click();${W}300${E}
 const m=state.classMaterials.find(x=>x.title==="老鷹之歌");const rem2=${T("#preparedReminder")};const dirty=syncStatus.dirty;
 classroomTab="progress";render();${W}300${E}
-document.querySelector('.mat-type[data-type="song"]').click();${W}200${E}document.getElementById("materialTitle_misc").value="半音";document.querySelector(".mat-card-misc .mat-add").click();${W}300${E}
+document.querySelector('.mat-card-score .mat-type[data-type="song"]').click();${W}200${E}document.getElementById("materialTitle_score").value="半音";document.querySelector(".mat-card-score .mat-add").click();${W}300${E}
 const tl=${T(".mat-cards")};
 return JSON.stringify({rem,order,m,rem2,dirty,today:tl,d7:${dayStr(-7)},d14:${dayStr(-14)}})`));
 ok("上這個班時，分頁上方提醒「🖨️ 印好還沒發（2）」，每份有「今天發了 ✓」",/印好還沒發（2）/.test(r2.rem)&&/老鷹之歌/.test(r2.rem)&&/今天發了/.test(r2.rem)&&r2.order,r2);
@@ -117,7 +117,7 @@ await addMaterialPhotos(mid,[file("p1.png")]);${W}300${E}
 const ph=lessonImagesList().filter(x=>x.materialId===mid);const it2=[...document.querySelectorAll(".prog-summary .prog-list .mat-item")].find(x=>x.dataset.mid===mid);
 const thumbs=it2?.querySelectorAll(".mat-photo").length||0;const pid=ph[0]?.id;const dayThumb=[...document.querySelectorAll(".prog-days .prog-thumb")].find(b=>(b.getAttribute("onclick")||"").includes(pid));const todayThumb=document.querySelectorAll(".mat-cards .mat-photo").length;dayThumb.click();${W}200${E}const viewer=!!document.getElementById("lessonImageViewer");closeLessonImage();
 __alerts.length=0;document.getElementById("materialTitle_score").value="";await addClassMaterialWithPhotos([file("x.png")]);${W}200${E}const noTitle=lessonImagesList().length;
-const ti=document.getElementById("materialTitle_score");ti.value="望春風";ti.dispatchEvent(new Event("input"));
+document.querySelector('.mat-card-score .mat-type[data-type="score"]').click();${W}200${E}const ti=document.getElementById("materialTitle_score");ti.value="望春風";ti.dispatchEvent(new Event("input"));
 const before=lessonImagesList().length;await addClassMaterialWithPhotos([file("q.png")]);${W}300${E}const nm=state.classMaterials.find(x=>x.title==="望春風");const np=lessonImagesList().filter(x=>x.materialId===nm?.id);
 const delId=nm.id;deleteClassMaterial(delId);${W}300${E}const kept=lessonImagesList().find(x=>x.id===np[0]?.id);
 return JSON.stringify({shown,moreTxt,hidden,helperLast,helperH,ph:ph.map(x=>({cap:x.caption,date:x.date})),thumbs,dayThumb:!!dayThumb,todayThumb,viewer,noTitle,before,nm:nm&&{st:nm.status,date:nm.date},np:np.map(x=>x.caption),kept:kept&&!kept.materialId,t:today()})`));
