@@ -7382,9 +7382,11 @@ function classSongTally(cid, termId){
   materialsOfClass(cid, termId).filter(m=>SONG_TYPES.includes(m.type) && m.status!=="prepared" && String(m.title||"").trim()).forEach(m=>{
     const key = String(m.title).trim().replace(/\s+/g,"").toLowerCase();
     const d = iso8601Date(m.date);
-    const r = map.get(key) || {title:String(m.title).trim(), dates:[], learned:false};
+    const r = map.get(key) || {key, title:String(m.title).trim(), dates:[], learned:false, best:null};
     if(!r.dates.includes(d)) r.dates.push(d);
     if(m.status==="learned") r.learned = true;
+    const rank = {given:1, practice:2, learned:3};
+    if(!r.best || (rank[m.status]||1) > (rank[r.best.status]||1) || ((rank[m.status]||1) === (rank[r.best.status]||1) && learnedByCount(m).n > learnedByCount(r.best).n)) r.best = m;
     map.set(key, r);
   });
   return [...map.values()].map(r=>({...r, dates:r.dates.sort(), first:r.dates.slice().sort()[0]})).sort((a,b)=>String(a.first).localeCompare(String(b.first)));
@@ -8175,43 +8177,81 @@ function renderGradingSettings(){
    - 個別學生：班級進度的某一項可以記「誰學會了」 m.learnedBy = {學生id: 日期}
    ========================================================= */
 const MATERIAL_RANK = {prepared:0, given:1, practice:2, learned:3};
-let progCompareScope = "school", progCompareOpen = false;
+/* 2026-12-09 跨班比較改版：
+   - 預設只比「同年級」（年級從班名判斷，不同學校的同年級一起比）；也可以切同校、全部
+   - 只比歌（譜＋曲目／技巧，同名算一首，跟「教過的歌曲」同一套）；學習單、習作、印好還沒發不算
+   - 上面先給結論：各班教過幾首（長條）、別班教了這班還沒教、這班先教的；每首歌的表格收在下面（✅ 學會、● 教過、· 還沒） */
+let progCompareScope = "grade", progCompareOpen = false;
+const GRADE_NAME = ["","一","二","三","四","五","六","七","八","九"];
 function compareClassesFor(cid){
   const cls = findById(state.classes, cid);
+  if(progCompareScope === "grade"){
+    const g = classGradeOf(cid);
+    if(!g) return [];
+    return activeClasses().filter(c=>c.id===cid || classGradeOf(c.id)===g);
+  }
   return activeClasses().filter(c=>progCompareScope === "all" || c.schoolId === cls?.schoolId);
 }
 function progressCompareData(cid, termId){
-  const classes = compareClassesFor(cid);
-  const ids = new Set(classes.map(c=>c.id));
+  const me = findById(state.classes, cid);
+  let classes = compareClassesFor(cid);
+  if(me && !classes.some(c=>c.id===cid)) classes = [me, ...classes];
+  const tallies = new Map(classes.map(c=>[c.id, classSongTally(c.id, termId)]));
   const rows = new Map();
-  classMaterials().forEach(m=>{
-    if(!m || !ids.has(m.classId) || !m.title) return;
-    if(termId && (m.termId || currentAcademicTermId(m.date)) !== termId) return;
-    const key = m.type + "|" + m.title.trim();
-    if(!rows.has(key)) rows.set(key, {key, type:m.type, title:m.title.trim(), cells:{}});
-    const r = rows.get(key), cur = r.cells[m.classId];
-    if(!cur || (MATERIAL_RANK[m.status] ?? 1) > (MATERIAL_RANK[cur.status] ?? 1)) r.cells[m.classId] = m;
-  });
-  const used = classes.filter(c=>[...rows.values()].some(r=>r.cells[c.id]));
-  const list = [...rows.values()].sort((a,b)=>(b.cells[cid] ? 1 : 0) - (a.cells[cid] ? 1 : 0) || Object.keys(b.cells).length - Object.keys(a.cells).length || a.title.localeCompare(b.title, "zh-Hant"));
-  if(used.length && !used.some(c=>c.id===cid)){ const me = findById(state.classes, cid); if(me) used.unshift(me); }
-  return {classes:used, rows:list};
+  classes.forEach(c=>tallies.get(c.id).forEach(x=>{
+    if(!rows.has(x.key)) rows.set(x.key, {key:x.key, title:x.title, cells:{}});
+    rows.get(x.key).cells[c.id] = x;
+  }));
+  /* 長條：這班第一個，其他照教過的首數；完全沒記的班不畫進表格，但長條會寫「還沒記」 */
+  const stats = classes.map(c=>{ const t = tallies.get(c.id); return {c, n:t.length, learned:t.filter(x=>x.learned).length}; })
+    .sort((a,b)=>(b.c.id===cid) - (a.c.id===cid) || b.n - a.n || (a.c.order||0) - (b.c.order||0));
+  const used = stats.filter(x=>x.n || x.c.id===cid).map(x=>x.c);
+  const others = used.filter(c=>c.id!==cid);
+  const list = [...rows.values()].map(r=>({...r, count:Object.keys(r.cells).length}))
+    .sort((a,b)=>b.count - a.count || (b.cells[cid] ? 1 : 0) - (a.cells[cid] ? 1 : 0) || a.title.localeCompare(b.title, "zh-Hant"));
+  const missing = list.filter(r=>!r.cells[cid]);                                 /* 別班教了、這班還沒 */
+  const ahead = others.length ? list.filter(r=>r.cells[cid] && r.count === 1) : [];  /* 只有這班教了 */
+  return {classes:used, stats, rows:list, missing, ahead, grade:classGradeOf(cid)};
+}
+function progCompareClassLabel(c, meId){
+  const meSch = findById(state.classes, meId)?.schoolId;
+  return `${progCompareScope !== "school" && c.schoolId !== meSch ? `${schoolName(c.schoolId)} ` : ""}${c.name}`;
 }
 function renderProgressCompare(cid, termId){
-  const {classes, rows} = progressCompareData(cid, termId);
-  if(classes.length < 2 || !rows.length) return "";
-  const me = cid;
-  return `<details class="prog-compare" ${progCompareOpen ? "open" : ""} ontoggle="progCompareOpen=this.open">
-    <summary>🏫 跨班比較（${classes.length} 班、${rows.length} 項）</summary>
-    <div class="prog-compare-tools">
-      <span class="mat-status" role="group" aria-label="比較範圍"><button type="button" class="mat-st ${progCompareScope==="school" ? "on" : ""}" data-scope="school" onclick="progCompareScope='school';renderClassroomBodyKeepScroll()">同校</button><button type="button" class="mat-st ${progCompareScope==="all" ? "on" : ""}" data-scope="all" onclick="progCompareScope='all';renderClassroomBodyKeepScroll()">全部班級</button></span>
-      <span class="small-muted">同一班有好幾筆時，取進度最前面的。「—」是那班還沒記。</span>
-    </div>
-    <div class="score-scroll"><table class="prog-compare-table">
-      <thead><tr><th>項目</th>${classes.map(c=>`<th class="${c.id===me ? "is-me" : ""}">${escapeHtml(progCompareScope==="all" && c.schoolId !== findById(state.classes,me)?.schoolId ? `${schoolName(c.schoolId)} ` : "")}${escapeHtml(c.name)}</th>`).join("")}</tr></thead>
-      <tbody>${rows.map(r=>`<tr data-key="${escapeHtml(r.key)}"><td class="pc-title">${materialType(r.type).icon} ${escapeHtml(r.title)}</td>${classes.map(c=>{ const m = r.cells[c.id]; if(!m) return `<td class="pc-none ${c.id===me ? "is-me" : ""}">—</td>`; const lb = learnedByCount(m); return `<td class="${c.id===me ? "is-me" : ""}"><span class="mat-tag mat-tag-${escapeHtml(m.status)}">${escapeHtml(materialStatus(m.status).name)}</span>${lb.n ? `<small class="pc-lb">${lb.n}/${lb.total}</small>` : ""}</td>`; }).join("")}</tr>`).join("")}</tbody>
-    </table></div>
-  </details>`;
+  const scopes = [["grade","同年級"],["school","同校"],["all","全部"]];
+  const tools = `<span class="mat-status pc-scope" role="group" aria-label="比較範圍">${scopes.map(([id,name])=>`<button type="button" class="mat-st ${progCompareScope===id ? "on" : ""}" data-scope="${id}" onclick="progCompareScope='${id}';renderClassroomBodyKeepScroll()">${name}</button>`).join("")}</span>`;
+  const d = progressCompareData(cid, termId);
+  const scopeText = progCompareScope === "grade" ? `${GRADE_NAME[d.grade] || d.grade}年級` : progCompareScope === "school" ? "同校" : "全部班級";
+  const head = `<div class="pc-head"><h4>🏫 跟${progCompareScope === "grade" ? "同年級" : progCompareScope === "school" ? "同校的班" : "全部班級"}比${d.classes.length > 1 ? `<span class="pc-head-sub">（${escapeHtml(scopeText)}，${d.classes.length} 班）</span>` : ""}</h4>${tools}</div>`;
+  if(progCompareScope === "grade" && !d.grade) return `<section class="prog-compare is-empty">${head}<div class="small-muted">這班的班名看不出年級（社團、混齡班），不跟別班比。要比的話切「同校」或「全部」。</div></section>`;
+  if(d.classes.length < 2 || !d.rows.length) return `<section class="prog-compare is-empty">${head}<div class="small-muted">${progCompareScope === "grade" ? `${GRADE_NAME[d.grade] || d.grade}年級的其他班` : "其他班"}還沒有記歌曲，記了之後這裡會比較。</div></section>`;
+  const max = Math.max(1, ...d.stats.map(x=>x.n));
+  const bars = d.stats.map(x=>`<div class="pc-bar-row ${x.c.id===cid ? "is-me" : ""}" data-cid="${escapeHtml(x.c.id)}">
+      <span class="pc-bar-name">${escapeHtml(progCompareClassLabel(x.c, cid))}</span>
+      <span class="pc-bar"><span class="pc-bar-fill" style="width:${(x.n / max * 100).toFixed(1)}%"></span><span class="pc-bar-learned" style="width:${(x.learned / max * 100).toFixed(1)}%"></span></span>
+      <span class="pc-bar-num">${x.n ? `<b>${x.n}</b> 首${x.learned ? `（學會 ${x.learned}）` : ""}` : `<span class="small-muted">還沒記</span>`}</span>
+    </div>`).join("");
+  const songChip = r=>`<span class="pc-song" title="${escapeHtml(d.classes.filter(c=>r.cells[c.id]).map(c=>progCompareClassLabel(c, cid)).join("、"))}">${escapeHtml(r.title)}${r.count > 1 || !r.cells[cid] ? `<small>${r.count} 班</small>` : ""}</span>`;
+  const cell = (r, c)=>{
+    const x = r.cells[c.id], me = c.id===cid ? "is-me" : "";
+    if(!x) return `<td class="pc-none ${me}" title="還沒教">·</td>`;
+    const lb = x.best ? learnedByCount(x.best) : {n:0};
+    return `<td class="${me} ${x.learned ? "pc-learned" : "pc-taught"}" title="${escapeHtml(x.learned ? "學會了" : materialStatus(x.best?.status).name)}">${x.learned ? "✅" : "●"}${!x.learned && lb.n ? `<small class="pc-lb">${lb.n}/${lb.total}</small>` : ""}</td>`;
+  };
+  return `<section class="prog-compare">
+    ${head}
+    <div class="pc-bars">${bars}</div>
+    ${d.missing.length ? `<div class="pc-hint pc-missing"><b>👉 別班教了、這班還沒教</b><span class="pc-songs">${d.missing.map(songChip).join("")}</span></div>` : `<div class="pc-hint pc-missing is-none">👍 別班教過的歌，這班都教了</div>`}
+    ${d.ahead.length ? `<div class="pc-hint pc-ahead"><b>✨ 這班先教的</b><span class="pc-songs">${d.ahead.map(songChip).join("")}</span></div>` : ""}
+    <details class="pc-table-more" ${progCompareOpen ? "open" : ""} ontoggle="progCompareOpen=this.open">
+      <summary>看每首歌（${d.rows.length} 首）</summary>
+      <div class="small-muted">✅ 學會了　● 教過　· 還沒教</div>
+      <div class="score-scroll"><table class="prog-compare-table">
+        <thead><tr><th>歌曲</th>${d.classes.map(c=>`<th class="${c.id===cid ? "is-me" : ""}">${escapeHtml(progCompareClassLabel(c, cid))}</th>`).join("")}</tr></thead>
+        <tbody>${d.rows.map(r=>`<tr data-key="${escapeHtml(r.key)}"><td class="pc-title">${escapeHtml(r.title)}</td>${d.classes.map(c=>cell(r, c)).join("")}</tr>`).join("")}</tbody>
+      </table></div>
+    </details>
+  </section>`;
 }
 
 /* ---------- 作業沒交 ---------- */
