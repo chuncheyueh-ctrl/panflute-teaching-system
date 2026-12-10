@@ -119,13 +119,17 @@ const thumbs=it2?.querySelectorAll(".mat-photo").length||0;const pid=ph[0]?.id;c
 __alerts.length=0;document.getElementById("materialTitle_score").value="";await addClassMaterialWithPhotos([file("x.png")]);${W}200${E}const noTitle=lessonImagesList().length;
 document.querySelector('.mat-card-score .mat-type[data-type="score"]').click();${W}200${E}const ti=document.getElementById("materialTitle_score");ti.value="望春風";ti.dispatchEvent(new Event("input"));
 const before=lessonImagesList().length;await addClassMaterialWithPhotos([file("q.png")]);${W}300${E}const nm=state.classMaterials.find(x=>x.title==="望春風");const np=lessonImagesList().filter(x=>x.materialId===nm?.id);
-const delId=nm.id;deleteClassMaterial(delId);${W}300${E}const kept=lessonImagesList().find(x=>x.id===np[0]?.id);
-return JSON.stringify({shown,moreTxt,hidden,helperLast,helperH,ph:ph.map(x=>({cap:x.caption,date:x.date})),thumbs,dayThumb:!!dayThumb,todayThumb,viewer,noTitle,before,nm:nm&&{st:nm.status,date:nm.date},np:np.map(x=>x.caption),kept:kept&&!kept.materialId,t:today()})`));
+const delId=nm.id;const askQ=[true,false],asked=[];window.confirm=q=>{asked.push(q);return askQ.shift()};deleteClassMaterial(delId);${W}300${E}const kept=lessonImagesList().find(x=>x.id===np[0]?.id);
+const t2=document.getElementById("materialTitle_score");t2.value="記錯日期";t2.dispatchEvent(new Event("input"));await addClassMaterialWithPhotos([file("w1.png"),file("w2.png")]);${W}300${E}
+const wm=state.classMaterials.find(x=>x.title==="記錯日期");const wn=lessonImagesList().length;askQ.push(true,true);deleteClassMaterial(wm.id);${W}300${E}
+const dropped={gone:!state.classMaterials.some(x=>x.id===wm.id),photos:wn-lessonImagesList().length,left:lessonImagesList().some(x=>x.materialId===wm.id)};window.confirm=()=>true;
+return JSON.stringify({shown,moreTxt,hidden,helperLast,helperH,ph:ph.map(x=>({cap:x.caption,date:x.date})),thumbs,dayThumb:!!dayThumb,todayThumb,viewer,noTitle,before,nm:nm&&{st:nm.status,date:nm.date},np:np.map(x=>x.caption),kept:kept&&!kept.materialId,asked,dropped,t:today()})`));
 ok("每堂紀錄只顯示最近 3 堂，其他收在「看全部（還有 N 堂）」",r8b.shown===3&&/看全部（還有 2 堂）/.test(r8b.moreTxt)&&r8b.hidden===2,r8b);
 ok("音樂小老師在最下面，只佔一小塊",r8b.helperLast&&r8b.helperH<120,r8b);
 ok("「⋯ → 📷 加照片」：照片掛在那一項（說明是名稱、日期是那堂）；曲目清單裡不放照片，照片在「每堂紀錄」那天，點了放大",r8b.ph.length===1&&r8b.ph[0].cap==="小蜜蜂"&&r8b.thumbs===0&&r8b.dayThumb&&r8b.viewer,r8b);
 ok("記錄時按「📷」：沒寫名稱先提醒、不上傳；寫了名稱就記一筆並掛上照片",r8b.noTitle===r8b.before&&r8b.nm&&r8b.nm.st==="given"&&r8b.nm.date===r8b.t&&r8b.np.join()==="望春風",r8b);
-ok("刪掉那一項：照片留著（變回一般學習單照片）",r8b.kept,r8b);
+ok("刪掉有照片的一項：再問一次要不要一起刪照片；選取消＝照片留著（變成那天還沒取名的照片）",r8b.kept&&r8b.asked.length===4&&/刪除「望春風」/.test(r8b.asked[0])&&/有 1 張照片，要一起刪掉嗎/.test(r8b.asked[1])&&/還沒取名的照片/.test(r8b.asked[1]),r8b);
+ok("選確定＝紀錄和它的照片一起刪掉（日期記錯重記時，不會留下舊日期的照片）",r8b.dropped.gone&&r8b.dropped.photos===2&&!r8b.dropped.left,r8b.dropped);
 
 // 9. iPad 直立：不超出畫面
 const p=await device("new.html",{w:820,h:1180});

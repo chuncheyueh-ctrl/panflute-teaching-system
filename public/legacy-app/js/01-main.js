@@ -7312,8 +7312,12 @@ function setMaterialStatus(id, status){
 function deleteClassMaterial(id){
   const m = classMaterials().find(x=>x.id===id);
   if(!m || !confirm(`刪除「${m.title}」這筆紀錄？`)) return;
+  /* 2026-12-11 這一份有照片時再問：一起刪（例如日期記錯重記）或留著（變成那天「還沒取名的照片」） */
+  const photos = lessonImagesList().filter(x=>x.materialId===id);
+  const dropPhotos = photos.length && confirm(`「${m.title}」有 ${photos.length} 張照片，要一起刪掉嗎？\n\n確定＝照片一起刪掉\n取消＝照片留著（變成 ${md(m.date)} 還沒取名的照片）`);
   state.classMaterials = classMaterials().filter(x=>x.id!==id);
-  lessonImagesList().forEach(x=>{ if(x.materialId===id) delete x.materialId; });
+  if(dropPhotos) state.lessonImages = lessonImagesList().filter(x=>x.materialId!==id);
+  else lessonImagesList().forEach(x=>{ if(x.materialId===id) delete x.materialId; });
   saveState();
   try{ markDirty("班級進度"); }catch(e){}
   materialRerender();
