@@ -191,6 +191,40 @@ ok("點記事可以修改（原本的字帶進來）、刪除；空白不會新�
 ok("行事曆點上課日：「👉 到出席表這一欄」會閃一下那一欄；「🗑 這天不上課」拿掉那天",r7e.flash&&r7e.removed,r7e);
 ok("上面的點名數字：選的日期不是上課日時寫「沒有課」，不顯示「未點名 N」",/沒有課/.test(r7e.offChips)&&!/未點名/.test(r7e.offChips),r7e);
 
+// 7f. 匯入國定假日（人事總處辦公日曆表）；記事提醒
+const r7f=JSON.parse(await d.ev(`const tid=classContext.termId;const [from,to]=attTermRange(tid);
+const wk=y=>Object.keys(ATT_TW_HOLIDAYS).filter(x=>x.startsWith(y)&&![0,6].includes(attWeekday(x))).length;
+const expect=Object.keys(ATT_TW_HOLIDAYS).filter(x=>x>=from&&x<=to);
+state.classHolidays=[{id:"man",date:expect[0],reason:"其他",note:"手動",scope:"class",classId:__cid,schoolId:"",exceptClassIds:[]}];saveState();render();${W}200${E}
+document.querySelector("details.att-dates").open=true;${W}100${E}[...document.querySelectorAll(".att-cal button")].find(b=>/匯入國定假日/.test(b.innerText)).click();${W}150${E}
+const m=document.getElementById("attModal");const rows=[...m.querySelectorAll(".att-tw-row")].map(r=>r.innerText.replace(/\\s+/g," "));const btn0=m.querySelector(".btn.primary").innerText;
+m.querySelector('.att-tw-list input[value="'+expect[1]+'"]').click();const btn1=m.querySelector(".btn.primary").innerText;m.querySelector(".btn.primary").click();${W}300${E}
+const added=state.classHolidays.filter(h=>h.source==="tw-gov");const sample=added[0];
+const cell=${calCell("expect[2]")};const calHol=cell?.classList.contains("is-hol");
+[...document.querySelectorAll(".att-cal button")].find(b=>/匯入國定假日/.test(b.innerText)).click();${W}150${E}const again=[...document.querySelectorAll("#attModal .att-tw-list input")].map(i=>i.value);attClosePop();
+const toasts=[];const st=window.showToast;window.showToast=(msg,o)=>{toasts.push(msg);};
+attImportTw();state.classHolidays.push({id:"x2",date:expect[1],reason:"國定假日",note:"",scope:"all",exceptClassIds:[],source:"tw-gov"});attImportTwDialog();
+const keep=classContext.termId;classContext.termId="130-1";attImportTwDialog();classContext.termId=keep;window.showToast=st;
+state.classHolidays=[];saveState();render();${W}200${E}
+return JSON.stringify({w26:wk("2026"),w27:wk("2027"),n:expect.length,rows,btn0,btn1,added:added.length,sample,calHol,again,toasts,dirty:syncStatus.dirty})`));
+ok("國定假日資料：2026 年平日放假 16 天、2027 年 17 天（加週末＝官方總放假日 120／121 天）",r7f.w26===16&&r7f.w27===17,r7f);
+ok("「📥 匯入國定假日」列出這學期的假日（已經有放假的那天不重複），可以取消勾選；匯入成「國定假日・名稱」、所有學校的課；月曆那格標放假；再開只剩沒匯入的；都加過了會提醒；沒有資料的學期會說還沒有資料",r7f.n>2&&r7f.rows.length===r7f.n-1&&new RegExp(`匯入勾選的 ${r7f.n-1} 天`).test(r7f.btn0)&&new RegExp(`匯入勾選的 ${r7f.n-2} 天`).test(r7f.btn1)&&r7f.added===r7f.n-2&&r7f.sample.reason==="國定假日"&&r7f.sample.scope==="all"&&!!r7f.sample.note&&r7f.calHol&&r7f.again.length===1&&/都已經加過了/.test(r7f.toasts[0])&&/還沒有.*國定假日資料/.test(r7f.toasts[1])&&r7f.dirty,r7f);
+
+const r7g=JSON.parse(await d.ev(`const soon=${dayStr(5)},later=${dayStr(20)};
+const write=(text,remind)=>{const m=document.getElementById("attModal");m.querySelector("#attNoteText").value=text;m.querySelector('input[name="attNoteRemind"][value="'+remind+'"]').checked=true;[...m.querySelectorAll("button")].find(b=>b.innerText==="確定").click()};
+document.querySelector("details.att-dates").open=true;
+${calCell("soon")}.click();${W}100${E}${popBtn("/寫記事/")}.click();${W}100${E}const opts=[...document.querySelectorAll('#attModal input[name="attNoteRemind"]')].map(i=>i.parentElement.innerText.trim());write("準備期末考卷","7");${W}300${E}
+${calCell("later")}.click();${W}100${E}${popBtn("/寫記事/")}.click();${W}100${E}write("印學習單","3");${W}300${E}
+const bar=document.querySelector(".att-remind")?.innerText.replace(/\\s+/g," ");const cellTxt=document.querySelector('.att-cal-cell[data-date="'+soon+'"] .cal-note')?.textContent.trim();
+classContext.classId=__cid2;render();${W}200${E}const other=document.querySelector(".att-remind")?.innerText.replace(/\\s+/g," ");classContext.classId=__cid;render();${W}200${E}
+[...document.querySelectorAll(".att-remind button")].find(b=>/知道了/.test(b.innerText)).click();${W}300${E}const gone=!document.querySelector(".att-remind");const done=state.calendarNotes.find(n=>n.date===soon)?.remindDone;
+${calCell("soon")}.click();${W}100${E}document.querySelector("#attPop .att-pop-note").click();${W}100${E}const pre=document.querySelector('#attModal input[name="attNoteRemind"]:checked')?.value;write("準備期末考卷","14");${W}300${E}const back=!!document.querySelector(".att-remind");
+state.calendarNotes=[];saveState();render();${W}200${E}
+return JSON.stringify({opts,bar,cellTxt,other,gone,done,pre,back,cname:className(__cid)})`));
+ok("記事可以選「🔔 提醒我」：不用／前 1 天／前 3 天／前 1 週／前 2 週／前 1 個月",JSON.stringify(r7g.opts)==='["不用","前 1 天","前 3 天","前 1 週","前 2 週","前 1 個月"]',r7g);
+ok("到了提醒的日子，上課介面最上面出現「🔔 日期 班名 準備期末考卷（還有 5 天）」；還沒到的不出現；換別班也看得到；月曆那格用 🔔",/準備期末考卷（還有 5 天）/.test(r7g.bar)&&r7g.bar.includes(r7g.cname)&&!/印學習單/.test(r7g.bar)&&/準備期末考卷/.test(r7g.other)&&r7g.cellTxt==="🔔 準備期末考卷",r7g);
+ok("按「✓ 知道了」提醒列收起來；改了提醒天數會重新提醒",r7g.gone&&r7g.done===true&&r7g.pre==="7"&&r7g.back,r7g);
+
 // 8. 打開時捲到今天；點格子後捲動位置不跳走
 const r8=JSON.parse(await d.ev(`state.classHolidays=[];generateWeeklyClassDates(classContext.termId,__cid,__D("m70"),20);const tb=t=>[...document.querySelectorAll(".classroom-tabs button")].find(b=>b.innerText.trim()===t);tb("點名操作").click();${W}200${E}tb("出席表").click();${W}300${E}
 const w=document.getElementById("attWrap");const th=w.querySelector('th.att-today');const wr=w.getBoundingClientRect(),tr=th.getBoundingClientRect();

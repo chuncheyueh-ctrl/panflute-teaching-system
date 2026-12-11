@@ -5318,3 +5318,27 @@ body.dark-mode .cal-exam{background:#3a2d66;color:#ddd2ff}
 body.dark-mode .att-pop-sub,body.dark-mode .att-cal-wd{color:#b8ad9a}
 body.dark-mode .att-pop-note-btn{background:#3a3020 !important;color:#f0dcb0 !important;border-color:#5f4e2c !important}
 body.dark-mode .att-modal-box textarea#attNoteText{background:#353029;border-color:#4a4238;color:#eee4d3}
+/* 2026-12-11 匯入國定假日、記事提醒 */
+.att-cal button.att-cal-tw{font-size:13px;color:#3d5a85;background:#eef3fb;border-color:#cfdcf0}
+.att-tw-list{display:flex;flex-direction:column;gap:4px;margin:12px 0 4px;max-height:50vh;overflow:auto}
+.att-modal-box label.att-tw-row{display:flex;align-items:center;gap:8px;font-weight:600;margin:0;padding:6px 8px;border-radius:10px;border:1px solid #eee4d0;cursor:pointer}
+.att-tw-row.is-hit{background:#eef3fb;border-color:#cfdcf0}
+.att-tw-row input[type="checkbox"]{width:20px !important;height:20px;flex:0 0 20px;margin:0}
+.att-tw-hit{margin-left:auto;font-size:12px;font-weight:900;color:#3d5a85;background:#dbe6f6;border-radius:999px;padding:2px 8px}
+.att-remind-opts{display:flex;flex-wrap:wrap;gap:6px}
+.att-modal-box .att-remind-opts label{display:inline-flex;align-items:center;gap:6px;margin:0;padding:6px 10px;border:1px solid #e3d8c3;border-radius:999px;font-weight:700;cursor:pointer}
+.att-remind-opts input[type="radio"]{width:18px !important;height:18px;flex:0 0 18px;margin:0;padding:0;box-shadow:none}
+.att-remind{padding:10px 16px;background:#fff6dc;border:1px solid #f0d9a4}
+.att-remind-row{display:flex;align-items:center;gap:10px;padding:4px 0}
+.att-remind-row+.att-remind-row{border-top:1px dashed #ecd8a8}
+.att-remind-ic{font-size:20px}
+.att-remind-text{flex:1;font-size:16px}
+.att-remind-text small{color:#8a7347;margin-left:4px}
+.att-remind-cls{font-size:12px;font-weight:800;background:#fff;border:1px solid #f0d9a4;border-radius:999px;padding:1px 8px;margin-left:6px}
+.att-remind .btn{width:auto}
+body.dark-mode .att-remind{background:#3a3020;border-color:#5f4e2c}
+body.dark-mode .att-remind-cls{background:#2a2621;border-color:#5f4e2c}
+body.dark-mode .att-remind-text small{color:#d8c08e}
+body.dark-mode .att-cal button.att-cal-tw,body.dark-mode .att-tw-row.is-hit{background:#262c36;border-color:#4b5c78;color:#b9cbe8}
+body.dark-mode .att-tw-hit{background:#2e3a4e;color:#b9cbe8}
+body.dark-mode .att-modal-box label.att-tw-row,body.dark-mode .att-modal-box .att-remind-opts label{border-color:#4a4238}

@@ -5404,6 +5404,7 @@ function renderClassroom(){
         </div>
       </section>
 
+      ${typeof attRemindersHtml === "function" ? attRemindersHtml() : ""}
       ${lastLessonReminderHtml()}
       <section class="card col-12">
         <div class="tabs classroom-tabs">

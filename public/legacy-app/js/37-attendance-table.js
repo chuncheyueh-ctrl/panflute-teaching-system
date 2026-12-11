@@ -9,6 +9,7 @@
    - 2026-12-11 補課／加課的那一欄日期下面標「補」：用「＋ 加這天」加的，或不是課表上的星期幾（有排課表才判斷）
    - 今天那一欄標色，打開時自動捲到今天
    - 2026-12-11 上方的日期設定欄＋日期清單換成「📅 行事曆」月曆（見下面「行事曆」），可以寫記事；有記事的日期在出席表標 📌
+   - 2026-12-11 行事曆「📥 匯入國定假日」（人事總處辦公日曆表）；記事可設「前幾天提醒」，上課介面最上面出現提醒列
    資料：state.classHolidays = [{id,date,reason,note,scope:"class"|"school"|"all",schoolId,classId,exceptClassIds:[]}]
    放假日不會出現在 getClassDates()（跟以前刪掉日期一樣，課綱週次照舊計算）；
    那天這班已經有點名紀錄的話，點名紀錄優先、仍當作上課日。
@@ -337,7 +338,7 @@ function attNotesFor(classId, date){
 function attNotesTitle(notes){ return notes.map(n => `📌 ${n.text}`).join("\n"); }
 function attNotesPopHtml(classId, date){
   const notes = attNotesFor(classId, date);
-  return `${notes.length ? `<div class="att-pop-notes">${notes.map(n => `<button type="button" class="att-pop-note" onclick="attNoteDialog('${date}','${n.id}')"><span>📌 ${escapeHtml(n.text)}</span><small>${n.scope === "all" ? "所有班" : "這班"} ✏️</small></button>`).join("")}</div>` : ""}
+  return `${notes.length ? `<div class="att-pop-notes">${notes.map(n => `<button type="button" class="att-pop-note" onclick="attNoteDialog('${date}','${n.id}')"><span>📌 ${escapeHtml(n.text)}</span><small>${Number(n.remindDays) > 0 ? `🔔${ATT_REMIND_OPTS.find(o => o[0] === Number(n.remindDays))?.[1] || n.remindDays + " 天前"} ` : ""}${n.scope === "all" ? "所有班" : "這班"} ✏️</small></button>`).join("")}</div>` : ""}
     <button class="att-pop-btn att-pop-note-btn" onclick="attNoteDialog('${date}')">📌 寫記事</button>`;
 }
 function attNoteDialog(date, noteId){
@@ -357,6 +358,11 @@ function attNoteDialog(date, noteId){
         <label><input type="radio" name="attNoteScope" value="class" ${scope==="class"?"checked":""}> 只有${escapeHtml(className(n?.classId || cid))}</label>
         <label><input type="radio" name="attNoteScope" value="all" ${scope==="all"?"checked":""}> 所有班（每一班的行事曆都看得到）</label>
       </div>
+      <label>🔔 提醒我</label>
+      <div class="att-remind-opts">
+        ${ATT_REMIND_OPTS.map(([v, t]) => `<label><input type="radio" name="attNoteRemind" value="${v}" ${Number(n?.remindDays || 0) === v ? "checked" : ""}> ${t}</label>`).join("")}
+      </div>
+      <div class="small-muted">到了提醒的日子，上課介面最上面會出現提醒（例如期末考前 2 週：準備考卷）。</div>
       <div class="att-modal-actions">
         ${n ? `<button class="btn ghost att-note-del" onclick="attDeleteNote('${n.id}')">🗑 刪除</button><span style="flex:1"></span>` : ""}
         <button class="btn ghost" onclick="attClosePop()">取消</button>
@@ -372,6 +378,7 @@ function attSaveNote(date, noteId){
   if(!m) return;
   const text = (m.querySelector("#attNoteText")?.value || "").trim().slice(0, 200);
   const scope = m.querySelector('input[name="attNoteScope"]:checked')?.value === "all" ? "all" : "class";
+  const remindDays = Number(m.querySelector('input[name="attNoteRemind"]:checked')?.value) || 0;
   const list = attNotesList();
   let n = noteId ? list.find(x => x.id === noteId) : null;
   if(!text){
@@ -379,13 +386,15 @@ function attSaveNote(date, noteId){
     else return attClosePop();
   }else{
     if(!n){ n = {id:makeId(), date, classId:classContext.classId, createdAt:new Date().toISOString()}; list.push(n); }
-    Object.assign(n, {text, scope});
+    if(Number(n.remindDays || 0) !== remindDays || n.date !== date) n.remindDone = false;   /* 改了提醒天數就重新提醒 */
+    Object.assign(n, {text, scope, remindDays});
   }
   attClosePop();
   saveState();
   try{ markDirty("行事曆記事"); }catch(e){}
   render();
-  try{ showToast(text ? `📌 ${attMd(date)} 記好了${scope === "all" ? "（所有班）" : ""}` : `已刪除 ${attMd(date)} 的記事`); }catch(e){}
+  const remindOn = remindDays ? attAddDays(date, -remindDays) : "";
+  try{ showToast(text ? `📌 ${attMd(date)} 記好了${scope === "all" ? "（所有班）" : ""}${remindOn ? `，${remindOn <= today() ? "現在就會" : attMd(remindOn) + " 開始"}提醒` : ""}` : `已刪除 ${attMd(date)} 的記事`); }catch(e){}
 }
 function attDeleteNote(noteId){
   const n = attNotesList().find(x => x.id === noteId);
@@ -479,7 +488,7 @@ function attCalendarHtml(termId, cid, dates, N){
     const label = [attMd(d), h ? `放假 ${attHolidayLabel(h)}` : isClass ? "上課" : "", ex ? `考試 ${ex}` : "", ...notes.map(n => `記事 ${n.text}`)].filter(Boolean).join("，");
     cells.push(`<button type="button" class="att-cal-cell ${isClass && !h ? "is-class" : ""} ${h ? "is-hol" : ""} ${ex ? "is-exam" : ""} ${d === now ? "is-today" : ""} ${d < now ? "is-past" : ""}" data-date="${d}" aria-label="${escapeHtml(label)}" onclick="attCalDayTap(this,'${d}')">
       <span class="cal-num">${day}</span>${tags.join("")}
-      ${notes.slice(0, 2).map(n => `<span class="cal-note ${n.scope === "all" ? "is-all" : ""}">📌 ${escapeHtml(n.text)}</span>`).join("")}${notes.length > 2 ? `<span class="cal-more">＋${notes.length - 2}</span>` : ""}
+      ${notes.slice(0, 2).map(n => `<span class="cal-note ${n.scope === "all" ? "is-all" : ""}">${Number(n.remindDays) > 0 ? "🔔" : "📌"} ${escapeHtml(n.text)}</span>`).join("")}${notes.length > 2 ? `<span class="cal-more">＋${notes.length - 2}</span>` : ""}
     </button>`);
   }
   return `
@@ -489,6 +498,7 @@ function attCalendarHtml(termId, cid, dates, N){
       <button type="button" class="att-cal-nav" aria-label="下個月" onclick="attCalShift(1)">▶</button>
       ${attCalMonth !== now.slice(0, 7) ? `<button type="button" class="att-cal-nav att-cal-now" onclick="attCalToday()">回到這個月</button>` : ""}
       <span class="att-cal-hint small-muted">點任何一天：寫記事、加補課、標考試、設放假</span>
+      <button type="button" class="att-cal-nav att-cal-tw" onclick="attImportTwDialog()">📥 匯入國定假日</button>
     </div>
     <div class="att-cal-grid" role="grid">
       ${SCHEDULE_WEEKDAY_NAMES.map(w => `<div class="att-cal-wd">${w}</div>`).join("")}
@@ -503,10 +513,111 @@ function attCalendarHtml(termId, cid, dates, N){
       </div>
     </details>`;
 }
+/* ---------- 2026-12-11 匯入國定假日 ----------
+   資料來源：行政院人事行政總處「中華民國115年／116年政府行政機關辦公日曆表」（dgpa.gov.tw 附表 PDF 的放假日）
+   平日放假 2026 年 16 天、2027 年 17 天，加上週末與官方總放假日數 120／121 天相符；
+   落在週末的節日本身也列進來（例如星期六的國慶日），只有那天上課的班（社團）才會看到。
+   每年人事總處公布新年度（約 5～6 月）後，要在這裡加上新的一年。 */
+const ATT_TW_HOLIDAYS = {
+  "2026-01-01":"開國紀念日",
+  "2026-02-15":"除夕前一日","2026-02-16":"除夕","2026-02-17":"春節","2026-02-18":"春節","2026-02-19":"春節","2026-02-20":"春節補假",
+  "2026-02-27":"和平紀念日補假","2026-02-28":"和平紀念日",
+  "2026-04-03":"兒童節補假","2026-04-04":"兒童節","2026-04-05":"清明節","2026-04-06":"清明節補假",
+  "2026-05-01":"勞動節","2026-06-19":"端午節","2026-09-25":"中秋節","2026-09-28":"教師節",
+  "2026-10-09":"國慶日補假","2026-10-10":"國慶日","2026-10-25":"光復節","2026-10-26":"光復節補假","2026-12-25":"行憲紀念日",
+  "2027-01-01":"開國紀念日",
+  "2027-02-04":"除夕前一日","2027-02-05":"除夕","2027-02-06":"春節","2027-02-07":"春節","2027-02-08":"春節","2027-02-09":"春節補假","2027-02-10":"春節補假",
+  "2027-02-28":"和平紀念日","2027-03-01":"和平紀念日補假",
+  "2027-04-04":"兒童節","2027-04-05":"清明節","2027-04-06":"兒童節補假",
+  "2027-04-30":"勞動節補假","2027-05-01":"勞動節","2027-06-09":"端午節","2027-09-15":"中秋節","2027-09-28":"教師節",
+  "2027-10-10":"國慶日","2027-10-11":"國慶日補假","2027-10-25":"光復節","2027-12-24":"行憲紀念日補假","2027-12-25":"行憲紀念日","2027-12-31":"開國紀念日補假"
+};
+/* 這學期還沒加過的國定假日（同一天已經有任何會套到這班的假就不重複加） */
+function attTwHolidaysToAdd(termId, classId){
+  const [from, to] = attTermRange(termId);
+  return Object.entries(ATT_TW_HOLIDAYS)
+    .filter(([d]) => d >= from && d <= to)
+    .filter(([d]) => !attHolidayList().some(h => h.date === d && (h.scope === "all" || attHolidayCovers(h, classId) || h.source === "tw-gov")))
+    .map(([date, name]) => ({date, name}));
+}
+function attImportTwDialog(){
+  attClosePop();
+  const tid = classContext.termId, cid = classContext.classId;
+  const [from, to] = attTermRange(tid);
+  if(!Object.keys(ATT_TW_HOLIDAYS).some(d => d >= from && d <= to)) return showToast(`還沒有${termName(tid)}的國定假日資料（人事總處每年 6 月左右公布隔年的，要更新程式）`, {icon:"📅 ", ms:5000});
+  const list = attTwHolidaysToAdd(tid, cid);
+  if(!list.length) return showToast(`${termName(tid)}的國定假日都已經加過了`, {icon:"✅ "});
+  const days = attClassWeekdays(tid, cid, getClassDates(tid, cid));
+  const wd = d => SCHEDULE_WEEKDAY_NAMES[attWeekday(d)] || "";
+  const m = document.createElement("div");
+  m.id = "attModal";
+  m.className = "att-modal";
+  m.innerHTML = `
+    <div class="att-modal-box" role="dialog" aria-label="匯入國定假日">
+      <h3>📥 匯入${escapeHtml(termName(tid))}的國定假日</h3>
+      <div class="small-muted">依人事行政總處公布的辦公日曆表。會設成「所有學校的課都放假」，每一班只在自己上課的星期幾看到。已經點過名的日子照樣算上課。</div>
+      <div class="att-tw-list">
+        ${list.map(x => `<label class="att-tw-row ${days.has(attWeekday(x.date)) ? "is-hit" : ""}"><input type="checkbox" value="${x.date}" checked> <b>${escapeHtml(attMd(x.date))}（${wd(x.date)}）</b> ${escapeHtml(x.name)}${days.has(attWeekday(x.date)) ? `<span class="att-tw-hit">這班停課</span>` : ""}</label>`).join("")}
+      </div>
+      <div class="att-modal-actions">
+        <button class="btn ghost" onclick="attClosePop()">取消</button>
+        <button class="btn primary" onclick="attImportTw()">匯入勾選的 ${list.length} 天</button>
+      </div>
+    </div>`;
+  m.addEventListener("pointerdown", ev => { if(ev.target === m) attClosePop(); });
+  m.addEventListener("change", () => { const n = m.querySelectorAll(".att-tw-list input:checked").length; const b = m.querySelector(".btn.primary"); b.textContent = `匯入勾選的 ${n} 天`; b.disabled = !n; });
+  document.body.appendChild(m);
+}
+function attImportTw(){
+  const m = document.getElementById("attModal");
+  if(!m) return;
+  const cid = classContext.classId;
+  const picked = [...m.querySelectorAll(".att-tw-list input:checked")].map(i => i.value).filter(d => ATT_TW_HOLIDAYS[d]);
+  const list = attHolidayList();
+  picked.forEach(date => list.push({id:makeId(), date, reason:"國定假日", note:ATT_TW_HOLIDAYS[date], scope:"all", schoolId:attClassSchoolId(cid), classId:cid, exceptClassIds:[], source:"tw-gov"}));
+  attClosePop();
+  if(!picked.length) return;
+  saveState();
+  try{ markDirty("國定假日"); }catch(e){}
+  render();
+  try{ showToast(`已匯入 ${picked.length} 天國定假日（所有學校的課）`, {icon:"🏖 "}); }catch(e){}
+}
+
+/* ---------- 2026-12-11 記事提醒 ----------
+   記事可以設「前幾天提醒」（例如期末考前 2 週提醒準備考卷）：
+   到了提醒的日子，上課介面最上面出現提醒列（不管現在選哪一班都看得到），按「✓ 知道了」就收起來；過了那天自動不見。 */
+const ATT_REMIND_OPTS = [[0,"不用"],[1,"前 1 天"],[3,"前 3 天"],[7,"前 1 週"],[14,"前 2 週"],[30,"前 1 個月"]];
+function attAddDays(date, n){ const x = new Date(date + "T00:00:00"); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,"0")}-${String(x.getDate()).padStart(2,"0")}`; }
+function attDueReminders(){
+  const now = today();
+  return (Array.isArray(state.calendarNotes) ? state.calendarNotes : [])
+    .filter(n => n && Number(n.remindDays) > 0 && !n.remindDone && n.date >= now && attAddDays(n.date, -Number(n.remindDays)) <= now)
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+function attRemindersHtml(){
+  const list = attDueReminders();
+  if(!list.length) return "";
+  const now = today();
+  const left = d => { const n = Math.round((new Date(d + "T00:00:00") - new Date(now + "T00:00:00")) / 864e5); return n === 0 ? "就是今天" : n === 1 ? "明天" : `還有 ${n} 天`; };
+  return `<section class="card col-12 att-remind" aria-label="提醒">
+    ${list.map(n => `<div class="att-remind-row"><span class="att-remind-ic">🔔</span>
+      <span class="att-remind-text"><b>${escapeHtml(attMd(n.date))}</b>${n.scope === "all" ? "" : `<span class="att-remind-cls">${escapeHtml(className(n.classId))}</span>`} ${escapeHtml(n.text)}<small>（${left(n.date)}）</small></span>
+      <button class="btn small ghost" onclick="attRemindDone('${n.id}')">✓ 知道了</button></div>`).join("")}
+  </section>`;
+}
+function attRemindDone(noteId){
+  const n = attNotesList().find(x => x.id === noteId);
+  if(!n) return;
+  n.remindDone = true;
+  saveState();
+  try{ markDirty("行事曆提醒"); }catch(e){}
+  render();
+}
+
 /* 收起來時，標題列寫接下來的記事和考試 */
 function attCalUpcoming(termId, cid){
   const now = today();
-  const notes = (Array.isArray(state.calendarNotes) ? state.calendarNotes : []).filter(n => n && n.date >= now && (n.scope === "all" || n.classId === cid)).map(n => ({date:n.date, t:`📌 ${attMd(n.date)} ${n.text}`}));
+  const notes = (Array.isArray(state.calendarNotes) ? state.calendarNotes : []).filter(n => n && n.date >= now && (n.scope === "all" || n.classId === cid)).map(n => ({date:n.date, t:`${Number(n.remindDays) > 0 ? "🔔" : "📌"} ${attMd(n.date)} ${n.text}`}));
   const exams = Object.entries(attExamDays(termId, cid)).filter(([d]) => d >= now).map(([d, name]) => ({date:d, t:`📝 ${attMd(d)} ${name}`}));
   return [...notes, ...exams].sort((a, b) => a.date.localeCompare(b.date)).slice(0, 2);
 }
