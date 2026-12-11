@@ -1608,7 +1608,28 @@ function renderSyncStatus(){
   `;
   /* 頁面標題右邊留出同步列的位置，避免被蓋住 */
   try{ document.documentElement.style.setProperty("--sync-w", el.offsetWidth + "px"); }catch(e){}
+  syncMiniUpdate();
 }
+/* 2026-12-12 往下捲時同步列縮成小膠囊（只留「🟢 已同步」這種狀態字），不會蓋住頁面右上角的按鈕；
+   點一下展開，再捲動一段距離又縮回去。手機版（同步列在下方）和開始上課模式不受影響（CSS 只在寬螢幕生效）。 */
+let syncMiniOpen = false, syncMiniOpenAt = 0;
+function syncMiniUpdate(){
+  const el = document.getElementById("syncStatusBar");
+  if(!el) return;
+  el.classList.toggle("is-mini", window.scrollY > 60 && !syncMiniOpen);
+  el.title = el.classList.contains("is-mini") ? "點一下展開（上傳、讀取雲端）" : "";
+}
+window.addEventListener("scroll", () => {
+  if(syncMiniOpen && Math.abs(window.scrollY - syncMiniOpenAt) > 240) syncMiniOpen = false;
+  syncMiniUpdate();
+}, {passive:true});
+document.addEventListener("click", ev => {
+  const el = ev.target?.closest?.("#syncStatusBar.is-mini");
+  if(!el || ev.target.closest("button") || getComputedStyle(el).getPropertyValue("--sync-mini").trim() !== "1") return;   /* 按到按鈕本身照常執行 */
+  ev.preventDefault(); ev.stopPropagation();
+  syncMiniOpen = true; syncMiniOpenAt = window.scrollY;
+  syncMiniUpdate();
+}, true);
 function themeIsDark(){ try{ return (localStorage.getItem("battle_theme_mode") || "light") === "dark"; }catch(e){ return false; } }
 
 window.addEventListener("beforeunload", function(e){

@@ -17,7 +17,7 @@ const cell=(sid,date)=>`[...document.querySelectorAll("#attWrap .attendance-cell
 const head=date=>`document.querySelector('#attWrap th[data-date="'+${date}+'"] .att-head')`;
 const pop=`document.getElementById("attPop")`;
 /* 行事曆：切到那個月、回傳那一天的格子 */
-const calCell=date=>`(()=>{attCalMonth=(${date}).slice(0,7);render();return document.querySelector('.att-cal-cell[data-date="'+(${date})+'"]')})()`;
+const calCell=date=>`(()=>{attCalSpan="month";attCalMonth=(${date}).slice(0,7);render();return document.querySelector('.att-cal-cell[data-date="'+(${date})+'"]')})()`;
 const popBtn=re=>`[...document.querySelectorAll("#attPop .att-pop-btn")].find(b=>${re}.test(b.innerText))`;
 
 // 1. 版面
@@ -26,7 +26,22 @@ return JSON.stringify({oldNote:/整學期出席表/.test(document.getElementById
  cols:document.querySelectorAll("#attWrap th[data-date]").length,todayTh:!!document.querySelector('#attWrap th.att-today[data-date="'+today()+'"]'),
  todayTd:document.querySelectorAll("#attWrap td.att-today").length,chips:document.querySelector(".attendance-summary").innerText,rate:document.querySelector("#attWrap td.att-name .small-muted").innerText,
  future:document.querySelectorAll('#attWrap td.att-future .attendance-cell').length,n:__ids.length})`));
-ok("版面：黃色說明拿掉；行事曆收成一行「📅 行事曆｜上課 4 堂」；今天那一欄標色；還沒到的日期變淡；上面今天的點名數字照舊",!r1.oldNote&&r1.detOpen===false&&/行事曆｜上課 4 堂/.test(r1.sum)&&r1.cols===4&&r1.todayTh&&r1.todayTd===r1.n+1&&r1.future===r1.n&&new RegExp(`今日總人數 ${r1.n}[\\s\\S]*未點名 ${r1.n}`).test(r1.chips)&&/還沒點名/.test(r1.rate),r1);
+ok("版面：黃色說明拿掉；行事曆收成一行「📅 行事曆｜上課 4 堂」；今天那一欄標色；還沒到的日期變淡；上面今天的點名數字縮成一行（今天 全班 N 人 … 未點名 N）",!r1.oldNote&&r1.detOpen===false&&/行事曆｜上課 4 堂/.test(r1.sum)&&r1.cols===4&&r1.todayTh&&r1.todayTd===r1.n+1&&r1.future===r1.n&&new RegExp(`今天[\\s\\S]*全班 ${r1.n} 人[\\s\\S]*未點名 ${r1.n}`).test(r1.chips)&&!/學期/.test(r1.chips)&&/還沒點名/.test(r1.rate),r1);
+
+// 1b. 行事曆預設只看「這週＋下週」兩排；可以切整個月（記在這台裝置）；◀ ▶ 一次兩週；產生每週日期縮成一行
+const r1b=JSON.parse(await d.ev(`document.querySelector("details.att-dates").open=true;${W}150${E}
+const cells=()=>[...document.querySelectorAll(".att-cal-grid .att-cal-cell:not(.is-blank)")].map(c=>c.dataset.date);
+const c0=cells();const title0=document.querySelector(".att-cal-title").innerText;const on0=document.querySelector(".att-cal-span .on")?.innerText;const noNow0=!document.querySelector(".att-cal-now");
+document.querySelector('.att-cal-nav[aria-label="後兩週"]').click();${W}150${E}const c1=cells();const now1=document.querySelector(".att-cal-now")?.innerText;
+document.querySelector(".att-cal-now").click();${W}150${E}const back=cells()[0]===c0[0];
+[...document.querySelectorAll(".att-cal-span button")].find(b=>b.innerText==="整個月").click();${W}150${E}const cm=cells();const stored=localStorage.getItem("bt_att_cal_span");const titleM=document.querySelector(".att-cal-title").innerText;
+const gen=!!document.querySelector(".att-cal-gen .att-gen-row #attendanceStartDate")&&!!document.querySelector(".att-gen-row #attendanceWeeks");
+[...document.querySelectorAll(".att-cal-span button")].find(b=>b.innerText==="兩週").click();${W}150${E}const stored2=localStorage.getItem("bt_att_cal_span");
+document.querySelector("details.att-dates").open=false;${W}100${E}
+const t=today(),dim=new Date(Number(t.slice(0,4)),Number(t.slice(5,7)),0).getDate();
+return JSON.stringify({c0,title0,on0,noNow0,c1,now1,back,cm:cm.length,dim,stored,titleM,gen,stored2,t,sun:attWeekday(c0[0])})`));
+ok("行事曆預設「兩週」：14 格、從星期日開始、包含今天，標題寫「m/d～m/d」",r1b.on0==="兩週"&&r1b.c0.length===14&&r1b.sun===0&&r1b.c0.includes(r1b.t)&&/～/.test(r1b.title0)&&r1b.noNow0,r1b);
+ok("▶ 一次往後兩週，出現「回到這週」可以回來；切「整個月」顯示整個月、記在這台裝置；產生每週日期縮成一行",r1b.c1[0]===(()=>{const x=new Date(r1b.c0[0]+"T00:00:00");x.setDate(x.getDate()+14);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")})()&&r1b.now1==="回到這週"&&r1b.back&&r1b.cm===r1b.dim&&r1b.stored==="month"&&/年.*月/.test(r1b.titleM)&&r1b.gen&&r1b.stored2==="2w",r1b);
 
 // 2. 點空白格 → 直接打勾；點已打勾 → 選單 → 假；再點 → 清除（點數還原）
 const r2=JSON.parse(await d.ev(`const sid=__ids[0];const p0=Number(state.points[sid])||0;
@@ -220,7 +235,7 @@ const write=(text,remind)=>{const m=document.getElementById("attModal");m.queryS
 document.querySelector("details.att-dates").open=true;
 ${calCell("soon")}.click();${W}100${E}${popBtn("/寫記事/")}.click();${W}100${E}const opts=[...document.querySelectorAll('#attModal input[name="attNoteRemind"]')].map(i=>i.parentElement.innerText.trim());write("準備期末考卷","7");${W}300${E}
 ${calCell("later")}.click();${W}100${E}${popBtn("/寫記事/")}.click();${W}100${E}write("印學習單","3");${W}300${E}
-const bar=document.querySelector(".att-remind")?.innerText.replace(/\\s+/g," ");const cellTxt=document.querySelector('.att-cal-cell[data-date="'+soon+'"] .cal-note')?.textContent.trim();
+const bar=document.querySelector(".att-remind")?.innerText.replace(/\\s+/g," ");const cellTxt=${calCell("soon")}.querySelector('.cal-note')?.textContent.trim();
 classContext.classId=__cid2;render();${W}200${E}const other=document.querySelector(".att-remind")?.innerText.replace(/\\s+/g," ");classContext.classId=__cid;render();${W}200${E}
 [...document.querySelectorAll(".att-remind button")].find(b=>/知道了/.test(b.innerText)).click();${W}300${E}const gone=!document.querySelector(".att-remind");const done=state.calendarNotes.find(n=>n.date===soon)?.remindDone;
 ${calCell("soon")}.click();${W}100${E}document.querySelector("#attPop .att-pop-note").click();${W}100${E}const pre=document.querySelector('#attModal input[name="attNoteRemind"]:checked')?.value;write("準備期末考卷","14");${W}300${E}const back=!!document.querySelector(".att-remind");
@@ -236,22 +251,22 @@ state.examDays[classDateKey(tid,__cid3)]={[day]:"別校期末考"};
 state.calendarNotes=[{id:"nb",date:day,text:"借禮堂",scope:"class",classId:__cid3,createdAt:"1"}];
 state.classHolidays=[{id:"hs",date:day,reason:"颱風假",note:"",scope:"school",schoolId:sid,classId:__cid,exceptClassIds:[]}];
 saveState();render();${W}200${E}document.querySelector("details.att-dates").open=true;${W}100${E}
-const views=[...document.querySelectorAll(".att-cal-view")].map(b=>b.innerText.trim());const def=document.querySelector(".att-cal-view.on")?.innerText.trim();
-const lab=()=>{attCalMonth=day.slice(0,7);render();return document.querySelector('.att-cal-cell[data-date="'+day+'"]').getAttribute("aria-label")};
+const views=[...document.querySelectorAll(".att-cal-views .att-cal-view")].map(b=>b.innerText.trim());const def=document.querySelector(".att-cal-views .att-cal-view.on")?.innerText.trim();
+const lab=()=>{attCalSpan="month";attCalMonth=day.slice(0,7);render();return document.querySelector('.att-cal-cell[data-date="'+day+'"]').getAttribute("aria-label")};
 const classLab=lab();
-[...document.querySelectorAll(".att-cal-view")].find(b=>b.innerText.trim()==="全部學校").click();${W}200${E}
+[...document.querySelectorAll(".att-cal-views .att-cal-view")].find(b=>b.innerText.trim()==="全部學校").click();${W}200${E}
 const allLab=lab();const sumAll=document.querySelector("details.att-dates summary").innerText;const stored=localStorage.getItem("bt_att_cal_view");
-const chip=[...document.querySelectorAll('.att-cal-cell[data-date="'+day+'"] .cal-cls')].map(x=>x.innerText);
-[...document.querySelectorAll(".att-cal-view")].find(b=>b.innerText.trim()===schoolName(sid)).click();${W}200${E}const schLab=lab();
-[...document.querySelectorAll(".att-cal-view")].find(b=>b.innerText.trim()==="全部學校").click();${W}200${E}
+const chip=[...document.querySelectorAll('.att-cal-cell[data-date="'+day+'"] .cal-cls')].map(x=>x.innerText);const cnt=document.querySelector('.att-cal-cell[data-date="'+day+'"] .cal-class')?.innerText;const nClass=activeClasses().filter(c=>getClassDates(tid,c.id).includes(day)&&!attHolidaysFor(tid,c.id,getClassDates(tid,c.id)).some(h=>h.date===day)).length;
+[...document.querySelectorAll(".att-cal-views .att-cal-view")].find(b=>b.innerText.trim()===schoolName(sid)).click();${W}200${E}const schLab=lab();
+[...document.querySelectorAll(".att-cal-views .att-cal-view")].find(b=>b.innerText.trim()==="全部學校").click();${W}200${E}
 document.querySelector('.att-cal-cell[data-date="'+day+'"]').click();${W}100${E}const pp=document.getElementById("attPop");const popTxt=pp.innerText.replace(/\\s+/g," ");
 const btn3=[...pp.querySelectorAll(".att-pop-cls")].find(b=>b.innerText.includes(className(__cid3)));const btnTxt=btn3?.innerText.replace(/\\s+/g," ");
 const monthBefore=attCalMonth;btn3.click();${W}300${E}const switched=classContext.classId===__cid3;const viewKept=attCalView==="all";const monthKept=attCalMonth===monthBefore;
 document.querySelector('.att-cal-cell[data-date="'+day+'"]').click();${W}100${E}${popBtn("/寫記事/")}.click();${W}100${E}const defScope=document.querySelector('#attModal input[name="attNoteScope"]:checked')?.value;attClosePop();
 attCalSetView("class");classContext.classId=__cid;classContext.schoolId=sid;state.examDays[classDateKey(tid,__cid3)]={};state.calendarNotes=[];state.classHolidays=[];saveState();render();${W}200${E}
-return JSON.stringify({views,def,classLab,allLab,schLab,sumAll,stored,chip,popTxt,btnTxt,switched,viewKept,monthKept,defScope,n:activeClasses().length,c1:className(__cid),c2:className(__cid2),c3:className(__cid3),s3:schoolName(findById(state.classes,__cid3).schoolId),sname:schoolName(sid)})`));
+return JSON.stringify({cnt,nClass,views,def,classLab,allLab,schLab,sumAll,stored,chip,popTxt,btnTxt,switched,viewKept,monthKept,defScope,n:activeClasses().length,c1:className(__cid),c2:className(__cid2),c3:className(__cid3),s3:schoolName(findById(state.classes,__cid3).schoolId),sname:schoolName(sid)})`));
 ok("行事曆上方有「這班｜（學校名）｜全部學校」，預設這班；這班只看到自己的事",JSON.stringify(r7h.views)===JSON.stringify(["這班",r7h.sname,"全部學校"])&&r7h.def==="這班"&&!r7h.classLab.includes("借禮堂")&&!r7h.classLab.includes(r7h.c3),r7h);
-ok("全部學校：那天哪些班上課（別校班＋考試）、別班的記事、同校別班放颱風假都列出來；標題寫「全部學校・N 班」；記在這台裝置",r7h.allLab.includes(`${r7h.c3}上課 考試 別校期末考`)&&r7h.allLab.includes(`${r7h.c1}上課`)&&!r7h.allLab.includes(`${r7h.c2}上課`)&&/放假 颱風假/.test(r7h.allLab)&&r7h.allLab.includes("記事 借禮堂")&&r7h.chip.some(x=>x.startsWith(r7h.c3)&&/考/.test(x))&&r7h.sumAll.includes(`全部學校・${r7h.n} 班`)&&r7h.stored==="all",r7h);
+ok("全部學校：格子裡平常上課只寫「● N 班上課」，有考試的班才列出來（學校簡稱＋班名＋考）；點開看完整（別校班＋考試）、別班的記事、同校別班放颱風假都列出來；標題寫「全部學校・N 班」；記在這台裝置",r7h.allLab.includes(`${r7h.c3}上課 考試 別校期末考`)&&r7h.allLab.includes(`${r7h.c1}上課`)&&!r7h.allLab.includes(`${r7h.c2}上課`)&&/放假 颱風假/.test(r7h.allLab)&&r7h.allLab.includes("記事 借禮堂")&&r7h.chip.some(x=>x.includes(r7h.c3)&&/考/.test(x))&&!r7h.chip.some(x=>x.includes(r7h.c1))&&r7h.cnt===`● ${r7h.nClass} 班上課`&&r7h.sumAll.includes(`全部學校・${r7h.n} 班`)&&r7h.stored==="all",r7h);
 ok("這所學校：只有同校的班（別校班和它的記事不出現）",r7h.schLab.includes(`${r7h.c1}上課`)&&!r7h.schLab.includes(r7h.c3)&&!r7h.schLab.includes("借禮堂")&&/放假 颱風假/.test(r7h.schLab),r7h);
 ok("多班時點一天：列出各班（學校名、📝 考試）和放假範圍；按「切到這班」換班，月份和檢視不變；在這裡寫記事預設「所有班」",r7h.popTxt.includes("颱風假")&&/1 班停課/.test(r7h.popTxt)&&r7h.btnTxt.includes(r7h.s3)&&/📝 別校期末考/.test(r7h.btnTxt)&&/切到這班/.test(r7h.btnTxt)&&r7h.switched&&r7h.viewKept&&r7h.monthKept&&r7h.defScope==="all",r7h);
 
@@ -263,6 +278,19 @@ w.scrollLeft=0;w.dispatchEvent(new Event("scroll"));${W}50${E}${cell("__ids.at(-
 const w2=document.getElementById("attWrap");
 return JSON.stringify({first,visible,after:w2.scrollLeft,overflow:w2.scrollWidth>w2.clientWidth,st:attendanceStatus(__ids.at(-1),__cid,__D("m70"))})`));
 ok("日期多到要捲動時，打開會自動捲到今天；點了最左邊的格子，畫面不會跳回今天",r8.overflow&&r8.first>0&&r8.visible&&r8.st==="present"&&r8.after===0,r8);
+
+// 8b. 往下捲時右上角同步列縮成小膠囊（不蓋住按鈕）；點一下展開；捲回最上面恢復
+const r8b=JSON.parse(await d.ev(`classroomTab="attendance";render();${W}200${E}document.querySelector("details.att-dates").open=true;${W}150${E}
+const bar=()=>document.getElementById("syncStatusBar");const vis=e=>!!e&&getComputedStyle(e).display!=="none";
+scrollTo(0,0);dispatchEvent(new Event("scroll"));${W}100${E}const top={mini:bar().classList.contains("is-mini"),btn:vis(bar().querySelector(".sync-actions"))};
+const h=document.documentElement.scrollHeight;scrollTo(0,400);dispatchEvent(new Event("scroll"));${W}100${E}
+const down={y:scrollY,mini:bar().classList.contains("is-mini"),btn:vis(bar().querySelector(".sync-actions")),txt:bar().innerText.trim(),w:bar().offsetWidth};
+let clicked=false;const g=window.guardedFirebaseUpload;window.guardedFirebaseUpload=()=>{clicked=true};
+bar().click();${W}100${E}const open={mini:bar().classList.contains("is-mini"),btn:vis(bar().querySelector(".sync-actions")),clicked};window.guardedFirebaseUpload=g;
+render();${W}150${E}const keepOpen=!bar().classList.contains("is-mini");
+scrollTo(0,0);dispatchEvent(new Event("scroll"));${W}100${E}const back=!bar().classList.contains("is-mini");
+return JSON.stringify({h,top,down,open,keepOpen,back})`));
+ok("往下捲：同步列縮成只剩狀態字（上傳、讀取按鈕先收起來）；點一下展開（不會誤按到上傳）；重畫後還是展開；捲回最上面恢復完整",r8b.h>1200&&!r8b.top.mini&&r8b.top.btn&&r8b.down.y>=300&&r8b.down.mini&&!r8b.down.btn&&r8b.down.w<260&&!r8b.open.mini&&r8b.open.btn&&!r8b.open.clicked&&r8b.keepOpen&&r8b.back,r8b);
 
 // 9. 放假資料存在本機、重新整理後還在
 const r9=JSON.parse(await d.ev(`state.classHolidays=[{id:"h1",date:__D("m14"),reason:"補假",note:"運動會",scope:"school",schoolId:state.classes.find(x=>x.id===__cid).schoolId,classId:__cid,exceptClassIds:[]}];saveState();${W}300${E}return JSON.stringify(1)`));

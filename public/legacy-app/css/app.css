@@ -5367,3 +5367,40 @@ body.dark-mode .att-cal-cell.is-multi.is-class{background:#2a2621 !important;bor
 body.dark-mode .att-pop-holline{background:#262c36;border-color:#4b5c78;color:#b9cbe8}
 body.dark-mode .att-pop-holline small{color:#9fb2d2}
 body.dark-mode .att-pop-go{color:#9fd8bd}
+/* 2026-12-12 往下捲時同步列縮小（寬螢幕；手機版同步列在下方、精簡版在頁首，不縮） */
+@media (min-width:721px){
+  body:not(.v1529-clean-compact):not(.start-class-mode) #syncStatusBar.sync-status.is-mini{--sync-mini:1;padding:6px 12px;cursor:pointer;gap:0;box-shadow:0 4px 12px rgba(0,0,0,.10)}
+  body:not(.v1529-clean-compact):not(.start-class-mode) #syncStatusBar.is-mini > span:not(:first-child){display:none}
+}
+/* 2026-12-12 出席表上方的點名數字縮成一行 */
+.attendance-summary.att-sum-line{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin:4px 2px 10px;font-size:14px;font-weight:800}
+.att-sum-day{font-size:15px;color:#2f755e}
+.att-sum-n{color:#6b6256}
+.att-sum-item{padding:2px 10px;border-radius:999px;border:1px solid transparent}
+.att-sum-item.is-zero{opacity:.45;background:transparent !important;border-color:transparent !important;color:inherit !important;padding:2px 4px}
+.att-sum-item.status-present{background:#dff3e9;color:#2f755e}
+.att-sum-item.status-leave{background:#eee6da;color:#6b6256}
+.att-sum-item.status-sick{background:#efe7fb;color:#6a4fa3}
+.att-sum-item.status-late{background:#e6efff;color:#335aa8}
+.att-sum-item.status-absent{background:#fdeaea;color:#b94a4a}
+.att-sum-unset{background:#fff3d6;color:#8a5a00}
+.att-sum-off{color:#8a8070}
+body.dark-mode .att-sum-day{color:#9fd8bd}
+body.dark-mode .att-sum-n,body.dark-mode .att-sum-off{color:#b8ad9a}
+body.dark-mode .att-sum-item.status-present{background:#24402f;color:#a8e2c4}
+body.dark-mode .att-sum-item.status-leave{background:#3a342c;color:#d9cdbb}
+body.dark-mode .att-sum-item.status-sick{background:#352b4a;color:#d6c7f0}
+body.dark-mode .att-sum-item.status-late{background:#26324a;color:#bad0ff}
+body.dark-mode .att-sum-item.status-absent{background:#4a2626;color:#f3c2c2}
+body.dark-mode .att-sum-unset{background:#3a3020;color:#f0dcb0}
+/* 2026-12-12 行事曆：兩週／整個月；多班格子的學校簡稱；產生每週日期縮成一行 */
+.att-cal-span{display:inline-flex;gap:4px;margin-left:4px}
+.att-cal-span .att-cal-view{min-height:32px !important;padding:2px 12px !important;font-size:13px}
+.cal-cls i{font-style:normal;font-weight:900;color:#8a7347;margin-right:3px}
+body.dark-mode .cal-cls i{color:#d8c08e}
+.att-gen-row{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-top:8px;font-weight:700;font-size:14px}
+.att-gen-row label{display:inline-flex;align-items:center;gap:6px;margin:0;font-weight:700}
+.att-gen-row input[type="date"]{width:170px}
+.att-gen-row input[type="number"]{width:72px;text-align:center}
+.att-gen-row .btn{width:auto}
+body.dark-mode .att-cal-gen>summary{color:#cfc4b0}
