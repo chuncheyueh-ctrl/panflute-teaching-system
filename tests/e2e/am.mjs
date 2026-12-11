@@ -16,6 +16,9 @@ classContext.date=today();generateWeeklyClassDates(classContext.termId,__cid,__D
 const cell=(sid,date)=>`[...document.querySelectorAll("#attWrap .attendance-cell")].find(b=>(b.getAttribute("onclick")||"").includes("'"+${sid}+"','"+${date}+"'"))`;
 const head=date=>`document.querySelector('#attWrap th[data-date="'+${date}+'"] .att-head')`;
 const pop=`document.getElementById("attPop")`;
+/* 行事曆：切到那個月、回傳那一天的格子 */
+const calCell=date=>`(()=>{attCalMonth=(${date}).slice(0,7);render();return document.querySelector('.att-cal-cell[data-date="'+(${date})+'"]')})()`;
+const popBtn=re=>`[...document.querySelectorAll("#attPop .att-pop-btn")].find(b=>${re}.test(b.innerText))`;
 
 // 1. 版面
 const r1=JSON.parse(await d.ev(`const det=document.querySelector("details.att-dates");
@@ -23,7 +26,7 @@ return JSON.stringify({oldNote:/整學期出席表/.test(document.getElementById
  cols:document.querySelectorAll("#attWrap th[data-date]").length,todayTh:!!document.querySelector('#attWrap th.att-today[data-date="'+today()+'"]'),
  todayTd:document.querySelectorAll("#attWrap td.att-today").length,chips:document.querySelector(".attendance-summary").innerText,rate:document.querySelector("#attWrap td.att-name .small-muted").innerText,
  future:document.querySelectorAll('#attWrap td.att-future .attendance-cell').length,n:__ids.length})`));
-ok("版面：黃色說明拿掉；日期設定收成一行「📅 上課日期：4 堂」；今天那一欄標色；還沒到的日期變淡；上面今天的點名數字照舊",!r1.oldNote&&r1.detOpen===false&&/上課日期：4 堂/.test(r1.sum)&&r1.cols===4&&r1.todayTh&&r1.todayTd===r1.n+1&&r1.future===r1.n&&new RegExp(`今日總人數 ${r1.n}[\\s\\S]*未點名 ${r1.n}`).test(r1.chips)&&/還沒點名/.test(r1.rate),r1);
+ok("版面：黃色說明拿掉；行事曆收成一行「📅 行事曆｜上課 4 堂」；今天那一欄標色；還沒到的日期變淡；上面今天的點名數字照舊",!r1.oldNote&&r1.detOpen===false&&/行事曆｜上課 4 堂/.test(r1.sum)&&r1.cols===4&&r1.todayTh&&r1.todayTd===r1.n+1&&r1.future===r1.n&&new RegExp(`今日總人數 ${r1.n}[\\s\\S]*未點名 ${r1.n}`).test(r1.chips)&&/還沒點名/.test(r1.rate),r1);
 
 // 2. 點空白格 → 直接打勾；點已打勾 → 選單 → 假；再點 → 清除（點數還原）
 const r2=JSON.parse(await d.ev(`const sid=__ids[0];const p0=Number(state.points[sid])||0;
@@ -79,7 +82,7 @@ ok("那天已經點過名就不能設成放假（不會打開設定）",r5.refus
 ok("放假原因有：國定假日、颱風假、學校活動、補假、老師請假、其他；選颱風假自動改成「整間學校」",JSON.stringify(r5.reasons)===JSON.stringify(["國定假日","颱風假","學校活動","補假","老師請假","其他"])&&r5.def==="all"&&r5.sc==="school",r5);
 ok("設好後那一欄整欄合併、直排寫「🏖 颱風假・凱米颱風」，標題寫放假，不能點名；日期沒有被刪掉",r5.txt==="🏖颱風假・凱米颱風"&&Number(r5.rs)===r5.n+1&&/vertical/.test(r5.wm)&&/放假/.test(r5.thH)&&r5.cols===4&&r5.cells===r5.n*3&&r5.h.reason==="颱風假"&&r5.h.note==="凱米颱風"&&r5.h.scope==="school"&&r5.dirty,r5);
 ok("放假日不算上課日：這班和同校別班都不算；別的學校照常上課",!r5.inDates&&!r5.c2&&r5.c2show===1&&r5.c3,r5);
-ok("日期列寫出放假天數",/上課日期：3 堂.*放假 1 天/.test(r5.sum),r5);
+ok("日期列寫出放假天數",/上課 3 堂.*放假 1 天/.test(r5.sum),r5);
 
 // 6. 點放假欄：只有這班改回上課 → 這班回來、同校別班還是放假；再設回來後整個刪除
 const r6=JSON.parse(await d.ev(`document.querySelector("#attWrap .att-hol").click();${W}100${E}const t=${pop}.innerText;
@@ -92,37 +95,38 @@ return JSON.stringify({t,back,hol,c2,c2td,c2after,left:state.classHolidays.lengt
 ok("點放假欄看到原因和範圍；「只有這班改回上課」→ 這班恢復上課，同校別班還是放假",/颱風假・凱米颱風/.test(r6.t)&&/放假範圍：.*全部班級/.test(r6.t)&&r6.back&&!r6.hol&&!r6.c2&&r6.c2td==="🏖颱風假・凱米颱風",r6);
 ok("「刪除這個假日」→ 整個假日拿掉，別班也恢復上課",r6.c2after&&r6.left===0,r6);
 
-// 7. 國定假日（所有課）只出現在這班上課的星期幾；刪掉的日期可以從「加放假日」補成放假
+// 7. 國定假日（所有課）只出現在這班上課的星期幾；刪掉的日期可以在行事曆點那天補成放假
 const r7=JSON.parse(await d.ev(`removeClassDate(classContext.termId,__cid,__D("p14"));${W}200${E}
 document.querySelector("details.att-dates summary").click();${W}100${E}const open1=document.querySelector("details.att-dates").open;
-document.getElementById("attHolidayDate").value=__D("p7");[...document.querySelectorAll("details.att-dates button")].find(b=>/加放假日/.test(b.innerText)).click();${W}200${E}
+${calCell('__D("p7")')}.click();${W}100${E}${popBtn("/這天放假/")}.click();${W}200${E}
 let m=document.getElementById("attModal");const blockP7=!m;
-document.getElementById("attHolidayDate").value=__D("p14");[...document.querySelectorAll("details.att-dates button")].find(b=>/加放假日/.test(b.innerText)).click();${W}200${E}
+${calCell('__D("p14")')}.click();${W}100${E}const p14pop=${pop}.innerText;${popBtn("/這天放假/")}.click();${W}200${E}
 m=document.getElementById("attModal");m.querySelector("#attHolNote").value="元旦";[...m.querySelectorAll("button")].find(b=>b.innerText==="確定").click();${W}300${E}
 const open2=document.querySelector("details.att-dates").open;const td=document.querySelector("#attWrap td.att-hol-td")?.innerText.replace(/\\s+/g,"");
 const show=id=>attHolidaysFor(classContext.termId,id,getClassDates(classContext.termId,id)).map(h=>h.date).includes(__D("p14"));
-return JSON.stringify({open1,blockP7,open2,td,scope:state.classHolidays[0]?.scope,c3:show(__cid3),c4:show(__cid4),chip:document.querySelector(".att-chip-hol")?.innerText})`));
-ok("日期設定打開後重畫還是開著；已有請假紀錄的日子不能設放假；刪掉的日期可以補成放假（國定假日 → 所有課）",r7.open1&&r7.blockP7&&r7.open2&&r7.td==="🏖國定假日・元旦"&&r7.scope==="all"&&/國定假日・元旦/.test(r7.chip),r7);
+const cal=document.querySelector('.att-cal-cell[data-date="'+__D("p14")+'"]');
+return JSON.stringify({open1,blockP7,open2,td,p14pop,scope:state.classHolidays[0]?.scope,c3:show(__cid3),c4:show(__cid4),calHol:cal?.classList.contains("is-hol")&&cal.querySelector(".cal-hol")?.innerText,calLabel:cal?.getAttribute("aria-label"),stored:localStorage.getItem("bt_att_cal_open")})`));
+ok("行事曆打開後重畫還是開著（記在這台裝置）；已有請假紀錄的日子不能設放假；刪掉的日期在行事曆點那天（寫「沒有課」）可以補成放假（國定假日 → 所有課），月曆那格標 🏖",r7.open1&&r7.blockP7&&r7.open2&&r7.stored==="1"&&/沒有課/.test(r7.p14pop)&&r7.td==="🏖國定假日・元旦"&&r7.scope==="all"&&r7.calHol==="🏖 國定假日"&&/國定假日・元旦/.test(r7.calLabel),r7);
 ok("「所有課」的假：別的學校同一天上課的班也顯示；不是那天上課的班不會出現",r7.c3&&!r7.c4,r7);
 
-// 7b. 補課：自己選任何一天加進上課日期（不用先改最上方的日期）
+// 7b. 補課：在行事曆點任何一天加進上課日期（不用先改最上方的日期）
 const r7b=JSON.parse(await d.ev(`const top=classContext.date;const tid=classContext.termId;const pick=${dayStr(10)};
 const toasts=[];const st=window.showToast;window.showToast=(m,o)=>{toasts.push(m);return st(m,o)};
-document.querySelector("details.att-dates").open=true;const noOld=![...document.querySelectorAll("details.att-dates button")].some(b=>/加入目前日期/.test(b.innerText));
-const inp=document.getElementById("attExtraDate");const def=inp?.value;inp.value=pick;[...document.querySelectorAll("details.att-dates button")].find(b=>/加這天/.test(b.innerText)).click();${W}300${E}
+document.querySelector("details.att-dates").open=true;const noOld=![...document.querySelectorAll("details.att-dates button")].some(b=>/加入目前日期|加這天|加放假日/.test(b.innerText))&&!document.getElementById("attExtraDate")&&!document.querySelector(".att-date-chips");
+const def=classContext.date;${calCell("pick")}.click();${W}100${E}${popBtn("/加成上課日/")}.click();${W}300${E}
 const added=getClassDates(tid,__cid).includes(pick);const col=[...document.querySelectorAll("#attWrap thead th")].some(th=>(th.getAttribute("data-date")||th.innerHTML).includes(pick)||th.innerText.includes(Number(pick.slice(5,7))+"/"+Number(pick.slice(8,10))));
-document.getElementById("attExtraDate").value=pick;[...document.querySelectorAll("details.att-dates button")].find(b=>/加這天/.test(b.innerText)).click();${W}200${E}
+${calCell("pick")}.click();${W}100${E}const noAddAgain=!${popBtn("/加成上課日/")};attClosePop();attAddExtraDate(pick);${W}200${E}
 window.showToast=st;const th=document.querySelector('#attWrap th[data-date="'+pick+'"]');const mk=th?.classList.contains("att-makeup")&&/補/.test(th.innerText);
-const chipMk=[...document.querySelectorAll(".att-date-chips .summary-chip")].some(c=>c.innerText.includes(pick)&&/補/.test(c.innerText));
+const chipMk=(()=>{const c=${calCell("pick")};return c.classList.contains("is-class")&&/補/.test(c.innerText)})();
 const regular=getClassDates(classContext.termId,__cid).find(x=>x!==pick&&!attIsMakeup(classContext.termId,__cid,x));const regTh=document.querySelector('#attWrap th[data-date="'+regular+'"]');const regNo=regTh&&!regTh.classList.contains("att-makeup")&&!/補/.test(regTh.innerText);
 /* 不是課表上的星期幾 → 自動標補（有排課表才判斷）：先把課表設成只有 regular 那天的星期幾 */
 const keepSch=state.classSchedule;state.classSchedule=[{id:"amS",classId:__cid,dayOfWeek:attWeekday(regular),startTime:"08:00",endTime:"08:40",active:true}];
 const fmt=x=>x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");const nx=new Date(regular+"T00:00:00");nx.setDate(nx.getDate()+2);const off=fmt(nx);
 const auto={sameDay:attIsMakeup(classContext.termId,__cid,regular),offDay:attIsMakeup(classContext.termId,__cid,off)};state.classSchedule=[];auto.noSched=attIsMakeup(classContext.termId,__cid,off);state.classSchedule=keepSch;
 removeClassDate(classContext.termId,__cid,pick);${W}200${E}const mkGone=!(state.makeupDates?.[classDateKey(classContext.termId,__cid)]||[]).includes(pick);
-return JSON.stringify({noOld,def,top,pick,added,col,topSame:classContext.date===top,toasts,dirty:syncStatus.dirty,mk,chipMk,regular,regNo,auto,mkGone})`));
-ok("補課／加課：自己選日期按「＋ 加這天」就加進上課日期，出席表多那一欄；最上方的日期不會被改；重複加會提醒",r7b.noOld&&r7b.def===r7b.top&&r7b.added&&r7b.col&&r7b.topSame&&/已加入/.test(r7b.toasts[0])&&/已經在上課日期裡/.test(r7b.toasts[1])&&r7b.dirty,r7b);
-ok("補課那一欄日期下面標「補」（日期清單也標）；平常的上課日不標；刪掉那天補的標記也拿掉",r7b.mk&&r7b.chipMk&&r7b.regNo&&r7b.mkGone,r7b);
+return JSON.stringify({noOld,noAddAgain,def,top,pick,added,col,topSame:classContext.date===top,toasts,dirty:syncStatus.dirty,mk,chipMk,regular,regNo,auto,mkGone})`));
+ok("補課／加課：行事曆點那天按「＋ 加成上課日（補課）」就加進上課日期（舊的日期欄、日期清單都拿掉了）；已經是上課日就沒有這個按鈕，出席表多那一欄；最上方的日期不會被改；重複加會提醒",r7b.noOld&&r7b.noAddAgain&&r7b.def===r7b.top&&r7b.added&&r7b.col&&r7b.topSame&&/已加入/.test(r7b.toasts[0])&&/已經在上課日期裡/.test(r7b.toasts[1])&&r7b.dirty,r7b);
+ok("補課那一欄日期下面標「補」（行事曆那格也標）；平常的上課日不標；刪掉那天補的標記也拿掉",r7b.mk&&r7b.chipMk&&r7b.regNo&&r7b.mkGone,r7b);
 ok("有排課表時，不是課表上星期幾的日子也自動標「補」；課表上的星期幾不標；沒排課表不自動標",r7b.auto.sameDay===false&&r7b.auto.offDay===true&&r7b.auto.noSched===false,r7b.auto);
 
 // 7c. 遲到也是有來：最下面出席人數、出席率都算進去
@@ -143,7 +147,7 @@ head().querySelector(".att-head").click();${W}150${E}const btn=[...pop().querySe
 const answers=["第一次期中考","術科考"];const asked=[];window.prompt=(q,def)=>{asked.push(def);return answers.shift()};
 [...pop().querySelectorAll(".att-pop-btn")].find(b=>/標成考試日/.test(b.innerText)).click();${W}300${E}
 const th=head();const tag=th.classList.contains("att-exam")&&/考/.test(th.querySelector(".att-tags")?.innerText||"");const title=th.querySelector(".att-head").title;
-document.querySelector("details.att-dates").open=true;${W}100${E}const chip=[...document.querySelectorAll(".att-date-chips .summary-chip")].find(c=>c.innerText.includes(day))?.innerText.replace(/\s+/g," ");
+const chip=${calCell("day")}.querySelector(".cal-exam")?.innerText;
 head().querySelector(".att-head").click();${W}150${E}const popTitle=pop().querySelector(".att-pop-exam")?.innerText;const btn2=[...pop().querySelectorAll(".att-pop-btn")].map(b=>b.innerText);
 [...pop().querySelectorAll(".att-pop-btn")].find(b=>/改考試名稱/.test(b.innerText)).click();${W}300${E}const renamed=attExamName(tid,__cid,day);
 head().querySelector(".att-head").click();${W}150${E}[...pop().querySelectorAll(".att-pop-btn")].find(b=>/取消考試日/.test(b.innerText)).click();${W}300${E}
@@ -151,8 +155,41 @@ const cleared=!attExamName(tid,__cid,day)&&!head().classList.contains("att-exam"
 /* 還沒在上課日期裡的日子標成考試日 → 也加進上課日 */
 const fut=${dayStr(12)};answers.push("期末考");attSetExamDay(fut);${W}300${E}const futAdded=getClassDates(tid,__cid).includes(fut)&&attExamName(tid,__cid,fut)==="期末考";attClearExamDay(fut);removeClassDate(tid,__cid,fut);${W}200${E}
 return JSON.stringify({btn,asked,tag,title,chip,popTitle,btn2,renamed,cleared,futAdded,dirty:syncStatus.dirty})`));
-ok("點日期標題有「📝 標成考試日」；填「第一次期中考」→ 那一欄標「考」（游標停留看得到名稱），日期清單寫「📝 第一次期中考」",r7d.btn.some(b=>/標成考試日/.test(b))&&r7d.tag&&r7d.title==="第一次期中考"&&/📝 第一次期中考/.test(r7d.chip),r7d);
+ok("點日期標題有「📝 標成考試日」；填「第一次期中考」→ 那一欄標「考」（游標停留看得到名稱），行事曆那格寫「📝 第一次期中考」",r7d.btn.some(b=>/標成考試日/.test(b))&&r7d.tag&&r7d.title==="第一次期中考"&&/📝 第一次期中考/.test(r7d.chip),r7d);
 ok("再點標題：選單上方寫考試名稱，可以「改考試名稱」（預設帶原本的名稱）、「取消考試日」；還沒排進上課日的日子標成考試日也會加進上課日",r7d.popTitle==="📝 第一次期中考"&&r7d.btn2.some(b=>/改考試名稱/.test(b))&&r7d.btn2.some(b=>/取消考試日/.test(b))&&r7d.asked[1]==="第一次期中考"&&r7d.renamed==="術科考"&&r7d.cleared&&r7d.futAdded&&r7d.dirty,r7d);
+
+// 7e. 行事曆記事：點一天 →「📌 寫記事」；只有這班／所有班；月曆那格、出席表日期（📌）、收起來的標題列都看得到；可以改、刪
+const r7e=JSON.parse(await d.ev(`const day=__D("m7"),fut=__D("p7"),tid=classContext.termId;const md=x=>Number(x.slice(5,7))+"/"+Number(x.slice(8,10));
+const write=(text,scope)=>{const m=document.getElementById("attModal");m.querySelector("#attNoteText").value=text;m.querySelector('input[name="attNoteScope"][value="'+scope+'"]').checked=true;[...m.querySelectorAll("button")].find(b=>b.innerText==="確定").click()};
+document.querySelector("details.att-dates").open=false;${W}100${E}
+${calCell("fut")}.click();${W}100${E}${popBtn("/寫記事/")}.click();${W}100${E}const modal=!!document.querySelector("#attModal #attNoteText");write("借音樂教室","class");${W}300${E}
+const cell=document.querySelector('.att-cal-cell[data-date="'+fut+'"]');const calNote=cell?.querySelector(".cal-note")?.textContent.trim();
+const th=document.querySelector('#attWrap th[data-date="'+fut+'"]');const thTag=!!th?.querySelector(".att-note-tag");const thTitle=th?.querySelector(".att-head").title;
+const sumUp=[...document.querySelectorAll("details.att-dates summary .att-cal-up")].map(x=>x.innerText);const scope1=state.calendarNotes[0]?.scope;const dirty=syncStatus.dirty;
+/* 從出席表的日期標題也能寫記事 → 所有班 */
+${head("day")}.click();${W}100${E}${popBtn("/寫記事/")}.click();${W}100${E}write("交成績","all");${W}300${E}
+const other=attNotesFor(__cid2,day).map(n=>n.text);const otherFut=attNotesFor(__cid2,fut).map(n=>n.text);
+classContext.classId=__cid2;render();${W}200${E}const otherTh=!!document.querySelector('#attWrap th[data-date="'+day+'"] .att-note-tag');const otherAll=document.querySelector('.att-cal-cell[data-date="'+day+'"] .cal-note.is-all')?.textContent.trim();classContext.classId=__cid;render();${W}200${E}
+${head("day")}.click();${W}100${E}const headPop=[...document.querySelectorAll("#attPop .att-pop-note")].map(b=>b.innerText.replace(/\\s+/g," "));attClosePop();
+/* 改：點記事 → 原本的字帶進來 */
+${calCell("fut")}.click();${W}100${E}document.querySelector("#attPop .att-pop-note").click();${W}100${E}const pre=document.querySelector("#attNoteText").value;write("借音樂教室（3F）","class");${W}300${E}
+const edited=attNotesFor(__cid,fut).map(n=>n.text);
+/* 空白不會新增；刪除 */
+const n0=state.calendarNotes.length;${calCell("fut")}.click();${W}100${E}${popBtn("/寫記事/")}.click();${W}100${E}write("  ","class");${W}200${E}const noEmpty=state.calendarNotes.length===n0;
+${calCell("fut")}.click();${W}100${E}document.querySelector("#attPop .att-pop-note").click();${W}100${E}[...document.querySelectorAll("#attModal button")].find(b=>/刪除/.test(b.innerText)).click();${W}300${E}
+const deleted=!attNotesFor(__cid,fut).length&&!document.querySelector('#attWrap th[data-date="'+fut+'"] .att-note-tag');
+/* 到出席表這一欄；這天不上課 */
+${calCell("day")}.click();${W}100${E}${popBtn("/到出席表這一欄/")}.click();${W}100${E}const flash=document.querySelector('#attWrap th[data-date="'+day+'"]')?.classList.contains("att-flash");
+const f2=${dayStr(21)};addClassDate(tid,__cid,f2);${W}200${E}${calCell("f2")}.click();${W}100${E}${popBtn("/這天不上課/")}.click();${W}300${E}const removed=!getClassDates(tid,__cid).includes(f2)&&!document.querySelector('#attWrap th[data-date="'+f2+'"]');
+/* 上面的點名數字：選的日期不是上課日就寫「沒有課」，不會變成「全班未點名」 */
+const keep=classContext.date;classContext.date=${dayStr(1)};render();${W}200${E}const offChips=document.querySelector(".attendance-summary").innerText;classContext.date=keep;render();${W}200${E}
+state.calendarNotes=[];saveState();render();
+return JSON.stringify({modal,calNote,thTag,thTitle,sumUp,scope1,dirty,other,otherFut,otherTh,otherAll,headPop,pre,edited,noEmpty,deleted,flash,removed,offChips,fmd:md(fut)})`));
+ok("行事曆點一天 →「📌 寫記事」（只有這班）：月曆那格寫「📌 借音樂教室」、出席表那天標 📌（游標停留看得到內容）、收起來的標題列寫「📌 日期 借音樂教室」",r7e.modal&&r7e.calNote==="📌 借音樂教室"&&r7e.thTag&&/借音樂教室/.test(r7e.thTitle)&&r7e.sumUp.includes(`📌 ${r7e.fmd} 借音樂教室`)&&r7e.scope1==="class"&&r7e.dirty,r7e);
+ok("出席表日期標題也能寫記事；選「所有班」別班也看得到（月曆、出席表都有），「只有這班」的別班看不到；標題選單列出這天的記事",JSON.stringify(r7e.other)==='["交成績"]'&&r7e.otherFut.length===0&&r7e.otherTh&&r7e.otherAll==="📌 交成績"&&r7e.headPop.some(t=>/交成績.*所有班/.test(t)),r7e);
+ok("點記事可以修改（原本的字帶進來）、刪除；空白不會新增",r7e.pre==="借音樂教室"&&JSON.stringify(r7e.edited)==='["借音樂教室（3F）"]'&&r7e.noEmpty&&r7e.deleted,r7e);
+ok("行事曆點上課日：「👉 到出席表這一欄」會閃一下那一欄；「🗑 這天不上課」拿掉那天",r7e.flash&&r7e.removed,r7e);
+ok("上面的點名數字：選的日期不是上課日時寫「沒有課」，不顯示「未點名 N」",/沒有課/.test(r7e.offChips)&&!/未點名/.test(r7e.offChips),r7e);
 
 // 8. 打開時捲到今天；點格子後捲動位置不跳走
 const r8=JSON.parse(await d.ev(`state.classHolidays=[];generateWeeklyClassDates(classContext.termId,__cid,__D("m70"),20);const tb=t=>[...document.querySelectorAll(".classroom-tabs button")].find(b=>b.innerText.trim()===t);tb("點名操作").click();${W}200${E}tb("出席表").click();${W}300${E}
