@@ -160,6 +160,17 @@ function attAllPresent(date){
 }
 
 /* ---------- 放假 ---------- */
+/* 2026-12-11 補課／加課：自己選日期加進上課日（以前只能加最上方「日期」那天） */
+function attAddExtraDate(date){
+  const cid = classContext.classId, tid = classContext.termId;
+  if(!date || !cid) return showToast("先選日期", {icon:"📅 "});
+  const md = `${Number(date.slice(5,7))}/${Number(date.slice(8,10))}`;
+  if(getClassDates(tid, cid).includes(date)) return showToast(`${md} 已經在上課日期裡了`, {icon:"📅 "});
+  addClassDate(tid, cid, date);
+  if(!getClassDates(tid, cid).includes(date)) return showToast(`${md} 設成放假了，要先在那天取消放假`, {icon:"🏖 "});
+  try{ markDirty("補課日期"); }catch(e){}
+  showToast(`已加入 ${md}，出席表多了那一欄`, {icon:"✅ "});
+}
 function attHolidayDialog(date, holidayId){
   attClosePop();
   const cid = classContext.classId;
@@ -310,8 +321,12 @@ function renderClassroomAttendanceTable(students){
         <div class="f3"><label>週數</label><input id="attendanceWeeks" type="number" value="20"></div>
         <div class="f5">
           <button class="btn primary" onclick="generateWeeklyClassDates(classContext.termId,classContext.classId,document.getElementById('attendanceStartDate').value,document.getElementById('attendanceWeeks').value)">產生每週日期</button>
-          <button class="btn ghost" onclick="addClassDate(classContext.termId,classContext.classId,classContext.date)">加入目前日期</button>
         </div>
+      </div>
+      <div class="row att-extra-row" style="margin-top:6px">
+        <div class="f4"><label>補課／加課的日期</label><input id="attExtraDate" type="date" value="${classContext.date}"></div>
+        <div class="f8"><button class="btn ghost" onclick="attAddExtraDate(document.getElementById('attExtraDate').value)">＋ 加這天</button>
+          <span class="small-muted">選任何一天都可以（補課、臨時加課），加了之後出席表就有那一欄可以點名。</span></div>
       </div>
       <div class="row" style="margin-top:6px">
         <div class="f4"><label>放假的日期</label><input id="attHolidayDate" type="date" value="${classContext.date}"></div>

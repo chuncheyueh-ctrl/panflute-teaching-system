@@ -105,6 +105,16 @@ return JSON.stringify({open1,blockP7,open2,td,scope:state.classHolidays[0]?.scop
 ok("日期設定打開後重畫還是開著；已有請假紀錄的日子不能設放假；刪掉的日期可以補成放假（國定假日 → 所有課）",r7.open1&&r7.blockP7&&r7.open2&&r7.td==="🏖國定假日・元旦"&&r7.scope==="all"&&/國定假日・元旦/.test(r7.chip),r7);
 ok("「所有課」的假：別的學校同一天上課的班也顯示；不是那天上課的班不會出現",r7.c3&&!r7.c4,r7);
 
+// 7b. 補課：自己選任何一天加進上課日期（不用先改最上方的日期）
+const r7b=JSON.parse(await d.ev(`const top=classContext.date;const tid=classContext.termId;const pick=${dayStr(10)};
+const toasts=[];const st=window.showToast;window.showToast=(m,o)=>{toasts.push(m);return st(m,o)};
+document.querySelector("details.att-dates").open=true;const noOld=![...document.querySelectorAll("details.att-dates button")].some(b=>/加入目前日期/.test(b.innerText));
+const inp=document.getElementById("attExtraDate");const def=inp?.value;inp.value=pick;[...document.querySelectorAll("details.att-dates button")].find(b=>/加這天/.test(b.innerText)).click();${W}300${E}
+const added=getClassDates(tid,__cid).includes(pick);const col=[...document.querySelectorAll("#attWrap thead th")].some(th=>(th.getAttribute("data-date")||th.innerHTML).includes(pick)||th.innerText.includes(Number(pick.slice(5,7))+"/"+Number(pick.slice(8,10))));
+document.getElementById("attExtraDate").value=pick;[...document.querySelectorAll("details.att-dates button")].find(b=>/加這天/.test(b.innerText)).click();${W}200${E}
+window.showToast=st;return JSON.stringify({noOld,def,top,pick,added,col,topSame:classContext.date===top,toasts,dirty:syncStatus.dirty})`));
+ok("補課／加課：自己選日期按「＋ 加這天」就加進上課日期，出席表多那一欄；最上方的日期不會被改；重複加會提醒",r7b.noOld&&r7b.def===r7b.top&&r7b.added&&r7b.col&&r7b.topSame&&/已加入/.test(r7b.toasts[0])&&/已經在上課日期裡/.test(r7b.toasts[1])&&r7b.dirty,r7b);
+
 // 8. 打開時捲到今天；點格子後捲動位置不跳走
 const r8=JSON.parse(await d.ev(`state.classHolidays=[];generateWeeklyClassDates(classContext.termId,__cid,__D("m70"),20);const tb=t=>[...document.querySelectorAll(".classroom-tabs button")].find(b=>b.innerText.trim()===t);tb("點名操作").click();${W}200${E}tb("出席表").click();${W}300${E}
 const w=document.getElementById("attWrap");const th=w.querySelector('th.att-today');const wr=w.getBoundingClientRect(),tr=th.getBoundingClientRect();
