@@ -180,15 +180,20 @@ ${calCell("fut")}.click();${W}100${E}document.querySelector("#attPop .att-pop-no
 const deleted=!attNotesFor(__cid,fut).length&&!document.querySelector('#attWrap th[data-date="'+fut+'"] .att-note-tag');
 /* 到出席表這一欄；這天不上課 */
 ${calCell("day")}.click();${W}100${E}${popBtn("/到出席表這一欄/")}.click();${W}100${E}const flash=document.querySelector('#attWrap th[data-date="'+day+'"]')?.classList.contains("att-flash");
-const f2=${dayStr(21)};addClassDate(tid,__cid,f2);${W}200${E}${calCell("f2")}.click();${W}100${E}${popBtn("/這天不上課/")}.click();${W}300${E}const removed=!getClassDates(tid,__cid).includes(f2)&&!document.querySelector('#attWrap th[data-date="'+f2+'"]');
+const f2=${dayStr(21)};addClassDate(tid,__cid,f2);${W}200${E}${calCell("f2")}.click();${W}100${E}${popBtn("/刪除這個日期（這天不上課）/")}.click();${W}300${E}const removed=!getClassDates(tid,__cid).includes(f2)&&!document.querySelector('#attWrap th[data-date="'+f2+'"]');
+/* 出席表日期標題也能刪除日期；有點名紀錄要先確認，取消就不刪；考試標記一起拿掉 */
+const f3=${dayStr(28)};addClassDate(tid,__cid,f3);state.examDays[classDateKey(tid,__cid)]={...(state.examDays[classDateKey(tid,__cid)]||{}),[f3]:"期末考"};render();${W}200${E}
+${head("f3")}.click();${W}100${E}${popBtn("/刪除這個日期/")}.click();${W}300${E}const headRemoved=!getClassDates(tid,__cid).includes(f3)&&!attExamName(tid,__cid,f3);
+const f4=__D("m7");const asked=[];const oc=window.confirm;window.confirm=q=>{asked.push(q);return false};${head("f4")}.click();${W}100${E}${popBtn("/刪除這個日期/")}.click();${W}300${E}const kept=getClassDates(tid,__cid).includes(f4);window.confirm=oc;
 /* 上面的點名數字：選的日期不是上課日就寫「沒有課」，不會變成「全班未點名」 */
 const keep=classContext.date;classContext.date=${dayStr(1)};render();${W}200${E}const offChips=document.querySelector(".attendance-summary").innerText;classContext.date=keep;render();${W}200${E}
 state.calendarNotes=[];saveState();render();
-return JSON.stringify({modal,calNote,thTag,thTitle,sumUp,scope1,dirty,other,otherFut,otherTh,otherAll,headPop,pre,edited,noEmpty,deleted,flash,removed,offChips,fmd:md(fut)})`));
+return JSON.stringify({headRemoved,kept,asked,modal,calNote,thTag,thTitle,sumUp,scope1,dirty,other,otherFut,otherTh,otherAll,headPop,pre,edited,noEmpty,deleted,flash,removed,offChips,fmd:md(fut)})`));
 ok("行事曆點一天 →「📌 寫記事」（只有這班）：月曆那格寫「📌 借音樂教室」、出席表那天標 📌（游標停留看得到內容）、收起來的標題列寫「📌 日期 借音樂教室」",r7e.modal&&r7e.calNote==="📌 借音樂教室"&&r7e.thTag&&/借音樂教室/.test(r7e.thTitle)&&r7e.sumUp.includes(`📌 ${r7e.fmd} 借音樂教室`)&&r7e.scope1==="class"&&r7e.dirty,r7e);
 ok("出席表日期標題也能寫記事；選「所有班」別班也看得到（月曆、出席表都有），「只有這班」的別班看不到；標題選單列出這天的記事",JSON.stringify(r7e.other)==='["交成績"]'&&r7e.otherFut.length===0&&r7e.otherTh&&r7e.otherAll==="📌 交成績"&&r7e.headPop.some(t=>/交成績.*所有班/.test(t)),r7e);
 ok("點記事可以修改（原本的字帶進來）、刪除；空白不會新增",r7e.pre==="借音樂教室"&&JSON.stringify(r7e.edited)==='["借音樂教室（3F）"]'&&r7e.noEmpty&&r7e.deleted,r7e);
-ok("行事曆點上課日：「👉 到出席表這一欄」會閃一下那一欄；「🗑 這天不上課」拿掉那天",r7e.flash&&r7e.removed,r7e);
+ok("行事曆點上課日：「👉 到出席表這一欄」會閃一下那一欄；「🗑 刪除這個日期（這天不上課）」拿掉那天",r7e.flash&&r7e.removed,r7e);
+ok("出席表點日期標題也有「🗑 刪除這個日期」：那天的考試標記一起拿掉；已經點過名的日子會先問，按取消就不刪",r7e.headRemoved&&r7e.kept&&/已經有 \d+ 位學生的點名紀錄/.test(r7e.asked[0]||""),r7e);
 ok("上面的點名數字：選的日期不是上課日時寫「沒有課」，不顯示「未點名 N」",/沒有課/.test(r7e.offChips)&&!/未點名/.test(r7e.offChips),r7e);
 
 // 7f. 匯入國定假日（人事總處辦公日曆表）；記事提醒

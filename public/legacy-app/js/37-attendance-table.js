@@ -1,7 +1,7 @@
 /* =========================================================
    2026-12-08 出席表重新設計
    - 點空白格＝打勾出席；點有狀態的格子（或還沒到的日期）跳出小選單：出席／假／病／遲／缺／清除
-   - 點日期標題：全班到齊（還沒點的都打勾）、設成放假
+   - 點日期標題：全班到齊（還沒點的都打勾）、設成放假、刪除這個日期（2026-12-11；考試標記一起拿掉）
    - 放假日（國定假日、颱風假、學校活動、補假、老師請假…）整欄直排顯示原因，不用再把日期刪掉
      放假可以只套這班、整間學校、或那天所有課；學校／全部的假只出現在這班平常上課的星期幾
    - 出席率＝（出席＋遲到）÷ 已點名次數（還沒上的課不算）；2026-12-11 遲到也是有來，出席人數、出席率都算進去
@@ -157,6 +157,7 @@ function attHeadTap(btn, date){
       ${ex ? `<button class="att-pop-btn" onclick="attClearExamDay('${date}')">取消考試日</button>` : ""}
       ${attNotesPopHtml(cid, date)}
       <button class="att-pop-btn att-pop-hol" onclick="attHolidayDialog('${date}')">🏖 這天放假…</button>
+      <button class="att-pop-btn att-pop-clear" onclick="attCalRemoveDate('${date}')">🗑 刪除這個日期</button>
     </div>`);
 }
 function attAllPresent(date){
@@ -504,7 +505,7 @@ function attCalDayTap(btn, date){
       <button class="att-pop-btn att-pop-exam-btn" onclick="attSetExamDay('${date}')">📝 ${ex ? "改考試名稱" : "標成考試日"}</button>
       ${ex ? `<button class="att-pop-btn" onclick="attClearExamDay('${date}')">取消考試日</button>` : ""}
       <button class="att-pop-btn att-pop-hol" onclick="attHolidayDialog('${date}')">🏖 這天放假…</button>
-      ${isClass ? `<button class="att-pop-btn att-pop-clear" onclick="attCalRemoveDate('${date}')">🗑 這天不上課</button>` : ""}`;
+      ${isClass ? `<button class="att-pop-btn att-pop-clear" onclick="attCalRemoveDate('${date}')">🗑 刪除這個日期（這天不上課）</button>` : ""}`;
   }
   attOpenPop(btn, `${head}<div class="att-pop-col">${attNotesPopHtml(cid, date)}${acts}</div>`);
 }
@@ -512,10 +513,12 @@ function attCalRemoveDate(date){
   attClosePop();
   const cid = classContext.classId;
   const n = (state.attendance || []).filter(a => a.classId === cid && a.date === date && a.status).length;
-  if(n && !confirm(`${attMd(date)} 已經有 ${n} 位學生的點名紀錄。\n\n確定這天不上課？出席表會拿掉這一欄（點名紀錄還留著，之後加回這天就會出現）。`)) return;
+  if(n && !confirm(`${attMd(date)} 已經有 ${n} 位學生的點名紀錄。\n\n確定刪除這個日期？出席表會拿掉這一欄（點名紀錄還留著，之後加回這天就會出現）。`)) return;
+  const key = classDateKey(classContext.termId, cid);
+  if(state.examDays?.[key]?.[date]){ const m = {...state.examDays[key]}; delete m[date]; state.examDays[key] = m; }   /* 考試標記一起拿掉 */
   removeClassDate(classContext.termId, cid, date);
   try{ markDirty("上課日期"); }catch(e){}
-  try{ showToast(`${attMd(date)} 從上課日期拿掉了`, {icon:"🗑 "}); }catch(e){}
+  try{ showToast(`已刪除 ${attMd(date)}，出席表少了那一欄`, {icon:"🗑 "}); }catch(e){}
 }
 function attCalGoColumn(date){
   attClosePop();
