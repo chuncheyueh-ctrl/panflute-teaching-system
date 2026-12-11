@@ -5246,3 +5246,12 @@ body.dark-mode .song-chip-meta{color:#b0bdb4}
 .attendance-grid th.att-makeup .att-head{box-shadow:inset 0 0 0 2px #f0b35a}
 .att-chip-makeup{border-color:#f0b35a}
 body.dark-mode .att-makeup-tag{background:#5a3a12;color:#ffd9a3;border-color:#a8742f}
+/* 2026-12-11 出席表：考試日標「考」 */
+.att-tags{display:inline-flex;gap:3px;margin-top:2px}
+.att-tags .att-makeup-tag{margin-top:0}
+.att-exam-tag{display:inline-block;font-size:11px;font-weight:900;line-height:1;padding:2px 6px;border-radius:999px;background:#e6dcff;color:#4a2f9e;border:1px solid #a58cf0}
+.attendance-grid th.att-exam .att-head{box-shadow:inset 0 0 0 2px #a58cf0}
+.attendance-grid th.att-exam.att-makeup .att-head{box-shadow:inset 0 0 0 2px #f0b35a,inset 0 0 0 4px #a58cf0}
+.att-pop-exam{font-size:13px;color:#4a2f9e;margin-top:2px}
+body.dark-mode .att-exam-tag{background:#3a2d66;color:#ddd2ff;border-color:#7a64c8}
+body.dark-mode .att-pop-exam{color:#ddd2ff}

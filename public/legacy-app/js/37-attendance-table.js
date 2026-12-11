@@ -5,6 +5,7 @@
    - 放假日（國定假日、颱風假、學校活動、補假、老師請假…）整欄直排顯示原因，不用再把日期刪掉
      放假可以只套這班、整間學校、或那天所有課；學校／全部的假只出現在這班平常上課的星期幾
    - 出席率＝（出席＋遲到）÷ 已點名次數（還沒上的課不算）；2026-12-11 遲到也是有來，出席人數、出席率都算進去
+   - 2026-12-11 考試日：點日期標題 →「📝 標成考試日」，填考試名稱；那一欄標「考」（state.examDays[學期|班級] = {日期: 名稱}）
    - 2026-12-11 補課／加課的那一欄日期下面標「補」：用「＋ 加這天」加的，或不是課表上的星期幾（有排課表才判斷）
    - 今天那一欄標色，打開時自動捲到今天；點日期設定收起來
    資料：state.classHolidays = [{id,date,reason,note,scope:"class"|"school"|"all",schoolId,classId,exceptClassIds:[]}]
@@ -142,12 +143,15 @@ function attHeadTap(btn, date){
   const students = attCurrentStudents;
   const unset = students.filter(s => !attendanceStatus(s.id, cid, date)).length;
   const future = date > today();
+  const ex = attExamName(classContext.termId, cid, date);
   attOpenPop(btn, `
-    <div class="att-pop-title">${escapeHtml(date)}（星期${SCHEDULE_WEEKDAY_NAMES[attWeekday(date)] || ""}）</div>
+    <div class="att-pop-title">${escapeHtml(date)}（星期${SCHEDULE_WEEKDAY_NAMES[attWeekday(date)] || ""}）${ex ? `<div class="att-pop-exam">📝 ${escapeHtml(ex)}</div>` : ""}</div>
     <div class="att-pop-col">
       ${unset && !future ? `<button class="att-pop-btn status-present" onclick="attAllPresent('${date}')">✓ 全班到齊（${unset} 人還沒點）</button>` : ""}
       ${!unset ? `<div class="small-muted">這天全班都點過名了</div>` : ""}
       ${future && unset ? `<div class="small-muted">還沒到這天，可以先點個別學生記請假</div>` : ""}
+      <button class="att-pop-btn att-pop-exam-btn" onclick="attSetExamDay('${date}')">📝 ${ex ? "改考試名稱" : "標成考試日"}</button>
+      ${ex ? `<button class="att-pop-btn" onclick="attClearExamDay('${date}')">取消考試日</button>` : ""}
       <button class="att-pop-btn att-pop-hol" onclick="attHolidayDialog('${date}')">🏖 這天放假…</button>
     </div>`);
 }
@@ -161,6 +165,39 @@ function attAllPresent(date){
 }
 
 /* ---------- 放假 ---------- */
+/* 考試日 */
+function attExamDays(termId, classId){
+  if(!state.examDays || typeof state.examDays !== "object") state.examDays = {};
+  return state.examDays[classDateKey(termId, classId)] || {};
+}
+function attExamName(termId, classId, date){ return attExamDays(termId, classId)[date] || ""; }
+function attSetExamDay(date){
+  attClosePop();
+  const tid = classContext.termId, cid = classContext.classId;
+  const used = new Set(Object.values(attExamDays(tid, cid)));
+  const schoolId = findById(state.classes, cid)?.schoolId;
+  const next = (state.scoreExams || []).filter(e => e && e.termId === tid && e.schoolId === schoolId).sort((a,b) => (a.order||0) - (b.order||0)).map(e => e.name).find(n => !used.has(n));
+  const name = prompt(`${Number(date.slice(5,7))}/${Number(date.slice(8,10))} 考什麼？（例如：第一次期中考、術科考）`, attExamName(tid, cid, date) || next || "考試");
+  if(name === null) return;
+  const v = String(name).trim() || "考試";
+  const key = classDateKey(tid, cid);
+  state.examDays = state.examDays || {};
+  state.examDays[key] = {...attExamDays(tid, cid), [date]: v};
+  if(!getClassDates(tid, cid).includes(date)) addClassDate(tid, cid, date);   /* 考試那天也是上課日 */
+  saveState();
+  try{ markDirty("考試日"); }catch(e){}
+  render();
+  try{ showToast(`📝 ${date.slice(5)} 標成考試日：${v}`); }catch(e){}
+}
+function attClearExamDay(date){
+  attClosePop();
+  const tid = classContext.termId, cid = classContext.classId, key = classDateKey(tid, cid);
+  const m = {...attExamDays(tid, cid)}; delete m[date];
+  state.examDays[key] = m;
+  saveState();
+  try{ markDirty("考試日"); }catch(e){}
+  render();
+}
 /* 遲到也是有來上課 */
 function attIsAttended(st){ return st === "present" || st === "late"; }
 /* 這天是補課／加課嗎：用「＋ 加這天」加的，或這班有排課表、但那天不是課表上的星期幾 */
@@ -302,8 +339,8 @@ function renderClassroomAttendanceTable(students){
     const h = holByDate.get(d);
     const cls = `${d === now ? "att-today" : ""} ${d > now ? "att-future" : ""} ${h ? "att-hol-head" : ""}`;
     if(h) return `<th class="${cls}" data-date="${d}"><button class="att-head" onclick="attHolidayTap(this,'${h.id}')">${escapeHtml(d.slice(5))}<small>🏖 放假</small></button></th>`;
-    const mk = attIsMakeup(termId, cid, d);
-    return `<th class="${cls} ${mk ? "att-makeup" : ""}" data-date="${d}"><button class="att-head" onclick="attHeadTap(this,'${d}')">${escapeHtml(d.slice(5))}<small>${d === now ? "今天" : "星期" + (SCHEDULE_WEEKDAY_NAMES[attWeekday(d)] || "")}</small>${mk ? `<span class="att-makeup-tag" title="補課／加課">補</span>` : ""}</button></th>`;
+    const mk = attIsMakeup(termId, cid, d), ex = attExamName(termId, cid, d);
+    return `<th class="${cls} ${mk ? "att-makeup" : ""} ${ex ? "att-exam" : ""}" data-date="${d}"><button class="att-head" onclick="attHeadTap(this,'${d}')" ${ex ? `title="${escapeHtml(ex)}"` : ""}>${escapeHtml(d.slice(5))}<small>${d === now ? "今天" : "星期" + (SCHEDULE_WEEKDAY_NAMES[attWeekday(d)] || "")}</small>${mk || ex ? `<span class="att-tags">${mk ? `<span class="att-makeup-tag" title="補課／加課">補</span>` : ""}${ex ? `<span class="att-exam-tag">考</span>` : ""}</span>` : ""}</button></th>`;
   };
   const bodyCell = (s, d, ri) => {
     const h = holByDate.get(d);
@@ -352,7 +389,7 @@ function renderClassroomAttendanceTable(students){
       <div class="att-date-chips">
         ${cols.map(d => holByDate.has(d)
           ? `<span class="summary-chip att-chip-hol">🏖 ${escapeHtml(d)} ${escapeHtml(attHolidayLabel(holByDate.get(d)))}</span>`
-          : `<span class="summary-chip ${attIsMakeup(termId, cid, d) ? "att-chip-makeup" : ""}">${escapeHtml(d)}${attIsMakeup(termId, cid, d) ? ` <b class="att-makeup-tag">補</b>` : ""} <button class="btn red small" aria-label="刪除 ${d}" onclick="removeClassDate(classContext.termId,classContext.classId,'${d}')">×</button></span>`).join("") || `<span class="small-muted">尚未建立點名日期。</span>`}
+          : `<span class="summary-chip ${attIsMakeup(termId, cid, d) ? "att-chip-makeup" : ""}">${escapeHtml(d)}${attIsMakeup(termId, cid, d) ? ` <b class="att-makeup-tag">補</b>` : ""}${attExamName(termId, cid, d) ? ` <b class="att-exam-tag">📝 ${escapeHtml(attExamName(termId, cid, d))}</b>` : ""} <button class="btn red small" aria-label="刪除 ${d}" onclick="removeClassDate(classContext.termId,classContext.classId,'${d}')">×</button></span>`).join("") || `<span class="small-muted">尚未建立點名日期。</span>`}
       </div>
     </details>
 

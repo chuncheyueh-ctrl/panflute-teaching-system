@@ -136,6 +136,24 @@ const stat=attendanceRateForStudent(ids[0],classContext.termId,__cid);
 return JSON.stringify({total,n:ids.length,lateRate,marked,stat,lateSt:attendanceStatus(ids[0],__cid,day)})`));
 ok("遲到算有出席：最下面出席人數＝全班−缺席 1 人；遲到的學生出席率不會被扣；統計頁的出席率也一樣",r7c.lateSt==="late"&&r7c.total===`${r7c.n-1}/${r7c.n}`&&r7c.stat.present===r7c.stat.total&&/出席率 100%/.test(r7c.lateRate),r7c);
 
+// 7d. 考試日：點日期標題 →「📝 標成考試日」，填名稱；那一欄標「考」，日期清單寫名稱；可以改名、取消
+const r7d=JSON.parse(await d.ev(`const day=__D("m7");const tid=classContext.termId;const pop=()=>document.querySelector(".att-pop");
+const head=()=>document.querySelector('#attWrap th[data-date="'+day+'"]');
+head().querySelector(".att-head").click();${W}150${E}const btn=[...pop().querySelectorAll(".att-pop-btn")].map(b=>b.innerText);
+const answers=["第一次期中考","術科考"];const asked=[];window.prompt=(q,def)=>{asked.push(def);return answers.shift()};
+[...pop().querySelectorAll(".att-pop-btn")].find(b=>/標成考試日/.test(b.innerText)).click();${W}300${E}
+const th=head();const tag=th.classList.contains("att-exam")&&/考/.test(th.querySelector(".att-tags")?.innerText||"");const title=th.querySelector(".att-head").title;
+document.querySelector("details.att-dates").open=true;${W}100${E}const chip=[...document.querySelectorAll(".att-date-chips .summary-chip")].find(c=>c.innerText.includes(day))?.innerText.replace(/\s+/g," ");
+head().querySelector(".att-head").click();${W}150${E}const popTitle=pop().querySelector(".att-pop-exam")?.innerText;const btn2=[...pop().querySelectorAll(".att-pop-btn")].map(b=>b.innerText);
+[...pop().querySelectorAll(".att-pop-btn")].find(b=>/改考試名稱/.test(b.innerText)).click();${W}300${E}const renamed=attExamName(tid,__cid,day);
+head().querySelector(".att-head").click();${W}150${E}[...pop().querySelectorAll(".att-pop-btn")].find(b=>/取消考試日/.test(b.innerText)).click();${W}300${E}
+const cleared=!attExamName(tid,__cid,day)&&!head().classList.contains("att-exam");
+/* 還沒在上課日期裡的日子標成考試日 → 也加進上課日 */
+const fut=${dayStr(12)};answers.push("期末考");attSetExamDay(fut);${W}300${E}const futAdded=getClassDates(tid,__cid).includes(fut)&&attExamName(tid,__cid,fut)==="期末考";attClearExamDay(fut);removeClassDate(tid,__cid,fut);${W}200${E}
+return JSON.stringify({btn,asked,tag,title,chip,popTitle,btn2,renamed,cleared,futAdded,dirty:syncStatus.dirty})`));
+ok("點日期標題有「📝 標成考試日」；填「第一次期中考」→ 那一欄標「考」（游標停留看得到名稱），日期清單寫「📝 第一次期中考」",r7d.btn.some(b=>/標成考試日/.test(b))&&r7d.tag&&r7d.title==="第一次期中考"&&/📝 第一次期中考/.test(r7d.chip),r7d);
+ok("再點標題：選單上方寫考試名稱，可以「改考試名稱」（預設帶原本的名稱）、「取消考試日」；還沒排進上課日的日子標成考試日也會加進上課日",r7d.popTitle==="📝 第一次期中考"&&r7d.btn2.some(b=>/改考試名稱/.test(b))&&r7d.btn2.some(b=>/取消考試日/.test(b))&&r7d.asked[1]==="第一次期中考"&&r7d.renamed==="術科考"&&r7d.cleared&&r7d.futAdded&&r7d.dirty,r7d);
+
 // 8. 打開時捲到今天；點格子後捲動位置不跳走
 const r8=JSON.parse(await d.ev(`state.classHolidays=[];generateWeeklyClassDates(classContext.termId,__cid,__D("m70"),20);const tb=t=>[...document.querySelectorAll(".classroom-tabs button")].find(b=>b.innerText.trim()===t);tb("點名操作").click();${W}200${E}tb("出席表").click();${W}300${E}
 const w=document.getElementById("attWrap");const th=w.querySelector('th.att-today');const wr=w.getBoundingClientRect(),tr=th.getBoundingClientRect();
