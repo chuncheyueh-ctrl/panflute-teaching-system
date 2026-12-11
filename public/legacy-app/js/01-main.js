@@ -1960,6 +1960,7 @@ function removeClassDate(termId,classId,date){
   const saved = (state.classDateLists && state.classDateLists[key]) || [];
   state.classDateLists[key] = saved.filter(d => d !== date);
   state.hiddenDateLists[key] = [...new Set([...(state.hiddenDateLists[key] || []), date])];
+  if(state.makeupDates?.[key]) state.makeupDates[key] = state.makeupDates[key].filter(d => d !== date);   /* 補課標記一起拿掉 */
 
   if(classContext.date === date){
     const remaining = getClassDates(termId,classId).filter(d => d !== date);
@@ -2721,7 +2722,7 @@ function attendanceRateForStudent(studentId, termId=null, classId=null){
     (!termId || (a.termId || currentAcademicTermId(a.date)) === termId)
   );
   if(!records.length) return {total:0,present:0,rate:0};
-  const present = records.filter(a => a.status === "present").length;
+  const present = records.filter(a => a.status === "present" || a.status === "late").length;   /* 遲到也算有來 */
   return {total:records.length,present,rate:Math.round(present / records.length * 100)};
 }
 
@@ -5641,7 +5642,7 @@ function termSummaryRows(students, termId){
     return {
       student:st,
       total:a.length, present:cnt("present"), late:cnt("late"), leave:cnt("leave"), sick:cnt("sick"), absent:cnt("absent"),
-      rate:a.length ? Math.round(cnt("present") / a.length * 100) : null,
+      rate:a.length ? Math.round((cnt("present") + cnt("late")) / a.length * 100) : null,   /* 遲到也算有來 */
       earned:p.reduce((s,x)=>s + Math.max(0, Number(x.amount)||0), 0),
       spent:p.reduce((s,x)=>s + Math.min(0, Number(x.amount)||0), 0),
       balance:Number(state.points?.[st.id]) || 0,
@@ -5671,7 +5672,7 @@ function renderTermSummaryCard(students, scopeLabel){
         </div>
       </div>
       <div class="forgot-stats-actions"><button class="btn" onclick="tableCopy('termSummaryTable')">📋 複製表格（可貼到 Excel／Google 試算表）</button><button class="btn primary" onclick="openTermCards()">🖨️ 列印期末小卡</button></div>
-      <div class="note">共 ${rows.length} 位學生｜平均出席率 ${avg(r=>r.rate)}%｜平均獲得點數 ${avg(r=>r.earned)}｜平均 XP ${avg(r=>r.xp)}。出席率＝出席÷點名次數（遲到、請假、病假另列）；點數、XP、兌換只算這學期，「目前點數」是現在的餘額。</div>
+      <div class="note">共 ${rows.length} 位學生｜平均出席率 ${avg(r=>r.rate)}%｜平均獲得點數 ${avg(r=>r.earned)}｜平均 XP ${avg(r=>r.xp)}。出席率＝（出席＋遲到）÷點名次數（遲到也是有來；請假、病假另列）；點數、XP、兌換只算這學期，「目前點數」是現在的餘額。</div>
       ${rows.length ? `
       <div class="term-summary-wrap">
         <table class="table" id="termSummaryTable">

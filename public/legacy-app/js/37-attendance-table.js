@@ -4,7 +4,8 @@
    - 點日期標題：全班到齊（還沒點的都打勾）、設成放假
    - 放假日（國定假日、颱風假、學校活動、補假、老師請假…）整欄直排顯示原因，不用再把日期刪掉
      放假可以只套這班、整間學校、或那天所有課；學校／全部的假只出現在這班平常上課的星期幾
-   - 出席率＝出席 ÷ 已點名次數（還沒上的課不算）
+   - 出席率＝（出席＋遲到）÷ 已點名次數（還沒上的課不算）；2026-12-11 遲到也是有來，出席人數、出席率都算進去
+   - 2026-12-11 補課／加課的那一欄日期下面標「補」：用「＋ 加這天」加的，或不是課表上的星期幾（有排課表才判斷）
    - 今天那一欄標色，打開時自動捲到今天；點日期設定收起來
    資料：state.classHolidays = [{id,date,reason,note,scope:"class"|"school"|"all",schoolId,classId,exceptClassIds:[]}]
    放假日不會出現在 getClassDates()（跟以前刪掉日期一樣，課綱週次照舊計算）；
@@ -160,6 +161,15 @@ function attAllPresent(date){
 }
 
 /* ---------- 放假 ---------- */
+/* 遲到也是有來上課 */
+function attIsAttended(st){ return st === "present" || st === "late"; }
+/* 這天是補課／加課嗎：用「＋ 加這天」加的，或這班有排課表、但那天不是課表上的星期幾 */
+function attIsMakeup(termId, classId, date){
+  if((state.makeupDates?.[classDateKey(termId, classId)] || []).includes(date)) return true;
+  let days = [];
+  try{ days = ensureClassSchedule().filter(e => e && e.active !== false && e.classId === classId).map(e => Number(e.dayOfWeek)); }catch(e){}
+  return days.length > 0 && !days.includes(attWeekday(date));
+}
 /* 2026-12-11 補課／加課：自己選日期加進上課日（以前只能加最上方「日期」那天） */
 function attAddExtraDate(date){
   const cid = classContext.classId, tid = classContext.termId;
@@ -168,6 +178,11 @@ function attAddExtraDate(date){
   if(getClassDates(tid, cid).includes(date)) return showToast(`${md} 已經在上課日期裡了`, {icon:"📅 "});
   addClassDate(tid, cid, date);
   if(!getClassDates(tid, cid).includes(date)) return showToast(`${md} 設成放假了，要先在那天取消放假`, {icon:"🏖 "});
+  const key = classDateKey(tid, cid);
+  if(!state.makeupDates || typeof state.makeupDates !== "object") state.makeupDates = {};
+  state.makeupDates[key] = [...new Set([...(state.makeupDates[key] || []), date])].sort();
+  saveState();
+  render();
   try{ markDirty("補課日期"); }catch(e){}
   showToast(`已加入 ${md}，出席表多了那一欄`, {icon:"✅ "});
 }
@@ -278,7 +293,7 @@ function renderClassroomAttendanceTable(students){
 
   const rows = students.map(s => {
     let present = 0, marked = 0;
-    dates.forEach(d => { const st = attendanceStatus(s.id, cid, d); if(st){ marked++; if(st === "present") present++; } });
+    dates.forEach(d => { const st = attendanceStatus(s.id, cid, d); if(st){ marked++; if(attIsAttended(st)) present++; } });
     return {s, present, marked, rate: marked ? Math.round(present / marked * 100) : null};
   });
   const span = cols.length ? `${cols[0].slice(5)}～${cols[cols.length-1].slice(5)}` : "";
@@ -287,7 +302,8 @@ function renderClassroomAttendanceTable(students){
     const h = holByDate.get(d);
     const cls = `${d === now ? "att-today" : ""} ${d > now ? "att-future" : ""} ${h ? "att-hol-head" : ""}`;
     if(h) return `<th class="${cls}" data-date="${d}"><button class="att-head" onclick="attHolidayTap(this,'${h.id}')">${escapeHtml(d.slice(5))}<small>🏖 放假</small></button></th>`;
-    return `<th class="${cls}" data-date="${d}"><button class="att-head" onclick="attHeadTap(this,'${d}')">${escapeHtml(d.slice(5))}<small>${d === now ? "今天" : "星期" + (SCHEDULE_WEEKDAY_NAMES[attWeekday(d)] || "")}</small></button></th>`;
+    const mk = attIsMakeup(termId, cid, d);
+    return `<th class="${cls} ${mk ? "att-makeup" : ""}" data-date="${d}"><button class="att-head" onclick="attHeadTap(this,'${d}')">${escapeHtml(d.slice(5))}<small>${d === now ? "今天" : "星期" + (SCHEDULE_WEEKDAY_NAMES[attWeekday(d)] || "")}</small>${mk ? `<span class="att-makeup-tag" title="補課／加課">補</span>` : ""}</button></th>`;
   };
   const bodyCell = (s, d, ri) => {
     const h = holByDate.get(d);
@@ -301,7 +317,7 @@ function renderClassroomAttendanceTable(students){
   };
   const totalCell = d => {
     if(holByDate.has(d)) return "";
-    const p = students.filter(s => attendanceStatus(s.id, cid, d) === "present").length;
+    const p = students.filter(s => attIsAttended(attendanceStatus(s.id, cid, d))).length;
     const m = students.filter(s => attendanceStatus(s.id, cid, d)).length;
     return `<td class="att-total ${d === now ? "att-today" : ""}">${m ? `${p}/${N}` : ""}</td>`;
   };
@@ -336,7 +352,7 @@ function renderClassroomAttendanceTable(students){
       <div class="att-date-chips">
         ${cols.map(d => holByDate.has(d)
           ? `<span class="summary-chip att-chip-hol">🏖 ${escapeHtml(d)} ${escapeHtml(attHolidayLabel(holByDate.get(d)))}</span>`
-          : `<span class="summary-chip">${escapeHtml(d)} <button class="btn red small" aria-label="刪除 ${d}" onclick="removeClassDate(classContext.termId,classContext.classId,'${d}')">×</button></span>`).join("") || `<span class="small-muted">尚未建立點名日期。</span>`}
+          : `<span class="summary-chip ${attIsMakeup(termId, cid, d) ? "att-chip-makeup" : ""}">${escapeHtml(d)}${attIsMakeup(termId, cid, d) ? ` <b class="att-makeup-tag">補</b>` : ""} <button class="btn red small" aria-label="刪除 ${d}" onclick="removeClassDate(classContext.termId,classContext.classId,'${d}')">×</button></span>`).join("") || `<span class="small-muted">尚未建立點名日期。</span>`}
       </div>
     </details>
 

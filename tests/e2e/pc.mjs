@@ -26,7 +26,7 @@ name:findById(state.students,__s0).name,level:levelLabel(findById(state.students
 console.log(c1);
 ok("一位學生一張小卡",c1.open&&c1.n===c1.want,c1);
 ok("小卡列出姓名、等級與升級次數",c1.text.includes(c1.name)&&c1.text.includes(c1.level)&&/這學期升級 1 次/.test(c1.text),c1);
-ok("出席：出席 3 次、遲到 1 次、缺席 1 次（共 5 堂，出席率 60%）",/出席 3 次、遲到 1 次、缺席 1 次（共 5 堂，出席率 60%）/.test(c1.text),c1);
+ok("出席：出席 3 次、遲到 1 次、缺席 1 次（共 5 堂，出席率 80%，遲到算有來）",/出席 3 次、遲到 1 次、缺席 1 次（共 5 堂，出席率 80%）/.test(c1.text),c1);
 ok("成長：累積 15 XP｜獲得 7 點；老師的話帶入回饋",/累積 15 XP｜獲得 7 點/.test(c1.text)&&c1.words==="吹得很穩",c1);
 
 // 2. 修改「老師的話」：關掉再打開還在，成長日誌沒有被改

@@ -112,8 +112,29 @@ document.querySelector("details.att-dates").open=true;const noOld=![...document.
 const inp=document.getElementById("attExtraDate");const def=inp?.value;inp.value=pick;[...document.querySelectorAll("details.att-dates button")].find(b=>/加這天/.test(b.innerText)).click();${W}300${E}
 const added=getClassDates(tid,__cid).includes(pick);const col=[...document.querySelectorAll("#attWrap thead th")].some(th=>(th.getAttribute("data-date")||th.innerHTML).includes(pick)||th.innerText.includes(Number(pick.slice(5,7))+"/"+Number(pick.slice(8,10))));
 document.getElementById("attExtraDate").value=pick;[...document.querySelectorAll("details.att-dates button")].find(b=>/加這天/.test(b.innerText)).click();${W}200${E}
-window.showToast=st;return JSON.stringify({noOld,def,top,pick,added,col,topSame:classContext.date===top,toasts,dirty:syncStatus.dirty})`));
+window.showToast=st;const th=document.querySelector('#attWrap th[data-date="'+pick+'"]');const mk=th?.classList.contains("att-makeup")&&/補/.test(th.innerText);
+const chipMk=[...document.querySelectorAll(".att-date-chips .summary-chip")].some(c=>c.innerText.includes(pick)&&/補/.test(c.innerText));
+const regular=getClassDates(classContext.termId,__cid).find(x=>x!==pick&&!attIsMakeup(classContext.termId,__cid,x));const regTh=document.querySelector('#attWrap th[data-date="'+regular+'"]');const regNo=regTh&&!regTh.classList.contains("att-makeup")&&!/補/.test(regTh.innerText);
+/* 不是課表上的星期幾 → 自動標補（有排課表才判斷）：先把課表設成只有 regular 那天的星期幾 */
+const keepSch=state.classSchedule;state.classSchedule=[{id:"amS",classId:__cid,dayOfWeek:attWeekday(regular),startTime:"08:00",endTime:"08:40",active:true}];
+const fmt=x=>x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");const nx=new Date(regular+"T00:00:00");nx.setDate(nx.getDate()+2);const off=fmt(nx);
+const auto={sameDay:attIsMakeup(classContext.termId,__cid,regular),offDay:attIsMakeup(classContext.termId,__cid,off)};state.classSchedule=[];auto.noSched=attIsMakeup(classContext.termId,__cid,off);state.classSchedule=keepSch;
+removeClassDate(classContext.termId,__cid,pick);${W}200${E}const mkGone=!(state.makeupDates?.[classDateKey(classContext.termId,__cid)]||[]).includes(pick);
+return JSON.stringify({noOld,def,top,pick,added,col,topSame:classContext.date===top,toasts,dirty:syncStatus.dirty,mk,chipMk,regular,regNo,auto,mkGone})`));
 ok("補課／加課：自己選日期按「＋ 加這天」就加進上課日期，出席表多那一欄；最上方的日期不會被改；重複加會提醒",r7b.noOld&&r7b.def===r7b.top&&r7b.added&&r7b.col&&r7b.topSame&&/已加入/.test(r7b.toasts[0])&&/已經在上課日期裡/.test(r7b.toasts[1])&&r7b.dirty,r7b);
+ok("補課那一欄日期下面標「補」（日期清單也標）；平常的上課日不標；刪掉那天補的標記也拿掉",r7b.mk&&r7b.chipMk&&r7b.regNo&&r7b.mkGone,r7b);
+ok("有排課表時，不是課表上星期幾的日子也自動標「補」；課表上的星期幾不標；沒排課表不自動標",r7b.auto.sameDay===false&&r7b.auto.offDay===true&&r7b.auto.noSched===false,r7b.auto);
+
+// 7c. 遲到也是有來：最下面出席人數、出席率都算進去
+const r7c=JSON.parse(await d.ev(`const day=__D("m7");const ids=studentsByClass(__cid).map(s=>s.id);
+ids.forEach(id=>setAttendance(id,__cid,day,"present",{noRender:true}));setAttendance(ids[0],__cid,day,"late",{noRender:true});if(ids[1])setAttendance(ids[1],__cid,day,"absent",{noRender:true});render();${W}300${E}
+const th=[...document.querySelectorAll("#attWrap thead th")];const ci=th.findIndex(x=>x.dataset.date===day);
+const total=document.querySelector("#attWrap tbody tr:last-child")?.children[ci]?.innerText.trim();
+const row=[...document.querySelectorAll("#attWrap tbody tr")].find(r=>r.querySelector(".att-name")?.innerText.includes(findById(state.students,ids[0]).name));
+const lateRate=row?.querySelector(".att-name .small-muted")?.innerText;const marked=getClassDates(classContext.termId,__cid).filter(x=>attendanceStatus(ids[0],__cid,x)).length;
+const stat=attendanceRateForStudent(ids[0],classContext.termId,__cid);
+return JSON.stringify({total,n:ids.length,lateRate,marked,stat,lateSt:attendanceStatus(ids[0],__cid,day)})`));
+ok("遲到算有出席：最下面出席人數＝全班−缺席 1 人；遲到的學生出席率不會被扣；統計頁的出席率也一樣",r7c.lateSt==="late"&&r7c.total===`${r7c.n-1}/${r7c.n}`&&r7c.stat.present===r7c.stat.total&&/出席率 100%/.test(r7c.lateRate),r7c);
 
 // 8. 打開時捲到今天；點格子後捲動位置不跳走
 const r8=JSON.parse(await d.ev(`state.classHolidays=[];generateWeeklyClassDates(classContext.termId,__cid,__D("m70"),20);const tb=t=>[...document.querySelectorAll(".classroom-tabs button")].find(b=>b.innerText.trim()===t);tb("點名操作").click();${W}200${E}tb("出席表").click();${W}300${E}

@@ -27,7 +27,7 @@ return JSON.stringify({rows:tb.rows.length-1,n:st.length,rate:cell("出席率"),
 copiedLines:copied.split("\\n").length,copiedHead:copied.split("\\n")[0],note:document.querySelector(".term-summary .note").innerText})`));
 console.log(r);
 ok("每位學生一列",r.rows===r.n,r);
-ok("出席：3/5、遲到 1、缺席 1、出席率 60%（舊學期不算）",r.present==="3/5"&&r.late==="1"&&r.absent==="1"&&r.rate==="60%",r);
+ok("出席：3/5、遲到 1、缺席 1、出席率 80%（遲到算有來；舊學期不算）",r.present==="3/5"&&r.late==="1"&&r.absent==="1"&&r.rate==="80%",r);
 ok("點數：獲得 +7、使用 -3、目前 42（舊學期 +100 不算）",r.earned==="+7"&&r.spent==="-3"&&r.bal==="42",r);
 ok("XP 15（舊學期 99 不算）",r.xp==="15",r);
 ok("忘帶 2、兌換 1（貼紙）、升級 1",r.forgot==="2"&&r.redeem==="1（貼紙）"&&r.pass==="1",r);
