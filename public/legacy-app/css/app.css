@@ -5342,3 +5342,28 @@ body.dark-mode .att-remind-text small{color:#d8c08e}
 body.dark-mode .att-cal button.att-cal-tw,body.dark-mode .att-tw-row.is-hit{background:#262c36;border-color:#4b5c78;color:#b9cbe8}
 body.dark-mode .att-tw-hit{background:#2e3a4e;color:#b9cbe8}
 body.dark-mode .att-modal-box label.att-tw-row,body.dark-mode .att-modal-box .att-remind-opts label{border-color:#4a4238}
+/* 2026-12-11 行事曆：這班／這所學校／全部學校 */
+.att-cal-views{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:12px}
+.att-cal button.att-cal-view{width:auto;min-height:36px;padding:4px 14px;border-radius:999px;border:1px solid #e3d8c3;background:#fff;font-weight:900;cursor:pointer;color:#4a4033}
+.att-cal button.att-cal-view.on{background:#2f755e;border-color:#2f755e;color:#fff}
+.att-cls-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin:0 4px 0 6px;vertical-align:middle}
+.cal-cls{font-size:11px;font-weight:800;line-height:1.3;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-radius:6px;padding:1px 4px;background:#f4efe3;color:#4a4033}
+.cal-cls::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--dot,#2f755e);margin-right:3px;vertical-align:1px}
+.cal-mini{font-size:10px;margin-left:3px;padding:0 3px;border-radius:4px}
+.cal-mini.mk{background:#ffe2b8;color:#8a4b00}
+.cal-mini.ex{background:#e6dcff;color:#4a2f9e}
+.att-cal-cell.is-multi.is-class{background:#fbfaf5;border-color:#e6dcc8}
+.att-pop-holline{font-weight:800;color:#3d5a85;background:#eef3fb;border:1px solid #cfdcf0;border-radius:10px;padding:6px 10px;display:flex;flex-direction:column}
+.att-pop-holline small{font-weight:700;font-size:12px;color:#5c6f8f}
+.att-pop .att-pop-btn.att-pop-cls{display:flex;align-items:center;gap:6px}
+.att-pop-cls .att-cls-dot{margin:0}
+.att-pop-cls-name{display:flex;flex-direction:column;line-height:1.2}
+.att-pop-cls-name small{font-size:11px;color:#8a8070;font-weight:700}
+.att-pop-go{margin-left:auto;font-size:12px;color:#2f755e;padding-left:10px}
+body.dark-mode .att-cal button.att-cal-view{background:#353029;border-color:#4a4238;color:#eee4d3}
+body.dark-mode .att-cal button.att-cal-view.on{background:#2f755e;border-color:#2f755e;color:#fff}
+body.dark-mode .cal-cls{background:#353029;color:#eee4d3}
+body.dark-mode .att-cal-cell.is-multi.is-class{background:#2a2621 !important;border-color:#3d362e !important}
+body.dark-mode .att-pop-holline{background:#262c36;border-color:#4b5c78;color:#b9cbe8}
+body.dark-mode .att-pop-holline small{color:#9fb2d2}
+body.dark-mode .att-pop-go{color:#9fd8bd}

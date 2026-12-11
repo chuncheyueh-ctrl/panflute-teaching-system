@@ -225,6 +225,31 @@ ok("記事可以選「🔔 提醒我」：不用／前 1 天／前 3 天／前 1
 ok("到了提醒的日子，上課介面最上面出現「🔔 日期 班名 準備期末考卷（還有 5 天）」；還沒到的不出現；換別班也看得到；月曆那格用 🔔",/準備期末考卷（還有 5 天）/.test(r7g.bar)&&r7g.bar.includes(r7g.cname)&&!/印學習單/.test(r7g.bar)&&/準備期末考卷/.test(r7g.other)&&r7g.cellTxt==="🔔 準備期末考卷",r7g);
 ok("按「✓ 知道了」提醒列收起來；改了提醒天數會重新提醒",r7g.gone&&r7g.done===true&&r7g.pre==="7"&&r7g.back,r7g);
 
+// 7h. 行事曆切「這班／這所學校／全部學校」
+const r7h=JSON.parse(await d.ev(`const tid=classContext.termId,day=__D("p7");const sid=findById(state.classes,__cid).schoolId;
+state.examDays[classDateKey(tid,__cid3)]={[day]:"別校期末考"};
+state.calendarNotes=[{id:"nb",date:day,text:"借禮堂",scope:"class",classId:__cid3,createdAt:"1"}];
+state.classHolidays=[{id:"hs",date:day,reason:"颱風假",note:"",scope:"school",schoolId:sid,classId:__cid,exceptClassIds:[]}];
+saveState();render();${W}200${E}document.querySelector("details.att-dates").open=true;${W}100${E}
+const views=[...document.querySelectorAll(".att-cal-view")].map(b=>b.innerText.trim());const def=document.querySelector(".att-cal-view.on")?.innerText.trim();
+const lab=()=>{attCalMonth=day.slice(0,7);render();return document.querySelector('.att-cal-cell[data-date="'+day+'"]').getAttribute("aria-label")};
+const classLab=lab();
+[...document.querySelectorAll(".att-cal-view")].find(b=>b.innerText.trim()==="全部學校").click();${W}200${E}
+const allLab=lab();const sumAll=document.querySelector("details.att-dates summary").innerText;const stored=localStorage.getItem("bt_att_cal_view");
+const chip=[...document.querySelectorAll('.att-cal-cell[data-date="'+day+'"] .cal-cls')].map(x=>x.innerText);
+[...document.querySelectorAll(".att-cal-view")].find(b=>b.innerText.trim()===schoolName(sid)).click();${W}200${E}const schLab=lab();
+[...document.querySelectorAll(".att-cal-view")].find(b=>b.innerText.trim()==="全部學校").click();${W}200${E}
+document.querySelector('.att-cal-cell[data-date="'+day+'"]').click();${W}100${E}const pp=document.getElementById("attPop");const popTxt=pp.innerText.replace(/\\s+/g," ");
+const btn3=[...pp.querySelectorAll(".att-pop-cls")].find(b=>b.innerText.includes(className(__cid3)));const btnTxt=btn3?.innerText.replace(/\\s+/g," ");
+const monthBefore=attCalMonth;btn3.click();${W}300${E}const switched=classContext.classId===__cid3;const viewKept=attCalView==="all";const monthKept=attCalMonth===monthBefore;
+document.querySelector('.att-cal-cell[data-date="'+day+'"]').click();${W}100${E}${popBtn("/寫記事/")}.click();${W}100${E}const defScope=document.querySelector('#attModal input[name="attNoteScope"]:checked')?.value;attClosePop();
+attCalSetView("class");classContext.classId=__cid;classContext.schoolId=sid;state.examDays[classDateKey(tid,__cid3)]={};state.calendarNotes=[];state.classHolidays=[];saveState();render();${W}200${E}
+return JSON.stringify({views,def,classLab,allLab,schLab,sumAll,stored,chip,popTxt,btnTxt,switched,viewKept,monthKept,defScope,n:activeClasses().length,c1:className(__cid),c2:className(__cid2),c3:className(__cid3),s3:schoolName(findById(state.classes,__cid3).schoolId),sname:schoolName(sid)})`));
+ok("行事曆上方有「這班｜（學校名）｜全部學校」，預設這班；這班只看到自己的事",JSON.stringify(r7h.views)===JSON.stringify(["這班",r7h.sname,"全部學校"])&&r7h.def==="這班"&&!r7h.classLab.includes("借禮堂")&&!r7h.classLab.includes(r7h.c3),r7h);
+ok("全部學校：那天哪些班上課（別校班＋考試）、別班的記事、同校別班放颱風假都列出來；標題寫「全部學校・N 班」；記在這台裝置",r7h.allLab.includes(`${r7h.c3}上課 考試 別校期末考`)&&r7h.allLab.includes(`${r7h.c1}上課`)&&!r7h.allLab.includes(`${r7h.c2}上課`)&&/放假 颱風假/.test(r7h.allLab)&&r7h.allLab.includes("記事 借禮堂")&&r7h.chip.some(x=>x.startsWith(r7h.c3)&&/考/.test(x))&&r7h.sumAll.includes(`全部學校・${r7h.n} 班`)&&r7h.stored==="all",r7h);
+ok("這所學校：只有同校的班（別校班和它的記事不出現）",r7h.schLab.includes(`${r7h.c1}上課`)&&!r7h.schLab.includes(r7h.c3)&&!r7h.schLab.includes("借禮堂")&&/放假 颱風假/.test(r7h.schLab),r7h);
+ok("多班時點一天：列出各班（學校名、📝 考試）和放假範圍；按「切到這班」換班，月份和檢視不變；在這裡寫記事預設「所有班」",r7h.popTxt.includes("颱風假")&&/1 班停課/.test(r7h.popTxt)&&r7h.btnTxt.includes(r7h.s3)&&/📝 別校期末考/.test(r7h.btnTxt)&&/切到這班/.test(r7h.btnTxt)&&r7h.switched&&r7h.viewKept&&r7h.monthKept&&r7h.defScope==="all",r7h);
+
 // 8. 打開時捲到今天；點格子後捲動位置不跳走
 const r8=JSON.parse(await d.ev(`state.classHolidays=[];generateWeeklyClassDates(classContext.termId,__cid,__D("m70"),20);const tb=t=>[...document.querySelectorAll(".classroom-tabs button")].find(b=>b.innerText.trim()===t);tb("點名操作").click();${W}200${E}tb("出席表").click();${W}300${E}
 const w=document.getElementById("attWrap");const th=w.querySelector('th.att-today');const wr=w.getBoundingClientRect(),tr=th.getBoundingClientRect();
