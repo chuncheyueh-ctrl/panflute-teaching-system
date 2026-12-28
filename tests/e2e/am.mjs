@@ -184,7 +184,7 @@ const sumUp=[...document.querySelectorAll("details.att-dates summary .att-cal-up
 /* 從出席表的日期標題也能寫記事 → 所有班 */
 ${head("day")}.click();${W}100${E}${popBtn("/寫記事/")}.click();${W}100${E}write("交成績","all");${W}300${E}
 const other=attNotesFor(__cid2,day).map(n=>n.text);const otherFut=attNotesFor(__cid2,fut).map(n=>n.text);
-classContext.classId=__cid2;render();${W}200${E}const otherTh=!!document.querySelector('#attWrap th[data-date="'+day+'"] .att-note-tag');const otherAll=document.querySelector('.att-cal-cell[data-date="'+day+'"] .cal-note.is-all')?.textContent.trim();classContext.classId=__cid;render();${W}200${E}
+classContext.classId=__cid2;attCalSpan="month";attCalMonth=day.slice(0,7);render();${W}200${E}const otherTh=!!document.querySelector('#attWrap th[data-date="'+day+'"] .att-note-tag');const otherAll=document.querySelector('.att-cal-cell[data-date="'+day+'"] .cal-note.is-all')?.textContent.trim();classContext.classId=__cid;render();${W}200${E}
 ${head("day")}.click();${W}100${E}const headPop=[...document.querySelectorAll("#attPop .att-pop-note")].map(b=>b.innerText.replace(/\\s+/g," "));attClosePop();
 /* 改：點記事 → 原本的字帶進來 */
 ${calCell("fut")}.click();${W}100${E}document.querySelector("#attPop .att-pop-note").click();${W}100${E}const pre=document.querySelector("#attNoteText").value;write("借音樂教室（3F）","class");${W}300${E}

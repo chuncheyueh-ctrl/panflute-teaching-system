@@ -100,14 +100,26 @@ const clsSel=a=>a.find(x=>/班級/.test(x.label));
 ok("統計排行：「選擇班級」下拉選單夠寬（橫放、直立），標題不換行",[s7L,s7P].every(a=>a.length===3&&clsSel(a).w>=180&&clsSel(a).fill>=95&&clsSel(a).lh<24),{s7L,s7P});
 await d.shot("ui-stats");
 
-// 8. 教學手冊：「XP 修正原則」卡片裡不再卡著另一張卡片；進階教學法獨立一區
-const r8=JSON.parse(await d.ev(`document.querySelector('.nav button[data-page="guide"]').click();${W}400${E}
-const xp=[...document.querySelectorAll(".magic-card")].find(c=>/XP 修正原則/.test(c.querySelector("h3")?.innerText||""));const adv=document.querySelector(".guide-advanced");
-return JSON.stringify({xpH:Math.round(xp.getBoundingClientRect().height),xpTitle:xp.querySelector("h3").innerText,nested:!!xp.querySelector(".card,.note"),xpText:xp.innerText,
-advInCard:!!adv?.closest(".magic-card"),advNotes:adv?.querySelectorAll(".note").length,noteW:Math.round(adv?.querySelector(".note").getBoundingClientRect().width||0),backup:document.getElementById("app").innerText.includes("每個月下載一份備份檔")})`));
-ok("教學手冊：「XP 修正原則」只剩自己的內容，卡片不再被撐長",r8.xpTitle==="🛠 XP 修正原則"&&!r8.nested&&/誤按/.test(r8.xpText)&&r8.xpH<320,r8);
-ok("教學手冊：「課程紀錄進階教學法」獨立一區，6 項排成多欄",!r8.advInCard&&r8.advNotes===6&&r8.noteW>=240,r8);
-ok("教學手冊：備份說明是現在的做法（每月下載備份檔）",r8.backup,r8);
+// 8. 教學手冊（2026-12-28 重寫）：搜尋、目錄、可收合；只寫現有功能；「👉 打開這個畫面」；每學期開始的勾選
+const r8=JSON.parse(await d.ev(`localStorage.removeItem("bt_guide_open");guideOpen=null;document.querySelector('.nav button[data-page="guide"]').click();${W}400${E}
+const app=document.getElementById("app");const secs=[...document.querySelectorAll(".guide-sec")];
+const r={toc:[...document.querySelectorAll(".guide-toc button")].map(b=>b.innerText),open:secs.filter(x=>x.open).map(x=>x.dataset.id),
+ txt:app.textContent,search:!!document.getElementById("guideSearchInput")};
+const inp=document.getElementById("guideSearchInput");inp.value="遲到";inp.dispatchEvent(new Event("input",{bubbles:true}));${W}100${E}
+r.hitSecs=secs.filter(x=>!x.hidden).map(x=>x.dataset.id);r.hitItems=[...document.querySelectorAll(".guide-item")].filter(x=>!x.hidden).length;r.hitOpen=secs.filter(x=>!x.hidden).every(x=>x.open);
+inp.value="沒有這個字";inp.dispatchEvent(new Event("input",{bubbles:true}));${W}100${E}r.noHit=!document.getElementById("guideNoHit").hidden;
+inp.value="";inp.dispatchEvent(new Event("input",{bubbles:true}));${W}100${E}r.back=secs.every(x=>!x.hidden)&&secs.filter(x=>x.open).map(x=>x.dataset.id).join()==="term";
+[...document.querySelectorAll(".guide-toc button")].find(b=>/常見問題/.test(b.innerText)).click();${W}200${E}r.faqOpen=document.getElementById("guide-faq").open;r.stored=localStorage.getItem("bt_guide_open");
+const cb=document.querySelector("#guide-term .guide-cb");cb.click();${W}50${E}r.count=document.getElementById("guideTermCount").innerText;guideOpen=null;render();${W}200${E}r.kept=document.querySelector("#guide-term .guide-cb").checked&&document.getElementById("guide-faq").open;
+document.querySelector("#guide-term .guide-cb").click();
+const go=[...document.querySelectorAll("#guide-term .guide-item")].find(x=>/匯入國定假日/.test(x.innerText)).querySelector(".guide-go");go.click();${W}400${E}
+r.page=currentPage;r.tab=classroomTab;r.calOpen=document.querySelector("details.att-cal")?.open;
+return JSON.stringify(r)`));
+ok("教學手冊：上面有搜尋框和 9 個目錄按鈕；預設只打開「每學期開始要做的事」",r8.search&&r8.toc.length===9&&/每學期開始/.test(r8.toc[0])&&/常見問題/.test(r8.toc[8])&&r8.open.join()==="term",r8);
+ok("教學手冊：只寫系統裡有的功能（沒有教學快照、班級狀態專注度、開發筆記），有行事曆／國定假日／教學標籤／遲到規則／XP 修正／每月備份",!/教學快照|專注度|建議未來/.test(r8.txt)&&["匯入國定假日","教學標籤","遲到不加出席點數","修正 -5","每個月下載備份檔","主線世界觀","40 分鐘課堂流程"].every(k=>r8.txt.includes(k)),r8.txt.slice(0,200));
+ok("教學手冊：搜尋「遲到」只留相關的段落並打開；找不到會說；清空後回到原本",r8.hitSecs.includes("cal")&&r8.hitSecs.includes("faq")&&r8.hitSecs.length<=3&&r8.hitItems>=2&&r8.hitOpen&&r8.noHit&&r8.back,r8);
+ok("教學手冊：點目錄打開那一段；打開哪些段、每學期勾了哪些記在這台裝置",r8.faqOpen&&/faq/.test(r8.stored)&&r8.count==="1/5"&&r8.kept,r8);
+ok("教學手冊：「👉 打開這個畫面」直接跳到上課介面的出席表，行事曆是打開的",r8.page==="classroom"&&r8.tab==="attendance"&&r8.calOpen===true,r8);
 
 // 9. 開始上課：深色切換改成圖示圓鈕（不再是一顆「🌙 深色」）；「沒做完、下次接著做」
 const r9=JSON.parse(await d.ev(`document.querySelector('.nav button[data-page="classroom"]').click();${W}300${E}enterStartClassMode();${W}900${E}

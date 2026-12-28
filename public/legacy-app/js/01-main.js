@@ -10777,140 +10777,156 @@ function renderAttendanceHistory(){
    10. SETTINGS
    ========================================================= */
 
+/* =========================================================
+   2026-12-28 教學手冊重寫
+   - 上面：搜尋框＋目錄；每一段可以收合（預設只打開「每學期開始」）
+   - 每一項旁邊有「👉 打開這個畫面」直接跳過去
+   - 只寫系統裡真的有的功能（拿掉教學快照、班級狀態紀錄）；教學理念照原本的意思保留
+   - 「每學期開始」的勾選記在這台裝置（每個學期各一份）
+   ========================================================= */
+const GUIDE_SECTIONS = [
+  {id:"term", icon:"🗓", title:"每學期開始要做的事", check:true, items:[
+    {t:"確認學年／學期、學校、課程和學生", d:"新學期先到設定中心看一下：學年/學期對不對、這學期的課程（班級）和學生有沒有建好。", go:["settings","terms"]},
+    {t:"產生每週上課日期", d:"上課介面 → 出席表 → 打開行事曆 → 最下面「⚙️ 一次產生每週上課日期」，填第一堂課的日期和週數。", go:["classroom","calendar"]},
+    {t:"匯入國定假日", d:"行事曆右上角「📥 匯入國定假日」。會依上面選的學期列出假日（依人事總處辦公日曆表），不要的可以取消勾選。", go:["classroom","calendar"]},
+    {t:"標考試日", d:"在行事曆點考試那天 →「📝 標成考試日」，填考試名稱（例如第一次期中考）。出席表那一欄會標紫色的「考」。", go:["classroom","calendar"]},
+    {t:"設提醒", d:"在考試那天「📌 寫記事」，例如「準備考卷」，選「🔔 前 2 週」。時間到了上課介面最上面會出現提醒。", go:["classroom","calendar"]}
+  ]},
+  {id:"lesson", icon:"🎵", title:"每堂課", items:[
+    {t:"點名", d:"上課介面 →「點名操作」，或左上角「開始上課」進入上課模式。點名時可以順便加 XP、記成長日誌和評語。", go:["classroom","rollcall"]},
+    {t:"出席表", d:"點空白格＝打勾出席；點已經點過的格子可以改成假、病、遲、缺。點日期標題可以「全班到齊」、標考試日、設放假、刪除這個日期。", go:["classroom","attendance"]},
+    {t:"課程紀錄", d:"「課程紀錄」分頁：本週主線、今天課堂流程（按住 ⠿ 可以拖拉排順序）、提醒事項、回家功課、課堂備註、🏷 教學標籤、成長亮點。打字停下來就自動存並上傳。", go:["classroom","notes"]},
+    {t:"下次追蹤", d:"今天沒教完的，寫在「提醒事項」。下週打開課程紀錄，最上面的「📚 上週課堂回顧」就會看到。", go:["classroom","notes"]},
+    {t:"40 分鐘課堂流程範例", d:"5 分鐘｜登入冒險：點名、確認今日任務\n10 分鐘｜技能修行：長音、音色、運舌或節奏\n10 分鐘｜任務挑戰：視譜、節奏接龍、小組挑戰\n10 分鐘｜Boss 合奏：短句、二重奏或曲目段落\n5 分鐘｜成長回顧：記錄 XP、成長日誌與下次提醒"}
+  ]},
+  {id:"cal", icon:"📅", title:"出席表與行事曆", items:[
+    {t:"兩週／整個月、這班／這所學校／全部學校", d:"行事曆預設只看這週和下週，要看整個月按「整個月」。切到「全部學校」可以一次看所有班：平常上課只寫「N 班上課」，補課、考試、放假、記事才列出來；點那天可以「切到這班」。", go:["classroom","calendar"]},
+    {t:"補課、放假、刪除日期", d:"切到「這班」，在行事曆點那天：「＋ 加成上課日（補課）」、「🏖 這天放假」（可以只放這班、整間學校，或那天所有學校的課）、「🗑 刪除這個日期」。", go:["classroom","calendar"]},
+    {t:"記事與提醒", d:"點任何一天 →「📌 寫記事」，可以選只有這班或所有班，也可以設「🔔 前幾天提醒」。有記事的日期，出席表那天會標 📌。", go:["classroom","calendar"]},
+    {t:"出席率怎麼算", d:"出席率＝（出席＋遲到）÷ 已點名的次數；還沒上的課、請假、病假另外列。遲到算有來上課（出席人數、出席率都算），但遲到不加出席點數。"}
+  ]},
+  {id:"prog", icon:"📚", title:"班級進度", items:[
+    {t:"譜／曲目、學習單／習作", d:"「班級進度」分頁有兩張卡片：譜和曲目一張，學習單和習作一張。可以拍照、標「練習中」「學會了」。", go:["classroom","progress"]},
+    {t:"教過的歌曲", d:"下方會統計這班教過哪些歌、學會了幾首，同一首歌教過好幾堂只算一首。", go:["classroom","progress"]},
+    {t:"跟同年級比", d:"「🏫 跟同年級比」用班名判斷年級，不同學校的同年級一起比：別班教了、這班還沒教的歌，和這班先教的歌。也可以切「同校」或「全部」。", go:["classroom","progress"]}
+  ]},
+  {id:"score", icon:"📝", title:"成績、考試與能力", items:[
+    {t:"作業成績", d:"上課介面 →「📝 作業成績」分頁。", go:["classroom","grades"]},
+    {t:"考試成績", d:"左邊「考試成績」。建好的考試名稱，標考試日時會自動帶入。", go:["scores"]},
+    {t:"升級考試", d:"左邊「升級考試」：正式的排笛等級認證。", go:["exam"]},
+    {t:"七大魔法能力", d:"學生的成長檔案和上課模式的學生面板裡有七角形：實線是這位學生，虛線是班平均，看得出比班上強或弱的地方。"}
+  ]},
+  {id:"tags", icon:"🏷", title:"教學標籤", items:[
+    {t:"怎麼加", d:"課程紀錄 → 今天課堂流程下面的「🏷 教學標籤」：點 #節奏、#高音 這些就加上，再點一次拿掉；也可以自己打新的標籤，例如 #同步。", go:["classroom","notes"]},
+    {t:"用標籤找以前的課", d:"標籤下面「🔎 找以前的課」點一個標籤，會列出所有班、所有日期用過這個標籤的課（做了什麼、備註、提醒），點一筆就跳到那班那天。目的不是分類而已，而是看出自己常卡在哪裡、哪種課最有效。", go:["classroom","notes"]}
+  ]},
+  {id:"sync", icon:"☁️", title:"同步與備份", items:[
+    {t:"換裝置", d:"在原本那台按右上角「⬆️ 上傳雲端」，到另一台按「⬇️ 讀取雲端」。往下捲時同步列會縮成小膠囊，點一下就展開。課程紀錄打字時會自動上傳。"},
+    {t:"每個月下載備份檔", d:"設定中心 → 備份 →「💾 下載備份檔」，存到電腦或隨身碟（超過 30 天沒下載會提醒）。萬一雲端出問題，可以在同一頁「匯入備份 JSON」救回來。Google Sheet 是額外的保險，可用可不用。", go:["settings","backup"]},
+    {t:"雲端上傳歷史", d:"每次上傳雲端都會自動多存一份快照。資料被蓋掉時，可以在設定中心 → 備份 →「雲端上傳歷史」挑一版救回來。", go:["settings","backup"]}
+  ]},
+  {id:"idea", icon:"🧭", title:"教學理念", items:[
+    {t:"排笛等級＝正式能力", d:"升級考代表真正的演奏能力，例如音域、氣息、節奏、視譜、曲目與合奏。這套制度要保持嚴謹，不被 XP 或獎品點數干擾。"},
+    {t:"XP／魔力值＝成長歷程", d:"XP 不拿來兌換獎品，而是累積成冒險等級與稱號。它代表努力、嘗試、幫助同學與持續練習。"},
+    {t:"點數＝可消耗金幣", d:"點數可以兌換獎品；XP 不會被花掉。這樣學生即使換了獎品，也不會覺得自己的成長被扣掉。"},
+    {t:"成長日誌＝魔法修行紀錄", d:"老師快速記錄氣息、音色、節奏、視譜、合奏、幫助同學等進步，讓學生知道「我今天哪裡變好了」。"},
+    {t:"主線世界觀", d:"冒險章節不是死課綱，而是「理想主線」。現實課堂可能因為音樂會、比賽、學校活動而偏離進度，這是正常的。所以系統分成三層：🗺️ 主線章節（理想）、📒 今天課堂（現實）、🌱 成長亮點（學生進步）。"},
+    {t:"教學劇情化", d:"不要只寫「今天教節奏」，而是「突破節奏森林第二層」。學生更有參與感，老師回頭看時也像在讀一整年的冒險故事。"}
+  ]},
+  {id:"faq", icon:"❓", title:"常見問題", items:[
+    {t:"換了裝置，資料不見了？", d:"資料不會自己跑到別台。先在原本那台按「⬆️ 上傳雲端」，再到這台按「⬇️ 讀取雲端」。"},
+    {t:"誤按 XP 怎麼辦？", d:"在學生的成長日誌按「修正 -5」或「修正 -10」，或刪掉那一筆。建議負 XP 只用在修正誤按，不用來懲罰學生。"},
+    {t:"遲到為什麼沒有加點？", d:"遲到算有來上課，出席人數和出席率都會算進去；但遲到是一種提醒，所以不加出席點數。"},
+    {t:"出席表少了一天？", d:"那天可能被設成放假，或被刪除了。到行事曆點那天：放假的按「↩️ 改回上課」，刪掉的按「＋ 加成上課日」。點過名的紀錄不會因為刪日期而消失。", go:["classroom","calendar"]},
+    {t:"刪錯學習單或照片？", d:"刪學習單時會問照片要不要一起刪。刪掉的東西沒辦法直接復原，只能從備份檔或雲端上傳歷史救回整份資料，所以每個月記得下載備份。", go:["settings","backup"]},
+    {t:"國定假日是哪一年的？", d:"目前內建到 2027 年底。人事總處大約每年 6 月公布隔年的辦公日曆表，到時候要更新程式才會有新一年的假日。"}
+  ]}
+];
+let guideOpen = null, guideSearching = false;
+function guideOpenSet(){
+  if(guideOpen) return guideOpen;
+  try{ const v = JSON.parse(localStorage.getItem("bt_guide_open") || "null"); if(Array.isArray(v)) return (guideOpen = new Set(v)); }catch(e){}
+  return (guideOpen = new Set(["term"]));
+}
+function guideToggle(id, open){
+  if(guideSearching) return;   /* 搜尋時自動打開的段落不算老師自己打開的 */
+  const s = guideOpenSet();
+  if(open) s.add(id); else s.delete(id);
+  try{ localStorage.setItem("bt_guide_open", JSON.stringify([...s])); }catch(e){}
+}
+function guideCheckKey(){ try{ return "bt_guide_check_" + (classContext.termId || currentAcademicTermId()); }catch(e){ return "bt_guide_check"; } }
+function guideChecks(){ try{ return JSON.parse(localStorage.getItem(guideCheckKey()) || "{}") || {}; }catch(e){ return {}; } }
+function guideCheck(i, on){
+  const c = guideChecks(); if(on) c[i] = 1; else delete c[i];
+  try{ localStorage.setItem(guideCheckKey(), JSON.stringify(c)); }catch(e){}
+  const n = Object.keys(c).length, total = GUIDE_SECTIONS[0].items.length;
+  const el = document.getElementById("guideTermCount");
+  if(el) el.textContent = `${n}/${total}`;
+}
+/* 👉 打開這個畫面 */
+function guideGo(page, sub){
+  if(page === "classroom" && sub){
+    classroomTab = sub === "calendar" ? "attendance" : sub;
+    if(sub === "calendar"){ try{ attCalToggle(true); }catch(e){} }
+  }
+  if(page === "settings" && sub) settingsTab = sub;
+  document.querySelector(`.nav button[data-page="${page}"]`)?.click();
+  window.scrollTo(0, 0);
+  if(sub === "calendar") setTimeout(() => { try{ document.querySelector("details.att-cal")?.scrollIntoView({block:"start", behavior:"smooth"}); }catch(e){} }, 60);
+}
+function guideJump(id){
+  const d = document.getElementById("guide-" + id);
+  if(!d) return;
+  guideSearching = false;
+  d.open = true;
+  d.scrollIntoView({block:"start", behavior:"smooth"});
+}
+function guideSearch(q){
+  const words = String(q || "").trim().toLowerCase().split(/\s+/).filter(Boolean);
+  let hits = 0;
+  if(words.length) guideSearching = true;
+  document.querySelectorAll(".guide-sec").forEach(sec => {
+    let n = 0;
+    sec.querySelectorAll(".guide-item").forEach(it => {
+      const ok = !words.length || words.every(w => it.textContent.toLowerCase().includes(w));
+      it.hidden = !ok; if(ok) n++;
+    });
+    sec.hidden = !n;
+    if(words.length && n) sec.open = true;
+    hits += n;
+  });
+  const e = document.getElementById("guideNoHit");
+  if(e) e.hidden = !words.length || hits > 0;
+  if(!words.length){
+    document.querySelectorAll(".guide-sec").forEach(sec => { sec.open = guideOpenSet().has(sec.dataset.id); });
+    setTimeout(() => { guideSearching = false; }, 0);   /* 等收合的 toggle 事件跑完再恢復記錄 */
+  }
+}
 function renderGuide(){
+  guideSearching = false;
+  const open = guideOpenSet(), checks = guideChecks();
+  const nl = s => escapeHtml(s).replace(/\n/g, "<br>");
+  const goBtn = go => go ? `<button type="button" class="guide-go" onclick="guideGo('${go[0]}','${go[1] || ""}')">👉 打開這個畫面</button>` : "";
   document.getElementById("app").innerHTML = `
-    <section class="card">
-      <h2>📖 排笛魔法師｜系統使用與教學連結</h2>
-      <div class="note">
-        這套系統的核心不是單純記點數，而是把排笛學習設計成一個「持續成長的音樂冒險」。正式等級負責能力認證，XP 負責看見努力與進步，點數則保留給獎品兌換。
-      </div>
+    <section class="card guide-head">
+      <h2>📖 排笛魔法師｜使用手冊</h2>
+      <p class="guide-intro">這套系統把排笛學習設計成「持續成長的音樂冒險」：正式等級負責能力認證，XP 負責看見努力與進步，點數保留給獎品兌換。</p>
+      <input id="guideSearchInput" class="guide-search" type="search" placeholder="🔎 搜尋，例如：補課、國定假日、遲到、備份" oninput="guideSearch(this.value)" aria-label="搜尋手冊">
+      <nav class="guide-toc" aria-label="目錄">${GUIDE_SECTIONS.map(s => `<button type="button" onclick="guideJump('${s.id}')">${s.icon} ${escapeHtml(s.title)}</button>`).join("")}</nav>
+      <div id="guideNoHit" class="small-muted" hidden>找不到符合的內容，換個關鍵字試試。</div>
     </section>
-
-    <div class="magic-guide-grid">
-      <section class="magic-card">
-        <h3>🎵 排笛等級＝正式能力</h3>
-        <p>升級考代表真正的演奏能力，例如音域、氣息、節奏、視譜、曲目與合奏。這套制度要保持嚴謹，不被 XP 或獎品點數干擾。</p>
-      </section>
-      <section class="magic-card">
-        <h3>✨ XP / 魔力值＝成長歷程</h3>
-        <p>XP 不拿來兌換獎品，而是累積成冒險等級與稱號。它代表努力、嘗試、幫助同學與持續練習。</p>
-      </section>
-      <section class="magic-card">
-        <h3>💰 點數＝可消耗金幣</h3>
-        <p>點數可以兌換獎品；XP 不會被花掉。這樣學生即使換了獎品，也不會覺得自己的成長被扣掉。</p>
-      </section>
-      <section class="magic-card">
-        <h3>🌱 成長日誌＝魔法修行紀錄</h3>
-        <p>老師快速記錄氣息、音色、節奏、視譜、合奏、幫助同學等進步，讓學生知道「我今天哪裡變好了」。</p>
-      </section>
-      <section class="magic-card">
-        <h3>🛠 XP 修正原則</h3>
-        <p>誤按時使用「修正 -5 / -10」或刪除該筆紀錄。建議只把負 XP 用於誤按修正，不用來懲罰學生。</p>
-      </section>
-      <section class="magic-card">
-        <h3>☁️ 雲端與備份</h3>
-        <p>平常用同步列的「上傳雲端／讀取雲端」就好。每個月下載一份備份檔存到電腦或隨身碟（系統會提醒），萬一雲端出問題也救得回來。Google Sheet 是額外的保險，可用可不用。</p>
-      </section>
-    </div>
-
-<section class="card guide-advanced">
-<h3>🧭 課程紀錄進階教學法</h3>
-
-<div class="note">
-<b>1. 教學標籤系統</b><br>
-建議每次課程加入教學標籤，例如：<br>
-#節奏 #音準 #呼吸 #視譜 #合奏 #高音<br><br>
-
-目的不是分類而已，而是讓老師未來能搜尋自己的教學問題與模式。
-</div>
-
-<div class="note">
-<b>2. 下次追蹤</b><br>
-若今天課堂有未完成內容，可以在紀錄最後加入：<br><br>
-
-📌 下次追蹤：<br>
-- 小組同步<br>
-- 高音穩定度<br><br>
-
-下次上課時可快速回想上次卡住的地方。
-</div>
-
-<div class="note">
-<b>3. 教學快照（推薦）</b><br>
-如果今天的課程流程很成功，可以收藏成「教學模板」。<br><br>
-
-例如：<br>
-節奏接龍課<br>
-呼吸穩定課<br>
-高音控制課<br><br>
-
-久了會形成自己的教學資料庫。
-</div>
-
-<div class="note">
-<b>4. 班級狀態紀錄</b><br>
-可簡單記錄：<br>
-- 專注度<br>
-- 合作度<br>
-- 疲勞度<br><br>
-
-例如：<br>
-專注度 70%<br>
-合作度 90%<br><br>
-
-能幫助老師觀察長期教學狀態。
-</div>
-
-<div class="note">
-<b>5. 主線世界觀</b><br>
-冒險章節不是死課綱，而是「理想主線」。<br><br>
-
-現實課堂可能因：<br>
-- 音樂會<br>
-- 比賽<br>
-- 學校活動<br>
-而偏離進度。<br><br>
-
-這是正常的。<br>
-因此系統採用：<br><br>
-
-🗺️ 主線章節（理想）<br>
-📒 今天課堂（現實）<br>
-🌱 成長亮點（學生進步）<br><br>
-
-三層結構。
-</div>
-
-<div class="note">
-<b>6. 教學劇情化</b><br>
-建議不要只寫：<br>
-「今天教節奏」<br><br>
-
-而是：<br>
-「突破節奏森林第二層」<br><br>
-
-這會讓學生更有參與感，也能讓老師回頭看時像閱讀一整年的冒險故事。
-</div>
-
-</section>
-
-    <section class="card">
-      <h3>40 分鐘課堂流程範例</h3>
-      <div class="note">
-        5 分鐘｜登入冒險：點名、確認今日任務。<br>
-        10 分鐘｜技能修行：長音、音色、運舌或節奏。<br>
-        10 分鐘｜任務挑戰：視譜、節奏接龍、小組挑戰。<br>
-        10 分鐘｜Boss 合奏：短句、二重奏或曲目段落。<br>
-        5 分鐘｜成長回顧：記錄 XP、成長日誌與下次提醒。
-      </div>
-    </section>
-
-    <section class="card">
-      <h3>課綱與課程紀錄建議</h3>
-      <div class="note">
-        建議未來把課程頁升級為「左邊：理想課綱 / 冒險章節；右邊：實際課程紀錄」。這樣可以看出每個班級與理想進度的落差，進一步形成真正的教學數據。
-      </div>
-    </section>
+    ${GUIDE_SECTIONS.map(s => `
+      <details class="card guide-sec" id="guide-${s.id}" data-id="${s.id}" ${open.has(s.id) ? "open" : ""} ontoggle="guideToggle('${s.id}', this.open)">
+        <summary><span class="guide-sec-title">${s.icon} ${escapeHtml(s.title)}</span>${s.check ? `<span class="guide-count" id="guideTermCount">${Object.keys(checks).length}/${s.items.length}</span>` : ""}</summary>
+        <div class="guide-items ${s.check ? "is-check" : ""} ${s.id === "idea" ? "is-grid" : ""}">
+          ${s.items.map((it, i) => `
+            <div class="guide-item">
+              ${s.check ? `<input type="checkbox" class="guide-cb" aria-label="${escapeHtml(it.t)}" ${checks[i] ? "checked" : ""} onchange="guideCheck(${i}, this.checked)">` : ""}
+              <div class="guide-item-body"><b>${s.check ? `${i + 1}. ` : ""}${escapeHtml(it.t)}</b><p>${nl(it.d)}</p>${goBtn(it.go)}</div>
+            </div>`).join("")}
+        </div>
+        ${s.check ? `<div class="small-muted guide-check-note">勾選記在這台裝置，每個學期各一份。</div>` : ""}
+      </details>`).join("")}
   `;
 }
 

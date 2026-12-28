@@ -5404,3 +5404,55 @@ body.dark-mode .cal-cls i{color:#d8c08e}
 .att-gen-row input[type="number"]{width:72px;text-align:center}
 .att-gen-row .btn{width:auto}
 body.dark-mode .att-cal-gen>summary{color:#cfc4b0}
+/* 2026-12-28 課程紀錄：教學標籤 */
+.lesson-tags-field{margin-top:12px}
+.lesson-tags-field label small{font-weight:600;color:var(--muted)}
+.lesson-tag-list{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+button.lesson-tag,i.lesson-tag{width:auto;font-style:normal;display:inline-flex;align-items:center;gap:4px;min-height:34px;padding:4px 12px;border-radius:999px;border:1px solid #e3d8c3;background:#fff;color:#4a4033;font-weight:800;font-size:14px;cursor:pointer}
+i.lesson-tag{min-height:0;padding:1px 8px;font-size:12px;cursor:default}
+.lesson-tag small{font-size:11px;color:#8a8070;font-weight:700}
+.lesson-tag.is-on{background:#2f755e;border-color:#2f755e;color:#fff}
+.lesson-tag.is-on small{color:#d6f0e4}
+.lesson-tag-find{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:6px;font-size:13px;color:var(--muted);font-weight:700}
+button.lesson-tag-link{all:unset;cursor:pointer;color:#2f755e;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+.lesson-tag-modal{width:min(620px,100%) !important}
+.lesson-tag-results{display:flex;flex-direction:column;gap:8px;margin-top:10px;max-height:60vh;overflow:auto}
+button.lesson-tag-row{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;gap:3px;padding:10px 12px;border:1px solid #eee4d0;border-radius:12px;background:#fffdf8;font-size:14px;line-height:1.45;width:100%}
+button.lesson-tag-row:hover,button.lesson-tag-row:focus-visible{border-color:#c9b98f;background:#fff8e8}
+.lesson-tag-row b small{font-weight:700;color:#8a8070;margin-left:6px;font-size:12px}
+.lesson-tag-row span{white-space:pre-wrap;word-break:break-word}
+.lesson-tag-row .lesson-tag-list{margin:2px 0 0}
+body.dark-mode button.lesson-tag,body.dark-mode i.lesson-tag{background:#353029;border-color:#4a4238;color:#eee4d3}
+body.dark-mode .lesson-tag.is-on{background:#2f755e !important;border-color:#2f755e !important;color:#fff !important}
+body.dark-mode button.lesson-tag-link{color:#9fd8bd}
+body.dark-mode button.lesson-tag-row{background:#2a2621;border-color:#3d362e;color:#eee4d3}
+body.dark-mode .lesson-tag-row b small,body.dark-mode .lesson-tag small{color:#b8ad9a}
+/* 2026-12-28 教學手冊：搜尋、目錄、可收合段落 */
+.guide-head h2{margin:0 0 6px}
+.guide-intro{margin:0 0 12px;color:var(--muted);font-weight:700;line-height:1.6}
+.guide-search{width:100%;box-sizing:border-box;font-size:16px;padding:12px 14px;border-radius:14px}
+.guide-toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.guide-toc button{width:auto;min-height:38px;padding:6px 14px;border-radius:999px;border:1px solid #e3d8c3;background:#fff;color:#4a4033;font-weight:800;font-size:14px;cursor:pointer}
+.guide-toc button:hover,.guide-toc button:focus-visible{border-color:#2f755e;color:#2f755e}
+.guide-sec{margin-top:12px;padding:0}
+.guide-sec>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;padding:16px 18px;font-size:18px;font-weight:900}
+.guide-sec>summary::-webkit-details-marker{display:none}
+.guide-sec>summary::after{content:"▾";margin-left:auto;color:var(--muted);transition:transform .2s}
+.guide-sec:not([open])>summary::after{transform:rotate(-90deg)}
+.guide-count{font-size:13px;font-weight:900;color:#2f755e;background:#e8f5ee;border-radius:999px;padding:2px 10px}
+.guide-items{display:flex;flex-direction:column;gap:10px;padding:0 18px 16px}
+.guide-items.is-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.guide-item{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:#fffaf0;border:1px solid #efe4cc}
+.guide-item[hidden],.guide-sec[hidden]{display:none !important}
+.guide-item-body{flex:1;min-width:0}
+.guide-item-body b{font-size:16px}
+.guide-item-body p{margin:4px 0 0;line-height:1.7;color:#4a4033}
+.guide-cb{width:22px !important;height:22px;flex:0 0 22px;margin-top:2px !important}
+.guide-items.is-check .guide-item:has(.guide-cb:checked){opacity:.6}
+.guide-items.is-check .guide-item:has(.guide-cb:checked) b{text-decoration:line-through}
+button.guide-go{width:auto;margin-top:8px;padding:6px 12px;min-height:34px;border-radius:999px;border:1px solid #bfe6d3;background:#e8f5ee;color:#2f755e;font-weight:800;font-size:13px;cursor:pointer}
+.guide-check-note{padding:0 18px 14px}
+body.dark-mode .guide-toc button{background:#353029;border-color:#4a4238;color:#eee4d3}
+body.dark-mode .guide-item{background:#2a2621;border-color:#3d362e}
+body.dark-mode .guide-item-body p{color:#e3d9c6}
+body.dark-mode .guide-count,body.dark-mode button.guide-go{background:#24332b;border-color:#33503f;color:#9fd8bd}

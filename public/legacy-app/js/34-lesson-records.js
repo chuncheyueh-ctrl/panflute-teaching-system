@@ -23,6 +23,17 @@
     fixedCurriculum:['text']
   };
   const DEFAULT_TASKS = ['暖身','本週主線','個別檢查','收尾回饋'];
+  /* 2026-12-28 教學標籤：存在 todayFlow.tags（字串「#節奏 #高音」），跟著今天課堂流程那一格同步。
+     沒填標籤時比對用的內容跟以前一模一樣，舊紀錄不會被當成有修改而重傳。 */
+  const PRESET_TAGS = ['#節奏','#音準','#呼吸','#長音','#音色','#運舌','#高音','#視譜','#合奏','#專注'];
+  function parseTags(raw){
+    const out = [];
+    str(raw).split(/[\s,，、]+/).map(x=>x.trim()).filter(Boolean).forEach(x=>{
+      const t = '#' + x.replace(/^[#＃]+/,'').replace(/['"`\\<>&]/g,'').slice(0,20);
+      if(t.length > 1 && !out.includes(t)) out.push(t);
+    });
+    return out;
+  }
   const ROOTS = {weeklyPlan:'lessonWeeklyPlanCore', todayFlow:'lessonTodayFlowCore', growthHighlights:'lessonGrowthHighlightsCore'};
   const AUTOSAVE_MS = 800;
   const RETRY_MS = 15000;
@@ -85,6 +96,7 @@
     }
     if(sec === 'todayFlow'){
       d.startTime = str(d.startTime) || '10:30';
+      d.tags = parseTags(d.tags).join(' ');
       d.tasks = arr(d.tasks).map(normalizeTask).filter(t=>t.title);
       if(!d.tasks.length) d.tasks = blankRecord(rec).todayFlow.tasks;
     }
@@ -99,13 +111,17 @@
       try{ attr = attr || st120InferAttr(t); }catch(e){}
       return [str(t.title).trim(), Math.max(1, Number(t.minutes) || 1), status === 'done', status, attr || 'none'];
     });
-    return JSON.stringify([str(data?.startTime), tasks, ...TEXT_FIELDS.todayFlow.map(f=>str(data?.[f]))]);
+    const base = [str(data?.startTime), tasks, ...TEXT_FIELDS.todayFlow.map(f=>str(data?.[f]))];
+    const tags = parseTags(data?.tags).join(' ');
+    if(tags) base.push('tags:' + tags);   /* 沒有標籤就不加，舊紀錄的版本不變 */
+    return JSON.stringify(base);
   }
   function tasksBlank(tasks){
     return arr(tasks).every(t=>DEFAULT_TASKS.includes(str(t.title).trim()) && !t.done && (!t.status || t.status === 'pending'));
   }
   function isBlank(sec,data){
     if(TEXT_FIELDS[sec].some(f=>str(data?.[f]).trim())) return false;
+    if(sec === 'todayFlow' && parseTags(data?.tags).length) return false;
     return sec !== 'todayFlow' || tasksBlank(data?.tasks);
   }
   /* 沒有版本資訊的舊資料合併：一邊空的用另一邊；內容真的不同才算衝突 */
@@ -120,6 +136,7 @@
       else { out[f] = x; differ = true; }
     });
     if(sec === 'todayFlow'){
+      out.tags = [...new Set([...parseTags(a?.tags), ...parseTags(b?.tags)])].join(' ');   /* 標籤兩邊合起來，不算衝突 */
       if(tasksBlank(a?.tasks)) out.tasks = b?.tasks;
       else if(tasksBlank(b?.tasks)) out.tasks = a.tasks;
       else{
@@ -330,6 +347,16 @@
     let data;
     try{ data = normalizeSection(sec,JSON.parse(remote.d),rec); }catch(e){ return false; }
     if(canon(sec,data) === canon(sec,rec[sec])){ adopt(rec,sec,remote); return true; }
+    /* 兩邊只差在教學標籤：標籤合起來，不用問要保留哪一份 */
+    if(sec === 'todayFlow' && canon(sec,{...data, tags:''}) === canon(sec,{...rec[sec], tags:''})){
+      const tags = [...new Set([...parseTags(rec[sec].tags), ...parseTags(data.tags)])].join(' ');
+      adopt(rec,sec,remote);
+      if(tags !== parseTags(data.tags).join(' ')){
+        rec[sec].tags = tags;
+        Object.assign(meta(rec,sec),{pending:true, at:Date.now(), captured:localHash(rec,sec)});
+      }
+      return true;
+    }
     if(m.legacy){
       const r = mergeFields(sec,rec[sec],data);
       if(!r.differ){
@@ -487,7 +514,7 @@
     try{ el.focus({preventScroll:true}); if(f.s != null) el.setSelectionRange(f.s,f.e); }catch(e){}
   }
   function conflictText(sec,data){
-    if(sec === 'todayFlow') return [...arr(data.tasks).map(t=>`${t.done ? '✓' : '□'} ${t.title}（${t.minutes}分）`), data.reminder && '提醒：' + data.reminder, data.homework && '功課：' + data.homework, data.note && '補充：' + data.note].filter(Boolean).join('\n');
+    if(sec === 'todayFlow') return [...arr(data.tasks).map(t=>`${t.done ? '✓' : '□'} ${t.title}（${t.minutes}分）`), data.reminder && '提醒：' + data.reminder, data.homework && '功課：' + data.homework, data.note && '補充：' + data.note, data.tags && '標籤：' + data.tags].filter(Boolean).join('\n');
     if(sec === 'weeklyPlan') return [data.title && '主題：' + data.title, data.goal && '目標：' + data.goal, data.taskText, data.sideQuest && '補充：' + data.sideQuest].filter(Boolean).join('\n');
     return str(data.text);
   }
@@ -546,6 +573,7 @@
       ${block('課堂流程',arr(f.tasks).map(t=>`${t.done ? '✓' : '□'} ${t.title}（${t.minutes}分）`).join('\n'))}
       ${block('提醒事項',f.reminder)}${block('回家功課',f.homework)}
       ${block('今日課堂補充',noteRepeatsTasks(f.note,f.tasks) ? '' : f.note)}
+      ${parseTags(f.tags).length ? `<div class="v1537-review-section"><b>教學標籤</b><div class="lesson-tag-list">${parseTags(f.tags).map(t=>`<button type="button" class="lesson-tag is-on" onclick="LessonSync.findTag('${esc(t)}')">${esc(t)}</button>`).join('')}</div></div>` : ''}
     </div>`;
   }
 
@@ -577,12 +605,91 @@
         <div><label>提醒事項</label><textarea id="lessonTodayReminder" placeholder="例如：先檢查高音 Sol。">${esc(f.reminder)}</textarea></div>
         <div><label>回家功課</label><textarea id="lessonTodayHomework" placeholder="例如：長音4拍每天3次。">${esc(f.homework)}</textarea></div>
         <div><label>課堂備註</label><textarea id="lessonTodayNote" placeholder="例如：節奏反應很好，但合奏同步還不穩。">${esc(f.note)}</textarea></div>
-      </div>`);
+      </div>
+      ${tagsFieldHtml(f)}`);
     updatePreview();
   }
   function renderGrowth(rec=recordFor()){
     paint('growthHighlights',rec,`<div class="lesson-core-field"><label>成長亮點</label><textarea id="lessonGrowthText" placeholder="例如：今天節奏穩定、主動幫助同學。">${esc(rec.growthHighlights.text)}</textarea></div><button class="lesson-core-btn primary" onclick="lessonSaveGrowthHighlights()">儲存成長亮點</button>`);
   }
+  /* ---------- 教學標籤 ---------- */
+  function tagCounts(){
+    const m = new Map();
+    ensureStore().forEach(r=>parseTags(r?.todayFlow?.tags).forEach(t=>m.set(t,(m.get(t) || 0) + 1)));
+    return m;
+  }
+  function tagsFieldHtml(f){
+    const mine = parseTags(f.tags), counts = tagCounts();
+    const used = [...counts.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+    const chips = [...new Set([...mine, ...PRESET_TAGS, ...used])];
+    return `<div class="lesson-core-field lesson-tags-field"><label>🏷 教學標籤 <small>（點一下加上／拿掉，也可以自己打，例如 #同步）</small></label>
+      <div class="lesson-tag-list">${chips.map(t=>`<button type="button" class="lesson-tag ${mine.includes(t) ? 'is-on' : ''}" data-tag="${esc(t)}" aria-pressed="${mine.includes(t)}" onclick="LessonSync.toggleTag('${esc(t)}')">${esc(t)}${counts.get(t) ? `<small>${counts.get(t)}</small>` : ''}</button>`).join('')}</div>
+      <input id="lessonTodayTags" value="${esc(mine.join(' '))}" placeholder="#節奏 #高音">
+      ${counts.size ? `<div class="lesson-tag-find"><span>🔎 找以前的課：</span>${used.slice(0,12).map(t=>`<button type="button" class="lesson-tag-link" onclick="LessonSync.findTag('${esc(t)}')">${esc(t)}（${counts.get(t)}）</button>`).join('')}</div>` : ''}
+    </div>`;
+  }
+  /* 標籤改了以後，「找以前的課」的次數跟著更新（不重畫整格，打字不會被打斷） */
+  function refreshTagFind(){
+    const box = document.querySelector('.lesson-tags-field');
+    if(!box) return;
+    const counts = tagCounts(), used = [...counts.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
+    let find = box.querySelector('.lesson-tag-find');
+    if(!counts.size){ find?.remove(); return; }
+    if(!find){ find = document.createElement('div'); find.className = 'lesson-tag-find'; box.appendChild(find); }
+    find.innerHTML = `<span>🔎 找以前的課：</span>${used.slice(0,12).map(t=>`<button type="button" class="lesson-tag-link" onclick="LessonSync.findTag('${esc(t)}')">${esc(t)}（${counts.get(t)}）</button>`).join('')}`;
+    box.querySelectorAll('.lesson-tag[data-tag]').forEach(b=>{ const sm = b.querySelector('small'), n = counts.get(b.dataset.tag); if(n){ if(sm) sm.textContent = n; else b.insertAdjacentHTML('beforeend',`<small>${n}</small>`); } else sm?.remove(); });
+  }
+  function toggleTag(tag){
+    const el = document.getElementById('lessonTodayTags');
+    if(!el) return;
+    const list = parseTags(el.value);
+    el.value = (list.includes(tag) ? list.filter(t=>t !== tag) : [...list, tag]).join(' ');
+    el.dispatchEvent(new Event('input',{bubbles:true}));
+    const btn = [...document.querySelectorAll('.lesson-tags-field .lesson-tag')].find(b=>b.dataset.tag === tag);
+    const on = parseTags(el.value).includes(tag);
+    if(btn){ btn.classList.toggle('is-on',on); btn.setAttribute('aria-pressed',String(on)); }
+  }
+  /* 用標籤找：所有班、所有日期裡有這個標籤的課，點一筆就跳到那班那天的課程紀錄 */
+  function findTag(tag){
+    const list = ensureStore().filter(r=>parseTags(r?.todayFlow?.tags).includes(tag)).sort((a,b)=>b.date.localeCompare(a.date));
+    document.getElementById('lessonTagModal')?.remove();
+    const m = document.createElement('div');
+    m.id = 'lessonTagModal';
+    m.className = 'att-modal';
+    const cname = id=>{ try{ return className(id); }catch(e){ return ''; } };
+    const sname = id=>{ try{ return schoolName(id); }catch(e){ return ''; } };
+    m.innerHTML = `<div class="att-modal-box lesson-tag-modal" role="dialog" aria-label="${esc(tag)} 的課">
+      <h3>🏷 ${esc(tag)}（${list.length} 堂課）</h3>
+      <div class="lesson-tag-results">${list.map(r=>{
+        const f = r.todayFlow || {};
+        const done = arr(f.tasks).filter(t=>t.done).map(t=>t.title).join('、');
+        return `<button type="button" class="lesson-tag-row" onclick="LessonSync.openRecord('${esc(r.classId)}','${esc(r.date)}')">
+          <b>${esc(r.date)}　${esc(cname(r.classId))}<small>${esc(sname(r.schoolId || (state.classes || []).find(c=>c.id === r.classId)?.schoolId))}</small></b>
+          ${done ? `<span>✓ ${esc(done)}</span>` : ''}
+          ${f.note ? `<span>📝 ${esc(f.note)}</span>` : ''}
+          ${f.reminder ? `<span>📌 ${esc(f.reminder)}</span>` : ''}
+          <span class="lesson-tag-list">${parseTags(f.tags).map(t=>`<i class="lesson-tag ${t === tag ? 'is-on' : ''}">${esc(t)}</i>`).join('')}</span>
+        </button>`;
+      }).join('') || '<div class="small-muted">還沒有課用過這個標籤。</div>'}</div>
+      <div class="att-modal-actions"><button class="btn ghost" onclick="document.getElementById('lessonTagModal').remove()">關閉</button></div>
+    </div>`;
+    m.addEventListener('pointerdown',ev=>{ if(ev.target === m) m.remove(); });
+    document.body.appendChild(m);
+  }
+  function openRecord(classId,date){
+    document.getElementById('lessonTagModal')?.remove();
+    const c = (state.classes || []).find(x=>x.id === classId);
+    if(!c) return;
+    flush();
+    classContext.schoolId = c.schoolId; classContext.classId = classId; classContext.date = date;
+    try{ classContext.termId = currentAcademicTermId(date); }catch(e){}
+    classContext.__manualOverride = true;
+    try{ classroomTab = 'notes'; }catch(e){}
+    try{ currentPage = 'classroom'; document.querySelectorAll('.nav button[data-page]').forEach(b=>b.classList.toggle('active', b.dataset.page === 'classroom')); }catch(e){}
+    render();
+    try{ document.getElementById('lessonTodayFlowCore')?.scrollIntoView({block:'start', behavior:'smooth'}); }catch(e){}
+  }
+
   const RENDER = {weeklyPlan:renderWeekly, todayFlow:renderToday, growthHighlights:renderGrowth};
   function renderSection(sec){
     if(RENDER[sec] && document.getElementById(ROOTS[sec])) RENDER[sec]();
@@ -627,6 +734,8 @@
       put(f,'startTime','lessonTodayStartTime');
       f.startTime = f.startTime || '10:30';
       put(f,'reminder','lessonTodayReminder'); put(f,'homework','lessonTodayHomework'); put(f,'note','lessonTodayNote');
+      put(f,'tags','lessonTodayTags');
+      f.tags = parseTags(f.tags).join(' ');   /* 沒打 # 補上、重複的拿掉 */
       const box = document.getElementById('lessonTodayTasks');
       if(box){
         const old = f.tasks;
@@ -664,6 +773,7 @@
   ['input','change'].forEach(type=>document.addEventListener(type,e=>{
     const root = e.target?.closest?.('[data-lesson-section]');
     if(root && e.target.id !== 'lessonWeeklyModeTemplate') edited(root.dataset.lessonSection);
+    if(e.target.id === 'lessonTodayTags') refreshTagFind();
   }));
   /* 打的字在 input 當下就已進紀錄，這裡只把還沒存的存掉。
      不能在這裡重讀畫面：重畫時會觸發 blur，讀到的是被換掉之前的舊內容 */
@@ -820,7 +930,7 @@
       storeIndex.forEach(rec=>SECTIONS.forEach(sec=>{ if(rec.sync?.[sec]?.hold) rec.sync[sec].hold = false; }));
       push();
     },
-    captureAll, afterReplace, resolve, removeTask, push, flush,
+    captureAll, afterReplace, resolve, removeTask, push, flush, toggleTag, findTag, openRecord, parseTags, tagCounts,
     unsaved(){ return pendingList().length; },
     probe(){ return {cloud:{...cloud}, key:currentKey(), record:byKey(currentKey()), pending:pendingList().map(x=>[x.key,x.sec])}; }
   };
