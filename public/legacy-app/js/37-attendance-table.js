@@ -158,6 +158,7 @@ function attHeadTap(btn, date){
       ${attNotesPopHtml(cid, date)}
       <button class="att-pop-btn att-pop-hol" onclick="attHolidayDialog('${date}')">🏖 這天放假…</button>
       <button class="att-pop-btn att-pop-clear" onclick="attCalRemoveDate('${date}')">🗑 刪除這個日期</button>
+      <button class="att-pop-btn att-pop-trim" onclick="attTrimAfterDialog('${date}')">✂️ 刪除這天以後的日期</button>
     </div>`);
 }
 function attAllPresent(date){
@@ -518,7 +519,8 @@ function attCalDayTap(btn, date){
       <button class="att-pop-btn att-pop-exam-btn" onclick="attSetExamDay('${date}')">📝 ${ex ? "改考試名稱" : "標成考試日"}</button>
       ${ex ? `<button class="att-pop-btn" onclick="attClearExamDay('${date}')">取消考試日</button>` : ""}
       <button class="att-pop-btn att-pop-hol" onclick="attHolidayDialog('${date}')">🏖 這天放假…</button>
-      ${isClass ? `<button class="att-pop-btn att-pop-clear" onclick="attCalRemoveDate('${date}')">🗑 刪除這個日期（這天不上課）</button>` : ""}`;
+      ${isClass ? `<button class="att-pop-btn att-pop-clear" onclick="attCalRemoveDate('${date}')">🗑 刪除這個日期（這天不上課）</button>
+      <button class="att-pop-btn att-pop-trim" onclick="attTrimAfterDialog('${date}')">✂️ 刪除這天以後的日期（這天是最後一堂）</button>` : ""}`;
   }
   attOpenPop(btn, `${head}<div class="att-pop-col">${attNotesPopHtml(cid, date)}${acts}</div>`);
 }
@@ -633,12 +635,213 @@ function attCalendarHtml(termId, cid, dates, N){
     </div>
     <details class="att-cal-gen">
       <summary>⚙️ 一次產生每週上課日期（學期初用）</summary>
+      ${attGenExtraHtml(termId, cid)}
       <div class="att-gen-row">
-        <label>從 <input id="attendanceStartDate" type="date" value="${classContext.date}"></label>
+        <label>從 <input id="attendanceStartDate" type="date" value="${attGenDefaultStart(termId, cid)}"></label>
         <label>起，每週一堂，共 <input id="attendanceWeeks" type="number" min="1" max="60" value="20"> 週</label>
         <button class="btn primary small" onclick="generateWeeklyClassDates(classContext.termId,classContext.classId,document.getElementById('attendanceStartDate').value,document.getElementById('attendanceWeeks').value)">產生每週日期</button>
       </div>
+      <div class="small-muted att-gen-tip">還不知道最後一堂是哪天？先排 20 週就好。確定以後，在行事曆點最後一堂 →「✂️ 刪除這天以後的日期」。</div>
     </details>`;
+}
+/* ---------- 2026-12-28 產生上課日期：一次所有班（依課表）、往後加幾週、刪除某天以後的日期 ---------- */
+/* 課表上這班星期幾上課（沒有課表＝空的） */
+function attScheduleDays(classId){
+  const set = new Set();
+  try{ ensureClassSchedule().forEach(e => { if(e && e.active !== false && e.classId === classId && e.dayOfWeek !== "" && e.dayOfWeek != null) set.add(Number(e.dayOfWeek)); }); }catch(e){}
+  return [...set].filter(d => d >= 0 && d <= 6).sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7));
+}
+function attDaysText(days){ return days.map(d => "星期" + SCHEDULE_WEEKDAY_NAMES[d]).join("、"); }
+/* 這學期範圍內這班的上課日期 */
+function attTermDates(termId, classId){
+  const [from, to] = attTermRange(termId);
+  return getClassDates(termId, classId).filter(d => d >= from && d <= to);
+}
+/* 從 start 起 weeks 週，每週在 days 這幾天各一堂；不超過學期結束 */
+function attWeeklyDates(termId, start, weeks, days){
+  const to = attTermRange(termId)[1], out = [];
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(start || "")) return out;
+  const n = Math.max(1, Math.min(60, Number(weeks) || 0));
+  days.forEach(w => {
+    const first = attAddDays(start, (w - attWeekday(start) + 7) % 7);
+    for(let i = 0; i < n; i++){ const d = attAddDays(first, i * 7); if(d <= to) out.push(d); }
+  });
+  return [...new Set(out)].sort();
+}
+/* 單一班的第一堂：這學期開始後第一個「課表上這班上課的星期幾」；沒有課表就照舊用目前日期 */
+function attGenDefaultStart(termId, classId){
+  const days = attScheduleDays(classId);
+  if(!days.length) return classContext.date;
+  const from = attTermRange(termId)[0];
+  return days.map(w => attAddDays(from, (w - attWeekday(from) + 7) % 7)).sort()[0];
+}
+function attSaveGenerated(termId, classId, list){
+  const key = classDateKey(termId, classId);
+  if(!state.classDateLists) state.classDateLists = {};
+  if(!state.hiddenDateLists) state.hiddenDateLists = {};
+  state.hiddenDateLists[key] = (state.hiddenDateLists[key] || []).filter(d => !list.includes(d));
+  state.classDateLists[key] = [...new Set([...(state.classDateLists[key] || []), ...list])].sort();
+}
+/* 「⚙️ 產生每週上課日期」上面兩行：所有班一次產生、這班往後加幾週 */
+function attGenExtraHtml(termId, classId){
+  const dates = attTermDates(termId, classId);
+  const last = dates[dates.length - 1];
+  return `<div class="att-gen-row att-gen-bulk"><button type="button" class="btn small" onclick="attBulkGenDialog()">📅 一次產生所有班的日期（依課表）…</button><span class="small-muted">填一次開學日，每一班照課表的星期幾排</span></div>
+    ${last ? `<div class="att-gen-row att-gen-extend"><label>從最後一堂（${escapeHtml(attMd(last))}）往後再加 <input id="attExtendWeeks" type="number" min="1" max="30" value="4"> 週</label><button type="button" class="btn small" onclick="attExtendWeeks(document.getElementById('attExtendWeeks').value)">＋ 往後加</button></div>` : ""}`;
+}
+function attExtendWeeks(weeks){
+  const tid = classContext.termId, cid = classContext.classId;
+  const dates = attTermDates(tid, cid);
+  const last = dates[dates.length - 1];
+  if(!last) return;
+  let days = attScheduleDays(cid);
+  if(!days.length){ const normal = dates.filter(d => !attIsMakeup(tid, cid, d)); days = [attWeekday(normal[normal.length - 1] || last)]; }
+  const list = attWeeklyDates(tid, attAddDays(last, 1), weeks, days);
+  if(!list.length) return showToast("已經排到學期最後了，沒有再往後加", {icon:"📅 "});
+  attSaveGenerated(tid, cid, list);
+  saveState();
+  try{ markDirty("上課日期"); }catch(e){}
+  render();
+  try{ showToast(`往後加了 ${list.length} 堂（${attMd(list[0])}～${attMd(list[list.length - 1])}）`, {icon:"📅 "}); }catch(e){}
+}
+/* 一次產生所有班 */
+function attBulkGenRows(termId, start, weeks){
+  return activeClasses().map(c => {
+    const days = attScheduleDays(c.id), have = attTermDates(termId, c.id);
+    const list = have.length || !days.length ? [] : attWeeklyDates(termId, start, weeks, days);
+    const off = list.filter(d => attHolidayOn(c.id, d)).length;
+    return {c, days, have:have.length, list, off};
+  });
+}
+function attBulkGenListHtml(termId, start, weeks){
+  const rows = attBulkGenRows(termId, start, weeks);
+  const bySchool = new Map();
+  rows.forEach(r => { if(!bySchool.has(r.c.schoolId)) bySchool.set(r.c.schoolId, []); bySchool.get(r.c.schoolId).push(r); });
+  return [...bySchool.entries()].map(([sid, list]) => `<div class="att-bulk-school"><b>${escapeHtml(schoolName(sid))}</b>
+    ${list.map(r => {
+      const ok = r.list.length > 0;
+      const info = r.have ? `已經有 ${r.have} 堂，不動` : !r.days.length ? "課表沒有這班，跳過（到設定中心 → 課表補上）" : !ok ? "開學日超過學期了" :
+        `${attDaysText(r.days)}｜${r.list.length - r.off} 堂（${attMd(r.list[0])}～${attMd(r.list[r.list.length - 1])}）${r.off ? `，扣掉放假 ${r.off} 天` : ""}`;
+      return `<label class="att-bulk-row ${ok ? "" : "is-skip"}"><input type="checkbox" value="${escapeHtml(r.c.id)}" ${ok ? "checked" : "disabled"}> <span class="att-bulk-name">${escapeHtml(r.c.name)}</span><span class="att-bulk-info">${escapeHtml(info)}</span></label>`;
+    }).join("")}</div>`).join("") || `<div class="small-muted">還沒有班級。</div>`;
+}
+function attBulkGenDialog(){
+  attClosePop();
+  const tid = classContext.termId;
+  const start = attTermRange(tid)[0];
+  const m = document.createElement("div");
+  m.id = "attModal";
+  m.className = "att-modal";
+  m.innerHTML = `
+    <div class="att-modal-box att-bulk-box" role="dialog" aria-label="一次產生所有班的上課日期">
+      <h3>📅 一次產生${escapeHtml(termName(tid))}所有班的上課日期</h3>
+      <div class="small-muted">每一班照設定中心「課表」上的星期幾排；已經有日期的班不會動。不知道最後一堂是哪天也沒關係，先排 20 週，之後在行事曆點最後一堂 →「✂️ 刪除這天以後的日期」。</div>
+      <div class="att-gen-row att-bulk-form">
+        <label>開學日 <input id="attBulkStart" type="date" value="${start}"></label>
+        <label>共 <input id="attBulkWeeks" type="number" min="1" max="60" value="20"> 週</label>
+      </div>
+      <div class="att-bulk-list">${attBulkGenListHtml(tid, start, 20)}</div>
+      <div class="att-modal-actions">
+        <button class="btn ghost" onclick="attClosePop()">取消</button>
+        <button class="btn primary" onclick="attBulkGen()">產生</button>
+      </div>
+    </div>`;
+  const count = () => { const n = m.querySelectorAll(".att-bulk-list input:checked").length; const b = m.querySelector(".att-modal-actions .btn.primary"); b.textContent = n ? `產生勾選的 ${n} 班` : "產生"; b.disabled = !n; };
+  const redo = () => { m.querySelector(".att-bulk-list").innerHTML = attBulkGenListHtml(tid, m.querySelector("#attBulkStart").value, m.querySelector("#attBulkWeeks").value); count(); };
+  m.querySelector("#attBulkStart").addEventListener("change", redo);
+  m.querySelector("#attBulkWeeks").addEventListener("input", redo);
+  m.querySelector(".att-bulk-list").addEventListener("change", count);
+  m.addEventListener("pointerdown", ev => { if(ev.target === m) attClosePop(); });
+  document.body.appendChild(m);
+  count();
+}
+function attBulkGen(){
+  const m = document.getElementById("attModal");
+  if(!m) return;
+  const tid = classContext.termId;
+  const start = m.querySelector("#attBulkStart").value, weeks = m.querySelector("#attBulkWeeks").value;
+  const picked = new Set([...m.querySelectorAll(".att-bulk-list input:checked")].map(i => i.value));
+  const rows = attBulkGenRows(tid, start, weeks).filter(r => picked.has(r.c.id) && r.list.length);
+  attClosePop();
+  if(!rows.length) return;
+  rows.forEach(r => attSaveGenerated(tid, r.c.id, r.list));
+  saveState();
+  try{ markDirty("上課日期"); }catch(e){}
+  render();
+  try{ showToast(`已幫 ${rows.length} 班產生上課日期`, {icon:"📅 "}); }catch(e){}
+}
+/* ✂️ 刪除這天以後的日期：只這班或這所學校所有班；點過名的日子留著 */
+function attTrimPlan(date, scope){
+  const tid = classContext.termId, cid = classContext.classId, sid = attClassSchoolId(cid);
+  const classes = scope === "school" ? activeClasses().filter(c => c.schoolId === sid) : activeClasses().filter(c => c.id === cid);
+  return classes.map(c => {
+    const later = attTermDates(tid, c.id).filter(d => d > date);
+    return {c, del:later.filter(d => !attHasAttendance(c.id, d)), kept:later.filter(d => attHasAttendance(c.id, d))};
+  });
+}
+function attTrimSummaryHtml(date, scope){
+  const plan = attTrimPlan(date, scope);
+  const n = plan.reduce((s, p) => s + p.del.length, 0);
+  const short = list => list.slice(0, 6).map(attMd).join("、") + (list.length > 6 ? `…共 ${list.length} 天` : "");
+  return {n, html:plan.map(p => `<div class="att-trim-row"><b>${escapeHtml(p.c.name)}</b>${p.del.length ? `刪掉 ${p.del.length} 個日期（${escapeHtml(short(p.del))}）` : "這天之後沒有要刪的日期"}${p.kept.length ? `<span class="att-trim-kept">已經點過名、會留著：${escapeHtml(short(p.kept))}</span>` : ""}</div>`).join("")};
+}
+function attTrimAfterDialog(date){
+  attClosePop();
+  const cid = classContext.classId, sid = attClassSchoolId(cid);
+  const many = activeClasses().filter(c => c.schoolId === sid).length > 1;
+  const m = document.createElement("div");
+  m.id = "attModal";
+  m.className = "att-modal";
+  m.innerHTML = `
+    <div class="att-modal-box" role="dialog" aria-label="刪除這天以後的日期">
+      <h3>✂️ ${escapeHtml(attMd(date))} 是最後一堂</h3>
+      <div class="small-muted">把 ${escapeHtml(attMd(date))} 之後排好的上課日期刪掉（這學期內）。已經點過名的日子不會刪。</div>
+      ${many ? `<div class="att-remind-opts att-trim-scope" role="radiogroup">
+        <label><input type="radio" name="attTrimScope" value="class" checked> 只有這班</label>
+        <label><input type="radio" name="attTrimScope" value="school"> ${escapeHtml(schoolName(sid))}所有班</label>
+      </div>` : ""}
+      <div class="att-trim-list"></div>
+      <div class="att-modal-actions">
+        <button class="btn ghost" onclick="attClosePop()">取消</button>
+        <button class="btn red" onclick="attTrimAfter('${date}')">刪除</button>
+      </div>
+    </div>`;
+  const redo = () => {
+    const scope = m.querySelector('input[name="attTrimScope"]:checked')?.value || "class";
+    const {n, html} = attTrimSummaryHtml(date, scope);
+    m.querySelector(".att-trim-list").innerHTML = html;
+    const b = m.querySelector(".att-modal-actions .btn.red"); b.textContent = n ? `刪除 ${n} 個日期` : "沒有要刪的日期"; b.disabled = !n;
+  };
+  m.addEventListener("change", redo);
+  m.addEventListener("pointerdown", ev => { if(ev.target === m) attClosePop(); });
+  document.body.appendChild(m);
+  redo();
+}
+function attTrimAfter(date){
+  const m = document.getElementById("attModal");
+  const scope = m?.querySelector('input[name="attTrimScope"]:checked')?.value || "class";
+  const tid = classContext.termId;
+  const plan = attTrimPlan(date, scope);
+  attClosePop();
+  let n = 0;
+  if(!state.classDateLists) state.classDateLists = {};
+  if(!state.hiddenDateLists) state.hiddenDateLists = {};
+  plan.forEach(p => {
+    if(!p.del.length) return;
+    const key = classDateKey(tid, p.c.id);
+    state.classDateLists[key] = (state.classDateLists[key] || []).filter(d => !p.del.includes(d));
+    state.hiddenDateLists[key] = [...new Set([...(state.hiddenDateLists[key] || []), ...p.del])];
+    if(state.makeupDates?.[key]) state.makeupDates[key] = state.makeupDates[key].filter(d => !p.del.includes(d));
+    if(state.examDays?.[key]){ const e = {...state.examDays[key]}; p.del.forEach(d => delete e[d]); state.examDays[key] = e; }
+    if(p.c.id === classContext.classId && p.del.includes(classContext.date)) classContext.date = date;
+    n += p.del.length;
+  });
+  if(!n) return;
+  saveState();
+  try{ markDirty("上課日期"); }catch(e){}
+  render();
+  const kept = plan.reduce((s, p) => s + p.kept.length, 0);
+  try{ showToast(`已刪除 ${attMd(date)} 以後的 ${n} 個日期${kept ? `（點過名的 ${kept} 天留著）` : ""}`, {icon:"✂️ "}); }catch(e){}
 }
 /* ---------- 2026-12-11 匯入國定假日 ----------
    資料來源：行政院人事行政總處「中華民國115年／116年政府行政機關辦公日曆表」（dgpa.gov.tw 附表 PDF 的放假日）

@@ -5475,3 +5475,24 @@ body.dark-mode .tag-stat-name{color:#9fd8bd}
 body.dark-mode .tag-stat-bar{background:#3d362e}
 body.dark-mode .tag-stat-bar i{background:#4fa583}
 body.dark-mode button.tag-stat small.is-old{color:#f0a070}
+/* 2026-12-28 一次產生所有班的日期、往後加、刪除這天以後 */
+.att-gen-bulk,.att-gen-extend{margin-bottom:8px}
+.att-gen-tip{margin-top:6px}
+.att-bulk-box{width:min(640px,100%) !important}
+.att-bulk-form{margin:12px 0 6px}
+.att-bulk-list{display:flex;flex-direction:column;gap:10px;max-height:50vh;overflow:auto;margin:6px 0}
+.att-bulk-school{display:flex;flex-direction:column;gap:4px}
+.att-bulk-school>b{font-size:14px;color:var(--muted)}
+.att-modal-box label.att-bulk-row{display:flex;align-items:center;gap:8px;margin:0;padding:8px 10px;border:1px solid #e3d8c3;border-radius:12px;font-weight:700;cursor:pointer}
+.att-bulk-row input{width:18px !important;height:18px;flex:0 0 18px;margin:0;padding:0;box-shadow:none}
+.att-bulk-name{font-weight:900;white-space:nowrap}
+.att-bulk-info{font-size:13px;color:var(--muted);font-weight:700}
+.att-modal-box label.att-bulk-row.is-skip{opacity:.6;cursor:default;border-style:dashed}
+.att-trim-scope{margin:10px 0 4px}
+.att-trim-list{display:flex;flex-direction:column;gap:6px;margin:10px 0;font-size:14px}
+.att-trim-row{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border:1px solid #eee4d0;border-radius:12px;background:#fffdf8}
+.att-trim-row b{font-weight:900}
+.att-trim-kept{font-size:13px;color:#2f755e;font-weight:700}
+body.dark-mode .att-modal-box label.att-bulk-row{border-color:#4a4238}
+body.dark-mode .att-trim-row{background:#2a2621;border-color:#3d362e;color:#eee4d3}
+body.dark-mode .att-trim-kept{color:#9fd8bd}

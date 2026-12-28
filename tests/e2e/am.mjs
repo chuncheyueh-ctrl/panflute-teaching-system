@@ -277,6 +277,54 @@ ok("全部學校：格子裡平常上課只寫「● N 班上課」，有考試�
 ok("這所學校：只有同校的班（別校班和它的記事不出現）",r7h.schLab.includes(`${r7h.c1}上課`)&&!r7h.schLab.includes(r7h.c3)&&!r7h.schLab.includes("借禮堂")&&/放假 颱風假/.test(r7h.schLab),r7h);
 ok("多班時點一天：列出各班（學校名、📝 考試）和放假範圍；按「切到這班」換班，月份和檢視不變；在這裡寫記事預設「所有班」",r7h.popTxt.includes("颱風假")&&/1 班停課/.test(r7h.popTxt)&&r7h.btnTxt.includes(r7h.s3)&&/📝 別校期末考/.test(r7h.btnTxt)&&/切到這班/.test(r7h.btnTxt)&&r7h.switched&&r7h.viewKept&&r7h.monthKept&&r7h.defScope==="all",r7h);
 
+// 7i. 產生上課日期（2026-12-28）：一次產生所有班（依課表；已有日期／沒課表的跳過；扣掉放假）、單一班預設第一堂、往後加幾週（不超過學期）、✂️ 刪除這天以後（只這班／整間學校；點過名的留著；考試標記一起拿掉）
+const r7i=JSON.parse(await d.ev(`const keepT=classContext.termId,keepS=JSON.stringify(state.classSchedule||[]),keepH=JSON.stringify(state.classHolidays||[]);
+const T="116-2";classContext.termId=T;classContext.classId=__cid;classContext.date="2028-03-01";attCalView="class";
+const toasts=[];const st=window.showToast;window.showToast=(m,o)=>{toasts.push(m)};
+state.classSchedule=[{id:"s1",schoolId:"",classId:__cid,dayOfWeek:1,startTime:"08:00",endTime:"08:40"},{id:"s2",schoolId:"",classId:__cid,dayOfWeek:4,startTime:"09:00",endTime:"09:40"},{id:"s3",classId:__cid2,dayOfWeek:3,startTime:"10:00",endTime:"10:40"},{id:"s4",classId:__cid4,dayOfWeek:2,startTime:"10:00",endTime:"10:40"},{id:"s5",classId:__cid3,dayOfWeek:5,active:false}];
+state.classHolidays=[{id:"h9",date:"2028-02-21",reason:"其他",note:"",scope:"all",exceptClassIds:[],classId:__cid,schoolId:""}];
+saveClassDates(T,__cid4,["2028-02-15"]);saveClassDates(T,__cid3,[]);
+render();${W}300${E}
+const r={otherTerm:getClassDates(T,__cid).filter(x=>x<"2028-02-01"),defStart:document.getElementById("attendanceStartDate")?.value,tip:/先排 20 週/.test(document.querySelector(".att-cal-gen")?.textContent||""),noExtend:!document.querySelector(".att-gen-extend")};
+document.querySelector(".att-gen-bulk button").click();${W}150${E}
+const m=document.getElementById("attModal");const row=id=>m.querySelector('.att-bulk-list input[value="'+id+'"]')?.closest(".att-bulk-row");const info=id=>row(id)?.querySelector(".att-bulk-info").innerText;
+const s=m.querySelector("#attBulkStart"),w=m.querySelector("#attBulkWeeks");
+r.startDef=s.value;s.value="2028-02-14";s.dispatchEvent(new Event("change",{bubbles:true}));w.value="2";w.dispatchEvent(new Event("input",{bubbles:true}));${W}50${E}
+r.info2=info(__cid);w.value="20";w.dispatchEvent(new Event("input",{bubbles:true}));${W}50${E}
+r.info={a:info(__cid),b:info(__cid2),c3:info(__cid3),c4:info(__cid4)};r.dis={a:row(__cid).querySelector("input").disabled,c3:row(__cid3).querySelector("input").disabled,c4:row(__cid4).querySelector("input").disabled};
+r.schools=[...m.querySelectorAll(".att-bulk-school>b")].map(b=>b.innerText);
+const btn=m.querySelector(".att-modal-actions .btn.primary");const nOn=m.querySelectorAll(".att-bulk-list input:checked").length;r.btn0=btn.innerText;r.nOn=nOn;
+row(__cid2).querySelector("input").click();${W}30${E}r.btn1=btn.innerText;row(__cid2).querySelector("input").click();${W}30${E}
+btn.click();${W}300${E}
+const key=c=>classDateKey(T,c);const lst=c=>state.classDateLists[key(c)]||[];
+r.a=lst(__cid);r.aShown=getClassDates(T,__cid);r.b=lst(__cid2);r.c3=lst(__cid3);r.c4=lst(__cid4);r.dirty=syncStatus.dirty;r.t0=toasts[0];
+render();${W}200${E}
+r.extTxt=document.querySelector(".att-gen-extend")?.textContent;
+attExtendWeeks(2);r.ext1=lst(__cid).slice(-4);attExtendWeeks(10);r.ext2=lst(__cid).filter(x=>x>"2028-07-13");attExtendWeeks(2);r.tExt=toasts.slice(-3);
+state.attendance.push({id:"tA",studentId:__ids[0],classId:__cid,date:"2028-06-26",status:"present"});
+state.examDays=state.examDays||{};state.examDays[key(__cid)]={"2028-07-03":"期末考","2028-06-12":"期中考"};
+attCalDayTap(document.querySelector(".att-cal-bar")||document.body,"2028-06-15");${W}100${E}
+r.trimBtn=[...document.querySelectorAll("#attPop .att-pop-btn")].some(b=>/刪除這天以後的日期/.test(b.innerText));
+[...document.querySelectorAll("#attPop .att-pop-btn")].find(b=>/刪除這天以後/.test(b.innerText)).click();${W}100${E}
+const tm=document.getElementById("attModal");r.trimRows1=[...tm.querySelectorAll(".att-trim-row")].map(x=>x.innerText.replace(/\\s+/g," "));r.trimBtn1=tm.querySelector(".btn.red").innerText;
+const expDel=lst(__cid).filter(x=>x>"2028-06-15"&&x!=="2028-06-26").length;r.expDel=expDel;
+tm.querySelector('input[name="attTrimScope"][value="school"]').click();${W}50${E}
+r.trimRows2=[...tm.querySelectorAll(".att-trim-row")].map(x=>x.innerText.replace(/\\s+/g," "));r.trimBtn2=tm.querySelector(".btn.red").innerText;r.expDelB=lst(__cid2).filter(x=>x>"2028-06-15").length;
+tm.querySelector(".btn.red").click();${W}300${E}
+r.after={a:getClassDates(T,__cid).filter(x=>x>"2028-06-15"),b:getClassDates(T,__cid2).filter(x=>x>"2028-06-15"),aBefore:getClassDates(T,__cid).filter(x=>x<="2028-06-15").length,ex:state.examDays[key(__cid)],c3:getClassDates(T,__cid3).length};r.tTrim=toasts[toasts.length-1];
+state.attendance=state.attendance.filter(a=>a.id!=="tA");[__cid,__cid2,__cid3,__cid4].forEach(c=>{delete state.classDateLists[key(c)];delete (state.hiddenDateLists||{})[key(c)];delete state.examDays[key(c)];});
+state.classSchedule=JSON.parse(keepS);state.classHolidays=JSON.parse(keepH);window.showToast=st;classContext.termId=keepT;classContext.date=today();classContext.classId=__cid;saveState();render();${W}200${E}
+return JSON.stringify(r)`));
+const wk=(a,n)=>{const x=new Date(a+"T00:00:00");x.setDate(x.getDate()+n);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0")};
+const expA=[...Array(20)].flatMap((_,i)=>[wk("2028-02-14",i*7),wk("2028-02-17",i*7)]).sort();
+ok("換學期：上學期點過名的日子不會跑進下學期的上課日期",r7i.otherTerm.length===0,r7i.otherTerm);
+ok("單一班「產生每週日期」：第一堂預設是這學期開始後第一個課表上的星期幾（116 下學期 2/1 是星期二 → 星期四 2/3）；有「先排 20 週」的提示；還沒有日期時沒有「往後加」",r7i.defStart==="2028-02-03"&&r7i.tip&&r7i.noExtend,r7i);
+ok("「📅 一次產生所有班的日期」：照學校分組，開學日預設學期開始；每班照課表的星期幾算堂數和起訖、扣掉放假；改開學日／週數會重算；已經有日期的班、課表沒有的班（停用的課表不算）跳過不能勾",r7i.startDef==="2028-02-01"&&r7i.info2==="星期一、星期四｜3 堂（2/14～2/24），扣掉放假 1 天"&&r7i.info.a==="星期一、星期四｜39 堂（2/14～6/29），扣掉放假 1 天"&&r7i.info.b==="星期三｜20 堂（2/16～6/28）"&&/已經有 1 堂，不動/.test(r7i.info.c4)&&/課表沒有這班，跳過/.test(r7i.info.c3)&&!r7i.dis.a&&r7i.dis.c3&&r7i.dis.c4&&r7i.schools.length>=2,r7i);
+ok("勾幾班按鈕就寫幾班；產生後每班照課表排滿 20 週、放假那天不在出席表；跳過的班沒被動；會上傳；提醒產生了幾班",r7i.btn0===`產生勾選的 ${r7i.nOn} 班`&&r7i.btn1===`產生勾選的 ${r7i.nOn-1} 班`&&JSON.stringify(r7i.a)===JSON.stringify(expA)&&r7i.aShown.length===39&&!r7i.aShown.includes("2028-02-21")&&r7i.b.length===20&&r7i.b[0]==="2028-02-16"&&r7i.c3.length===0&&JSON.stringify(r7i.c4)==='["2028-02-15"]'&&r7i.dirty&&new RegExp(`已幫 ${r7i.nOn} 班產生`).test(r7i.t0),r7i);
+ok("「＋ 往後加 N 週」：從最後一堂（6/29）照課表往後排；不會超過學期結束（7/31）；排到底了會說",/從最後一堂（6\/29）往後再加/.test(r7i.extTxt)&&JSON.stringify(r7i.ext1)==='["2028-07-03","2028-07-06","2028-07-10","2028-07-13"]'&&JSON.stringify(r7i.ext2)==='["2028-07-17","2028-07-20","2028-07-24","2028-07-27","2028-07-31"]'&&/往後加了 4 堂/.test(r7i.tExt[0])&&/往後加了 5 堂/.test(r7i.tExt[1])&&/已經排到學期最後/.test(r7i.tExt[2]),r7i);
+ok("行事曆點一天有「✂️ 刪除這天以後的日期」；先預覽只這班要刪幾個、點過名的 6/26 會留著；切「整間學校」把同校別班也列進來",r7i.trimBtn&&r7i.expDel>5&&r7i.trimBtn1===`刪除 ${r7i.expDel} 個日期`&&r7i.trimRows1.length===1&&/會留著：6\/26/.test(r7i.trimRows1[0])&&r7i.trimRows2.length>=2&&r7i.trimBtn2===`刪除 ${r7i.expDel+r7i.expDelB} 個日期`&&r7i.expDelB>0,r7i);
+ok("刪除後：這班 6/15 以後只剩點過名的 6/26，之前的不動；同校別班 6/15 以後清空；別校的班沒被動；被刪的考試標記拿掉、之前的留著；提醒刪了幾個、點過名的留著",JSON.stringify(r7i.after.a)==='["2028-06-26"]'&&r7i.after.aBefore===expA.filter(x=>x<="2028-06-15"&&x!=="2028-02-21").length&&r7i.after.b.length===0&&r7i.after.c3===0&&JSON.stringify(r7i.after.ex)==='{"2028-06-12":"期中考"}'&&new RegExp(`已刪除 6/15 以後的 ${r7i.expDel+r7i.expDelB} 個日期（點過名的 1 天留著）`).test(r7i.tTrim),r7i);
+
 // 8. 打開時捲到今天；點格子後捲動位置不跳走
 const r8=JSON.parse(await d.ev(`state.classHolidays=[];generateWeeklyClassDates(classContext.termId,__cid,__D("m70"),20);const tb=t=>[...document.querySelectorAll(".classroom-tabs button")].find(b=>b.innerText.trim()===t);tb("點名操作").click();${W}200${E}tb("出席表").click();${W}300${E}
 const w=document.getElementById("attWrap");const th=w.querySelector('th.att-today');const wr=w.getBoundingClientRect(),tr=th.getBoundingClientRect();

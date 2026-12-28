@@ -1946,11 +1946,14 @@ function getClassDates(termId,classId){
   const key = classDateKey(termId,classId);
   const saved = (state.classDateLists && state.classDateLists[key]) || [];
   const hidden = (state.hiddenDateLists && state.hiddenDateLists[key]) || [];
+  /* 2026-12-28 點名、課堂筆記帶進來的日期只算這個學期的（不然換到下學期，出席表會冒出上學期點過名的每一天） */
+  const tid = termId || currentAcademicTermId();
+  const inTerm = d => { try{ return !!d && currentAcademicTermId(String(d).slice(0,10) + "T00:00:00") === tid; }catch(e){ return true; } };
   const fromAttendance = state.attendance
-    .filter(a => a.classId === classId)
+    .filter(a => a.classId === classId && inTerm(a.date))
     .map(a => a.date);
   const fromNotes = state.courseNotes
-    .filter(n => n.classId === classId)
+    .filter(n => n.classId === classId && inTerm(n.date))
     .map(n => n.date);
   return [...new Set([...saved, ...fromAttendance, ...fromNotes].filter(Boolean))]
     .filter(d => !hidden.includes(d))
@@ -10817,7 +10820,7 @@ function renderAttendanceHistory(){
 const GUIDE_SECTIONS = [
   {id:"term", icon:"🗓", title:"每學期開始要做的事", check:true, items:[
     {t:"確認學年／學期、學校、課程和學生", d:"新學期先到設定中心看一下：學年/學期對不對、這學期的課程（班級）和學生有沒有建好。", go:["settings","terms"]},
-    {t:"產生每週上課日期", d:"上課介面 → 出席表 → 打開行事曆 → 最下面「⚙️ 一次產生每週上課日期」，填第一堂課的日期和週數。", go:["classroom","calendar"]},
+    {t:"產生每週上課日期", d:"上課介面 → 出席表 → 打開行事曆 → 最下面「⚙️ 一次產生每週上課日期」。按「📅 一次產生所有班的日期」只要填開學日，每一班照設定中心「課表」的星期幾排（已經有日期的班不會動）；也可以只排這一班。還不知道最後一堂是哪天就先排 20 週，確定後在行事曆點最後一堂 →「✂️ 刪除這天以後的日期」（可以整間學校一起刪），不夠再「＋ 往後加」。", go:["classroom","calendar"]},
     {t:"匯入國定假日", d:"行事曆右上角「📥 匯入國定假日」。會依上面選的學期列出假日（依人事總處辦公日曆表），不要的可以取消勾選。", go:["classroom","calendar"]},
     {t:"標考試日", d:"在行事曆點考試那天 →「📝 標成考試日」，填考試名稱（例如第一次期中考）。出席表那一欄會標紫色的「考」。", go:["classroom","calendar"]},
     {t:"設提醒", d:"在考試那天「📌 寫記事」，例如「準備考卷」，選「🔔 前 2 週」。時間到了上課介面最上面會出現提醒。", go:["classroom","calendar"]}
@@ -10838,7 +10841,7 @@ const GUIDE_SECTIONS = [
   ]},
   {id:"cal", icon:"📅", title:"出席表與行事曆", items:[
     {t:"兩週／整個月、這班／這所學校／全部學校", d:"行事曆預設只看這週和下週，要看整個月按「整個月」。切到「全部學校」可以一次看所有班：平常上課只寫「N 班上課」，補課、考試、放假、記事才列出來；點那天可以「切到這班」。", go:["classroom","calendar"]},
-    {t:"補課、放假、刪除日期", d:"切到「這班」，在行事曆點那天：「＋ 加成上課日（補課）」、「🏖 這天放假」（可以只放這班、整間學校，或那天所有學校的課）、「🗑 刪除這個日期」。", go:["classroom","calendar"]},
+    {t:"補課、放假、刪除日期", d:"切到「這班」，在行事曆點那天：「＋ 加成上課日（補課）」、「🏖 這天放假」（可以只放這班、整間學校，或那天所有學校的課）、「🗑 刪除這個日期」、「✂️ 刪除這天以後的日期」（學期提早結束時用，點過名的日子會留著）。", go:["classroom","calendar"]},
     {t:"記事與提醒", d:"點任何一天 →「📌 寫記事」，可以選只有這班或所有班，也可以設「🔔 前幾天提醒」。有記事的日期，出席表那天會標 📌。", go:["classroom","calendar"]},
     {t:"出席率怎麼算", d:"出席率＝（出席＋遲到）÷ 已點名的次數；還沒上的課、請假、病假另外列。遲到算有來上課（出席人數、出席率都算），但遲到不加出席點數。"}
   ]},
