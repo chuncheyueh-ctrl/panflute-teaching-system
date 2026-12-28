@@ -618,6 +618,17 @@
     ensureStore().forEach(r=>parseTags(r?.todayFlow?.tags).forEach(t=>m.set(t,(m.get(t) || 0) + 1)));
     return m;
   }
+  /* 班級進度用：這班在日期範圍內每個標籤用了幾堂、最近一次是哪天（from/to 空的＝不限） */
+  function tagStats(classId,from,to){
+    const m = new Map();
+    ensureStore().forEach(r=>{
+      if(!r || r.classId !== classId) return;
+      const d = String(r.date || '');
+      if((from && d < from) || (to && d > to)) return;
+      parseTags(r?.todayFlow?.tags).forEach(t=>{ const x = m.get(t) || {n:0,last:''}; x.n++; if(d > x.last) x.last = d; m.set(t,x); });
+    });
+    return m;
+  }
   function tagsFieldHtml(f){
     const mine = parseTags(f.tags), counts = tagCounts();
     const used = [...counts.entries()].sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
@@ -650,8 +661,8 @@
     if(btn){ btn.classList.toggle('is-on',on); btn.setAttribute('aria-pressed',String(on)); }
   }
   /* 用標籤找：所有班、所有日期裡有這個標籤的課，點一筆就跳到那班那天的課程紀錄 */
-  function findTag(tag){
-    const list = ensureStore().filter(r=>parseTags(r?.todayFlow?.tags).includes(tag)).sort((a,b)=>b.date.localeCompare(a.date));
+  function findTag(tag,onlyClassId){
+    const list = ensureStore().filter(r=>(!onlyClassId || r.classId === onlyClassId) && parseTags(r?.todayFlow?.tags).includes(tag)).sort((a,b)=>b.date.localeCompare(a.date));
     document.getElementById('lessonTagModal')?.remove();
     const m = document.createElement('div');
     m.id = 'lessonTagModal';
@@ -659,7 +670,7 @@
     const cname = id=>{ try{ return className(id); }catch(e){ return ''; } };
     const sname = id=>{ try{ return schoolName(id); }catch(e){ return ''; } };
     m.innerHTML = `<div class="att-modal-box lesson-tag-modal" role="dialog" aria-label="${esc(tag)} 的課">
-      <h3>🏷 ${esc(tag)}（${list.length} 堂課）</h3>
+      <h3>🏷 ${esc(tag)}（${onlyClassId ? `${esc(cname(onlyClassId))} ` : ''}${list.length} 堂課）</h3>
       <div class="lesson-tag-results">${list.map(r=>{
         const f = r.todayFlow || {};
         const done = arr(f.tasks).filter(t=>t.done).map(t=>t.title).join('、');
@@ -930,7 +941,7 @@
       storeIndex.forEach(rec=>SECTIONS.forEach(sec=>{ if(rec.sync?.[sec]?.hold) rec.sync[sec].hold = false; }));
       push();
     },
-    captureAll, afterReplace, resolve, removeTask, push, flush, toggleTag, findTag, openRecord, parseTags, tagCounts,
+    captureAll, afterReplace, resolve, removeTask, push, flush, toggleTag, findTag, openRecord, parseTags, tagCounts, tagStats, PRESET_TAGS,
     unsaved(){ return pendingList().length; },
     probe(){ return {cloud:{...cloud}, key:currentKey(), record:byKey(currentKey()), pending:pendingList().map(x=>[x.key,x.sec])}; }
   };

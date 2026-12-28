@@ -7569,6 +7569,34 @@ function matCardHtml(c, todays){
     ${k === "sheet" ? `<div class="lesson-images-card prog-images" id="lessonImagesCard">${lessonImagesHtml()}</div>` : ""}
   </section>`;
 }
+/* 2026-12-28 教學標籤統計：這班這學期（或全部）每個標籤練了幾堂、上次是哪天，沒練過的預設標籤列在下面 */
+function tagStatsHtml(cid, termId){
+  const LS = window.LessonSync;
+  if(!LS || !LS.tagStats) return "";
+  const [from, to] = termId ? attTermRange(termId) : ["", ""];
+  const st = LS.tagStats(cid, from, to);
+  const scope = termId ? "這學期" : "全部";
+  const used = [...st.entries()].sort((a,b)=>b[1].n - a[1].n || b[1].last.localeCompare(a[1].last));
+  const unused = (LS.PRESET_TAGS || []).filter(t=>!st.has(t));
+  const today = iso8601Date(new Date());
+  const weeks = d => Math.floor((new Date(today + "T00:00:00") - new Date(d + "T00:00:00")) / 604800000);
+  const head = `<h3>🏷 ${scope}練了什麼 <small class="small-muted">（依課程紀錄的教學標籤）</small></h3>`;
+  if(!used.length) return `<section class="prog-sec prog-tags">${head}<div class="small-muted">這班${scope}還沒有課加教學標籤。在「課程紀錄」→「🏷 教學標籤」點選後，這裡會統計每個標籤練了幾堂。</div></section>`;
+  const max = used[0][1].n;
+  return `<section class="prog-sec prog-tags">${head}
+    <div class="tag-stats">${used.map(([t, x])=>{
+      const w = weeks(x.last);
+      return `<button type="button" class="tag-stat" data-tag="${escapeHtml(t)}" onclick="LessonSync.findTag('${escapeHtml(t)}','${escapeHtml(cid)}')" aria-label="${escapeHtml(t)} ${x.n} 堂，看是哪幾堂">
+        <span class="tag-stat-name">${escapeHtml(t)}</span>
+        <span class="tag-stat-bar"><i style="width:${Math.max(6, Math.round(x.n / max * 100))}%"></i></span>
+        <span class="tag-stat-n">${x.n} 堂</span>
+        <small class="${w >= 4 ? "is-old" : ""}">上次 ${escapeHtml(md(x.last))}${w >= 4 ? `・${w} 週前` : ""}</small>
+      </button>`;
+    }).join("")}</div>
+    ${unused.length ? `<div class="tag-stat-zero"><span>${scope}還沒練：</span>${unused.map(t=>`<i class="lesson-tag">${escapeHtml(t)}</i>`).join("")}</div>` : ""}
+    <div class="small-muted">點一列看是哪幾堂課。</div>
+  </section>`;
+}
 function renderClassroomProgress(students){
   const container = document.getElementById("classroomBody");
   const cid = classContext.classId;
@@ -7631,6 +7659,8 @@ function renderClassroomProgress(students){
         ${s.dates.length > RECENT ? `<details class="prog-more"><summary>看全部（還有 ${s.dates.length - RECENT} 堂）</summary><div class="prog-timeline">${s.dates.slice(RECENT).map(dayHtml).join("")}</div></details>` : ""}` : `<div class="note">這個範圍還沒有紀錄。</div>`}
       </section>
       </div>
+
+      ${tagStatsHtml(cid, termId)}
 
       <section class="prog-sec prog-helpers">
         <div class="helper-line"><b>🎵 音樂小老師</b>
@@ -10792,6 +10822,13 @@ const GUIDE_SECTIONS = [
     {t:"標考試日", d:"在行事曆點考試那天 →「📝 標成考試日」，填考試名稱（例如第一次期中考）。出席表那一欄會標紫色的「考」。", go:["classroom","calendar"]},
     {t:"設提醒", d:"在考試那天「📌 寫記事」，例如「準備考卷」，選「🔔 前 2 週」。時間到了上課介面最上面會出現提醒。", go:["classroom","calendar"]}
   ]},
+  {id:"end", icon:"🏁", title:"學期結束要做的事", check:true, items:[
+    {t:"匯出學期紀錄（Excel）", d:"課程紀錄 → 最上面「📤 匯出學期紀錄」：選學期和範圍（這個班／同年級／整間學校），存成 Excel 留底或交給學校。", go:["classroom","notes"]},
+    {t:"匯出考試成績", d:"左邊「考試成績」，選這學期的每一次考試，按「⬇️ 匯出 Excel」或「🖨️ 列印」。", go:["scores"]},
+    {t:"看學期摘要、列印期末小卡", d:"統計排行 →「🧾 學期摘要」：每位學生的出席率、點數、XP、作業、評語。「🖨️ 列印期末小卡」可以發給學生或家長，「📋 複製表格」可以貼到 Excel。", go:["stats","summary"]},
+    {t:"上傳雲端、下載備份檔", d:"右上角「⬆️ 上傳雲端」，再到設定中心 → 備份 →「💾 下載備份檔」，存到電腦或隨身碟。這學期的資料就有兩份保險。", go:["settings","backup"]},
+    {t:"建立下學期", d:"設定中心 → 學年/學期：「新增學期」。下學期開始後，回到這份手冊做「每學期開始要做的事」。", go:["settings","terms"]}
+  ]},
   {id:"lesson", icon:"🎵", title:"每堂課", items:[
     {t:"點名", d:"上課介面 →「點名操作」，或左上角「開始上課」進入上課模式。點名時可以順便加 XP、記成長日誌和評語。", go:["classroom","rollcall"]},
     {t:"出席表", d:"點空白格＝打勾出席；點已經點過的格子可以改成假、病、遲、缺。點日期標題可以「全班到齊」、標考試日、設放假、刪除這個日期。", go:["classroom","attendance"]},
@@ -10818,7 +10855,8 @@ const GUIDE_SECTIONS = [
   ]},
   {id:"tags", icon:"🏷", title:"教學標籤", items:[
     {t:"怎麼加", d:"課程紀錄 → 今天課堂流程下面的「🏷 教學標籤」：點 #節奏、#高音 這些就加上，再點一次拿掉；也可以自己打新的標籤，例如 #同步。", go:["classroom","notes"]},
-    {t:"用標籤找以前的課", d:"標籤下面「🔎 找以前的課」點一個標籤，會列出所有班、所有日期用過這個標籤的課（做了什麼、備註、提醒），點一筆就跳到那班那天。目的不是分類而已，而是看出自己常卡在哪裡、哪種課最有效。", go:["classroom","notes"]}
+    {t:"用標籤找以前的課", d:"標籤下面「🔎 找以前的課」點一個標籤，會列出所有班、所有日期用過這個標籤的課（做了什麼、備註、提醒），點一筆就跳到那班那天。目的不是分類而已，而是看出自己常卡在哪裡、哪種課最有效。", go:["classroom","notes"]},
+    {t:"這學期練了什麼", d:"「班級進度」分頁下面的「🏷 這學期練了什麼」：每個標籤練了幾堂、上次是哪天，超過 4 週沒練會標出來；沒用過的標籤列在「還沒練」。排下學期的課可以參考。", go:["classroom","progress"]}
   ]},
   {id:"sync", icon:"☁️", title:"同步與備份", items:[
     {t:"換裝置", d:"在原本那台按右上角「⬆️ 上傳雲端」，到另一台按「⬇️ 讀取雲端」。往下捲時同步列會縮成小膠囊，點一下就展開。課程紀錄打字時會自動上傳。"},
@@ -10839,7 +10877,7 @@ const GUIDE_SECTIONS = [
     {t:"遲到為什麼沒有加點？", d:"遲到算有來上課，出席人數和出席率都會算進去；但遲到是一種提醒，所以不加出席點數。"},
     {t:"出席表少了一天？", d:"那天可能被設成放假，或被刪除了。到行事曆點那天：放假的按「↩️ 改回上課」，刪掉的按「＋ 加成上課日」。點過名的紀錄不會因為刪日期而消失。", go:["classroom","calendar"]},
     {t:"刪錯學習單或照片？", d:"刪學習單時會問照片要不要一起刪。刪掉的東西沒辦法直接復原，只能從備份檔或雲端上傳歷史救回整份資料，所以每個月記得下載備份。", go:["settings","backup"]},
-    {t:"國定假日是哪一年的？", d:"目前內建到 2027 年底。人事總處大約每年 6 月公布隔年的辦公日曆表，到時候要更新程式才會有新一年的假日。"}
+    {t:"國定假日是哪一年的？", d:"目前內建到 2027 年底。人事總處大約每年 6 月公布隔年的辦公日曆表，到時候要更新程式才會有新一年的假日。學期有一部分還沒有資料時（例如上學期跨到隔年 1 月），匯入畫面會用 ⚠️ 提醒你哪幾天要自己補。"}
   ]}
 ];
 let guideOpen = null, guideSearching = false;
@@ -10854,14 +10892,18 @@ function guideToggle(id, open){
   if(open) s.add(id); else s.delete(id);
   try{ localStorage.setItem("bt_guide_open", JSON.stringify([...s])); }catch(e){}
 }
-function guideCheckKey(){ try{ return "bt_guide_check_" + (classContext.termId || currentAcademicTermId()); }catch(e){ return "bt_guide_check"; } }
-function guideChecks(){ try{ return JSON.parse(localStorage.getItem(guideCheckKey()) || "{}") || {}; }catch(e){ return {}; } }
-function guideCheck(i, on){
-  const c = guideChecks(); if(on) c[i] = 1; else delete c[i];
-  try{ localStorage.setItem(guideCheckKey(), JSON.stringify(c)); }catch(e){}
-  const n = Object.keys(c).length, total = GUIDE_SECTIONS[0].items.length;
-  const el = document.getElementById("guideTermCount");
-  if(el) el.textContent = `${n}/${total}`;
+/* 勾選清單：「每學期開始」沿用原本的 key（舊的勾選不會不見），其他清單多加段落 id */
+function guideCheckKey(sec){
+  const pre = "bt_guide_check_" + (sec && sec !== "term" ? sec + "_" : "");
+  try{ return pre + (classContext.termId || currentAcademicTermId()); }catch(e){ return pre.replace(/_$/, ""); }
+}
+function guideChecks(sec){ try{ return JSON.parse(localStorage.getItem(guideCheckKey(sec)) || "{}") || {}; }catch(e){ return {}; } }
+function guideCheck(sec, i, on){
+  const c = guideChecks(sec); if(on) c[i] = 1; else delete c[i];
+  try{ localStorage.setItem(guideCheckKey(sec), JSON.stringify(c)); }catch(e){}
+  const total = (GUIDE_SECTIONS.find(s => s.id === sec) || {items:[]}).items.length;
+  const el = document.getElementById("guideCount-" + sec);
+  if(el) el.textContent = `${Object.keys(c).length}/${total}`;
 }
 /* 👉 打開這個畫面 */
 function guideGo(page, sub){
@@ -10870,6 +10912,7 @@ function guideGo(page, sub){
     if(sub === "calendar"){ try{ attCalToggle(true); }catch(e){} }
   }
   if(page === "settings" && sub) settingsTab = sub;
+  if(page === "stats" && sub) statsTab = sub;
   document.querySelector(`.nav button[data-page="${page}"]`)?.click();
   window.scrollTo(0, 0);
   if(sub === "calendar") setTimeout(() => { try{ document.querySelector("details.att-cal")?.scrollIntoView({block:"start", behavior:"smooth"}); }catch(e){} }, 60);
@@ -10904,7 +10947,7 @@ function guideSearch(q){
 }
 function renderGuide(){
   guideSearching = false;
-  const open = guideOpenSet(), checks = guideChecks();
+  const open = guideOpenSet();
   const nl = s => escapeHtml(s).replace(/\n/g, "<br>");
   const goBtn = go => go ? `<button type="button" class="guide-go" onclick="guideGo('${go[0]}','${go[1] || ""}')">👉 打開這個畫面</button>` : "";
   document.getElementById("app").innerHTML = `
@@ -10915,18 +10958,18 @@ function renderGuide(){
       <nav class="guide-toc" aria-label="目錄">${GUIDE_SECTIONS.map(s => `<button type="button" onclick="guideJump('${s.id}')">${s.icon} ${escapeHtml(s.title)}</button>`).join("")}</nav>
       <div id="guideNoHit" class="small-muted" hidden>找不到符合的內容，換個關鍵字試試。</div>
     </section>
-    ${GUIDE_SECTIONS.map(s => `
+    ${GUIDE_SECTIONS.map(s => { const checks = s.check ? guideChecks(s.id) : {}; return `
       <details class="card guide-sec" id="guide-${s.id}" data-id="${s.id}" ${open.has(s.id) ? "open" : ""} ontoggle="guideToggle('${s.id}', this.open)">
-        <summary><span class="guide-sec-title">${s.icon} ${escapeHtml(s.title)}</span>${s.check ? `<span class="guide-count" id="guideTermCount">${Object.keys(checks).length}/${s.items.length}</span>` : ""}</summary>
+        <summary><span class="guide-sec-title">${s.icon} ${escapeHtml(s.title)}</span>${s.check ? `<span class="guide-count" id="guideCount-${s.id}">${Object.keys(checks).length}/${s.items.length}</span>` : ""}</summary>
         <div class="guide-items ${s.check ? "is-check" : ""} ${s.id === "idea" ? "is-grid" : ""}">
           ${s.items.map((it, i) => `
             <div class="guide-item">
-              ${s.check ? `<input type="checkbox" class="guide-cb" aria-label="${escapeHtml(it.t)}" ${checks[i] ? "checked" : ""} onchange="guideCheck(${i}, this.checked)">` : ""}
+              ${s.check ? `<input type="checkbox" class="guide-cb" aria-label="${escapeHtml(it.t)}" ${checks[i] ? "checked" : ""} onchange="guideCheck('${s.id}', ${i}, this.checked)">` : ""}
               <div class="guide-item-body"><b>${s.check ? `${i + 1}. ` : ""}${escapeHtml(it.t)}</b><p>${nl(it.d)}</p>${goBtn(it.go)}</div>
             </div>`).join("")}
         </div>
         ${s.check ? `<div class="small-muted guide-check-note">勾選記在這台裝置，每個學期各一份。</div>` : ""}
-      </details>`).join("")}
+      </details>`; }).join("")}
   `;
 }
 

@@ -226,9 +226,16 @@ const toasts=[];const st=window.showToast;window.showToast=(msg,o)=>{toasts.push
 attImportTw();state.classHolidays.push({id:"x2",date:expect[1],reason:"國定假日",note:"",scope:"all",exceptClassIds:[],source:"tw-gov"});attImportTwDialog();
 const keep=classContext.termId;classContext.termId="130-1";attImportTwDialog();classContext.termId=keep;window.showToast=st;
 state.classHolidays=[];saveState();render();${W}200${E}
-return JSON.stringify({w26:wk("2026"),w27:wk("2027"),n:expect.length,rows,btn0,btn1,added:added.length,sample,calHol,again,toasts,dirty:syncStatus.dirty})`));
+const warnOf=t=>{classContext.termId=t;attImportTwDialog();const w=document.querySelector("#attModal .att-tw-warn")?.innerText||"";attClosePop();return w;};
+const warn={cur:warnOf(keep),next2:warnOf("115-2"),next1:warnOf("116-1")};classContext.termId=keep;
+const toasts2=[];window.showToast=(msg,o)=>{toasts2.push([msg,o?.icon]);};
+classContext.termId="116-1";state.classHolidays=attTwHolidaysToAdd("116-1",__cid).map((x,i)=>({id:"p"+i,date:x.date,reason:"國定假日",note:x.name,scope:"all",exceptClassIds:[],source:"tw-gov"}));attImportTwDialog();
+classContext.termId=keep;window.showToast=st;state.classHolidays=[];saveState();render();${W}200${E}
+return JSON.stringify({w26:wk("2026"),w27:wk("2027"),n:expect.length,rows,btn0,btn1,added:added.length,sample,calHol,again,toasts,dirty:syncStatus.dirty,warn,toasts2})`));
 ok("國定假日資料：2026 年平日放假 16 天、2027 年 17 天（加週末＝官方總放假日 120／121 天）",r7f.w26===16&&r7f.w27===17,r7f);
 ok("「📥 匯入國定假日」列出這學期的假日（已經有放假的那天不重複），可以取消勾選；匯入成「國定假日・名稱」、所有學校的課；月曆那格標放假；再開只剩沒匯入的；都加過了會提醒；沒有資料的學期會說還沒有資料",r7f.n>2&&r7f.rows.length===r7f.n-1&&new RegExp(`匯入勾選的 ${r7f.n-1} 天`).test(r7f.btn0)&&new RegExp(`匯入勾選的 ${r7f.n-2} 天`).test(r7f.btn1)&&r7f.added===r7f.n-2&&r7f.sample.reason==="國定假日"&&r7f.sample.scope==="all"&&!!r7f.sample.note&&r7f.calHol&&r7f.again.length===1&&/都已經加過了/.test(r7f.toasts[0])&&/還沒有.*國定假日資料/.test(r7f.toasts[1])&&r7f.dirty,r7f);
+ok("學期有一部分沒有國定假日資料（116 上學期跨到 2028 年 1 月）：匯入畫面用 ⚠️ 說 2028/1/1～1/31 要自己補；資料齊全的學期不會出現",!r7f.warn.cur&&!r7f.warn.next2&&/2028 年的國定假日還沒有資料/.test(r7f.warn.next1)&&r7f.warn.next1.includes("2028/1/1～1/31")&&!/2027 年/.test(r7f.warn.next1),r7f.warn);
+ok("有資料的假日都加過了、但還有一部分沒資料：提醒「都已經加過了」也會說要自己補（⚠️）",r7f.toasts2.length===1&&/都已經加過了/.test(r7f.toasts2[0][0])&&/2028 年的國定假日還沒有資料/.test(r7f.toasts2[0][0])&&r7f.toasts2[0][1]==="⚠️ ",r7f.toasts2);
 
 const r7g=JSON.parse(await d.ev(`const soon=${dayStr(5)},later=${dayStr(20)};
 const write=(text,remind)=>{const m=document.getElementById("attModal");m.querySelector("#attNoteText").value=text;m.querySelector('input[name="attNoteRemind"][value="'+remind+'"]').checked=true;[...m.querySelectorAll("button")].find(b=>b.innerText==="確定").click()};

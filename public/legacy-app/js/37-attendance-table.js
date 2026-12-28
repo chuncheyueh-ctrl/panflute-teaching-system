@@ -667,13 +667,29 @@ function attTwHolidaysToAdd(termId, classId){
     .filter(([d]) => !attHolidayList().some(h => h.date === d && (h.scope === "all" || attHolidayCovers(h, classId) || h.source === "tw-gov")))
     .map(([date, name]) => ({date, name}));
 }
+/* 學期裡還沒有國定假日資料的年份（例如上學期跨到隔年 1 月，但隔年的辦公日曆表還沒公布） */
+function attTwMissing(termId){
+  const [from, to] = attTermRange(termId);
+  const have = new Set(Object.keys(ATT_TW_HOLIDAYS).map(d => d.slice(0, 4)));
+  const out = [];
+  for(let y = Number(from.slice(0, 4)); y <= Number(to.slice(0, 4)); y++){
+    if(have.has(String(y))) continue;
+    const a = from > `${y}-01-01` ? from : `${y}-01-01`, b = to < `${y}-12-31` ? to : `${y}-12-31`;
+    out.push({year:y, from:a, to:b});
+  }
+  return out;
+}
+function attTwMissingText(termId){
+  return attTwMissing(termId).map(x => `${x.year} 年的國定假日還沒有資料（人事總處大約 6 月公布），${x.year}/${attMd(x.from)}～${attMd(x.to)} 的假日要自己在行事曆點那天「🏖 這天放假」補上`).join("；");
+}
 function attImportTwDialog(){
   attClosePop();
   const tid = classContext.termId, cid = classContext.classId;
   const [from, to] = attTermRange(tid);
   if(!Object.keys(ATT_TW_HOLIDAYS).some(d => d >= from && d <= to)) return showToast(`還沒有${termName(tid)}的國定假日資料（人事總處每年 6 月左右公布隔年的，要更新程式）`, {icon:"📅 ", ms:5000});
   const list = attTwHolidaysToAdd(tid, cid);
-  if(!list.length) return showToast(`${termName(tid)}的國定假日都已經加過了`, {icon:"✅ "});
+  const miss = attTwMissingText(tid);
+  if(!list.length) return showToast(`${termName(tid)}的國定假日都已經加過了${miss ? `。注意：${miss}` : ""}`, {icon: miss ? "⚠️ " : "✅ ", ms: miss ? 8000 : undefined});
   const days = attClassWeekdays(tid, cid, getClassDates(tid, cid));
   const wd = d => SCHEDULE_WEEKDAY_NAMES[attWeekday(d)] || "";
   const m = document.createElement("div");
@@ -683,6 +699,7 @@ function attImportTwDialog(){
     <div class="att-modal-box" role="dialog" aria-label="匯入國定假日">
       <h3>📥 匯入${escapeHtml(termName(tid))}的國定假日</h3>
       <div class="small-muted">依人事行政總處公布的辦公日曆表。會設成「所有學校的課都放假」，每一班只在自己上課的星期幾看到。已經點過名的日子照樣算上課。</div>
+      ${miss ? `<div class="att-tw-warn" role="note">⚠️ ${escapeHtml(miss)}。</div>` : ""}
       <div class="att-tw-list">
         ${list.map(x => `<label class="att-tw-row ${days.has(attWeekday(x.date)) ? "is-hit" : ""}"><input type="checkbox" value="${x.date}" checked> <b>${escapeHtml(attMd(x.date))}（${wd(x.date)}）</b> ${escapeHtml(x.name)}${days.has(attWeekday(x.date)) ? `<span class="att-tw-hit">這班停課</span>` : ""}</label>`).join("")}
       </div>

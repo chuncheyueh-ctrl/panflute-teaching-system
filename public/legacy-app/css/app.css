@@ -5456,3 +5456,22 @@ body.dark-mode .guide-toc button{background:#353029;border-color:#4a4238;color:#
 body.dark-mode .guide-item{background:#2a2621;border-color:#3d362e}
 body.dark-mode .guide-item-body p{color:#e3d9c6}
 body.dark-mode .guide-count,body.dark-mode button.guide-go{background:#24332b;border-color:#33503f;color:#9fd8bd}
+/* 2026-12-28 國定假日資料不完整提醒、教學標籤統計 */
+.att-tw-warn{margin:10px 0 0;padding:8px 12px;border-radius:12px;background:#fff4dc;border:1px solid #ecc979;color:#6b4a0e;font-size:14px;font-weight:700;line-height:1.5}
+.tag-stats{display:flex;flex-direction:column;gap:6px}
+button.tag-stat{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:5.5em 1fr auto auto;align-items:center;gap:10px;padding:6px 10px;border-radius:12px;border:1px solid transparent;font-size:14px}
+button.tag-stat:hover,button.tag-stat:focus-visible{border-color:#c9b98f;background:#fff8e8}
+.tag-stat-name{font-weight:900;color:#2f755e;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag-stat-bar{height:10px;border-radius:999px;background:#efe7d6;overflow:hidden}
+.tag-stat-bar i{display:block;height:100%;border-radius:999px;background:#2f755e}
+.tag-stat-n{font-weight:900;white-space:nowrap}
+button.tag-stat small{color:var(--muted);font-weight:700;white-space:nowrap}
+button.tag-stat small.is-old{color:#b4561e}
+.tag-stat-zero{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;color:var(--muted);font-weight:700}
+@media (max-width:520px){button.tag-stat{grid-template-columns:5em 1fr auto;row-gap:2px}button.tag-stat small{grid-column:2/-1}}
+body.dark-mode .att-tw-warn{background:#3a3020;border-color:#7a6230;color:#f1d9a6}
+body.dark-mode button.tag-stat:hover,body.dark-mode button.tag-stat:focus-visible{background:#2a2621;border-color:#4a4238}
+body.dark-mode .tag-stat-name{color:#9fd8bd}
+body.dark-mode .tag-stat-bar{background:#3d362e}
+body.dark-mode .tag-stat-bar i{background:#4fa583}
+body.dark-mode button.tag-stat small.is-old{color:#f0a070}

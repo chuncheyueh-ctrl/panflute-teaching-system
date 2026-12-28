@@ -63,4 +63,22 @@ ok("點一筆就跳到那班那天的課程紀錄",r4.gone&&r4.cls&&r4.date==="2
 const r5=await A.ev(`classContext.date="2026-11-30";classContext.classId=state.classes[0].id;classContext.schoolId=state.classes[0].schoolId;render();${W}800${E}return [...document.querySelectorAll(".v1537-prev-review .lesson-tag")].map(b=>b.innerText).join(" ")`);
 ok("下週打開課程紀錄，「📚 上週課堂回顧」也看得到上次的標籤，點了可以找",/#節奏/.test(r5)&&/#同步/.test(r5),r5);
 
+// 6. 班級進度：這學期練了什麼（只算這班；次數、上次、超過 4 週標出來；沒練過的預設標籤；點一列只列這班的課）
+const r6=JSON.parse(await A.ev(`const c0=state.classes[0].id;classContext.classId=c0;classContext.schoolId=state.classes[0].schoolId;classContext.date="2026-11-30";materialScope="term";classroomTab="progress";render();${W}800${E}
+const recs=(Array.isArray(state.lessonRecords)?state.lessonRecords:Object.values(state.lessonRecords||{})).filter(r=>r&&r.classId===c0);
+const exp={};recs.forEach(r=>LessonSync.parseTags(r.todayFlow?.tags).forEach(t=>{exp[t]=exp[t]||{n:0,last:""};exp[t].n++;if(r.date>exp[t].last)exp[t].last=r.date;}));
+const sec=document.querySelector(".prog-tags");const rows=[...sec.querySelectorAll(".tag-stat")].map(b=>({tag:b.dataset.tag,n:b.querySelector(".tag-stat-n").innerText,last:b.querySelector("small").innerText,old:b.querySelector("small").classList.contains("is-old")}));
+const zero=[...sec.querySelectorAll(".tag-stat-zero .lesson-tag")].map(x=>x.innerText);
+const r={head:sec.querySelector("h3").innerText,rows,zero,exp};
+sec.querySelector('.tag-stat[data-tag="#節奏"]').click();${W}200${E}const m=document.getElementById("lessonTagModal");r.mHead=m.querySelector("h3").innerText;r.mRows=m.querySelectorAll(".lesson-tag-row").length;m.remove();
+materialScope="all";classroomTab="notes";
+return JSON.stringify(r)`));
+const today=new Date(new Date().toLocaleDateString("sv")+"T00:00:00");
+const wk=d=>Math.floor((today-new Date(d+"T00:00:00"))/604800000);
+const md=d=>`${+d.slice(5,7)}/${+d.slice(8,10)}`;
+const expRows=Object.entries(r6.exp).sort((a,b)=>b[1].n-a[1].n||b[1].last.localeCompare(a[1].last));
+ok("班級進度「🏷 這學期練了什麼」：只算這班，每個標籤幾堂、上次哪天，照次數排",/這學期練了什麼/.test(r6.head)&&r6.rows.length===expRows.length&&expRows.length>=3&&r6.rows.every((x,i)=>x.tag===expRows[i][0]&&x.n===`${expRows[i][1].n} 堂`&&x.last.startsWith(`上次 ${md(expRows[i][1].last)}`))&&r6.rows.find(x=>x.tag==="#節奏")?.n==="1 堂",{r6,expRows});
+ok("超過 4 週沒練會標「N 週前」；沒用過的預設標籤列在「還沒練」",r6.rows.every(x=>{const w=wk(r6.exp[x.tag].last);return x.old===(w>=4)&&(w>=4?x.last.endsWith(`${w} 週前`):!/週前/.test(x.last));})&&r6.zero.includes("#音準")&&!r6.zero.includes("#節奏")&&r6.zero.every(t=>!r6.exp[t]),r6);
+ok("點一列只列這班用過這個標籤的課（別班的不算）",/#節奏（.+ 1 堂課）/.test(r6.mHead)&&r6.mRows===1,r6);
+
 console.log("errs",A.errs,B.errs,"fails",fail);done(fail?1:0);

@@ -110,16 +110,34 @@ r.hitSecs=secs.filter(x=>!x.hidden).map(x=>x.dataset.id);r.hitItems=[...document
 inp.value="沒有這個字";inp.dispatchEvent(new Event("input",{bubbles:true}));${W}100${E}r.noHit=!document.getElementById("guideNoHit").hidden;
 inp.value="";inp.dispatchEvent(new Event("input",{bubbles:true}));${W}100${E}r.back=secs.every(x=>!x.hidden)&&secs.filter(x=>x.open).map(x=>x.dataset.id).join()==="term";
 [...document.querySelectorAll(".guide-toc button")].find(b=>/常見問題/.test(b.innerText)).click();${W}200${E}r.faqOpen=document.getElementById("guide-faq").open;r.stored=localStorage.getItem("bt_guide_open");
-const cb=document.querySelector("#guide-term .guide-cb");cb.click();${W}50${E}r.count=document.getElementById("guideTermCount").innerText;guideOpen=null;render();${W}200${E}r.kept=document.querySelector("#guide-term .guide-cb").checked&&document.getElementById("guide-faq").open;
+const cb=document.querySelector("#guide-term .guide-cb");cb.click();${W}50${E}r.count=document.getElementById("guideCount-term").innerText;guideOpen=null;render();${W}200${E}r.kept=document.querySelector("#guide-term .guide-cb").checked&&document.getElementById("guide-faq").open;
 document.querySelector("#guide-term .guide-cb").click();
 const go=[...document.querySelectorAll("#guide-term .guide-item")].find(x=>/匯入國定假日/.test(x.innerText)).querySelector(".guide-go");go.click();${W}400${E}
 r.page=currentPage;r.tab=classroomTab;r.calOpen=document.querySelector("details.att-cal")?.open;
 return JSON.stringify(r)`));
-ok("教學手冊：上面有搜尋框和 9 個目錄按鈕；預設只打開「每學期開始要做的事」",r8.search&&r8.toc.length===9&&/每學期開始/.test(r8.toc[0])&&/常見問題/.test(r8.toc[8])&&r8.open.join()==="term",r8);
+ok("教學手冊：上面有搜尋框和 10 個目錄按鈕（第二個是學期結束）；預設只打開「每學期開始要做的事」",r8.search&&r8.toc.length===10&&/每學期開始/.test(r8.toc[0])&&/學期結束/.test(r8.toc[1])&&/常見問題/.test(r8.toc[9])&&r8.open.join()==="term",r8);
 ok("教學手冊：只寫系統裡有的功能（沒有教學快照、班級狀態專注度、開發筆記），有行事曆／國定假日／教學標籤／遲到規則／XP 修正／每月備份",!/教學快照|專注度|建議未來/.test(r8.txt)&&["匯入國定假日","教學標籤","遲到不加出席點數","修正 -5","每個月下載備份檔","主線世界觀","40 分鐘課堂流程"].every(k=>r8.txt.includes(k)),r8.txt.slice(0,200));
 ok("教學手冊：搜尋「遲到」只留相關的段落並打開；找不到會說；清空後回到原本",r8.hitSecs.includes("cal")&&r8.hitSecs.includes("faq")&&r8.hitSecs.length<=3&&r8.hitItems>=2&&r8.hitOpen&&r8.noHit&&r8.back,r8);
 ok("教學手冊：點目錄打開那一段；打開哪些段、每學期勾了哪些記在這台裝置",r8.faqOpen&&/faq/.test(r8.stored)&&r8.count==="1/5"&&r8.kept,r8);
 ok("教學手冊：「👉 打開這個畫面」直接跳到上課介面的出席表，行事曆是打開的",r8.page==="classroom"&&r8.tab==="attendance"&&r8.calOpen===true,r8);
+
+// 8b. 學期結束清單：勾選跟「每學期開始」分開記；「看學期摘要」跳到統計排行的學期摘要；班級進度說明在教學標籤段
+const r8b=JSON.parse(await d.ev(`const tid=classContext.termId;localStorage.removeItem("bt_guide_check_end_"+tid);document.querySelector('.nav button[data-page="guide"]').click();${W}400${E}
+const r={items:[...document.querySelectorAll("#guide-end .guide-item b")].map(b=>b.textContent),termBefore:document.getElementById("guideCount-term").innerText};
+document.getElementById("guide-end").open=true;${W}100${E}
+document.querySelectorAll("#guide-end .guide-cb")[2].click();${W}50${E}
+r.endCount=document.getElementById("guideCount-end").innerText;r.termAfter=document.getElementById("guideCount-term").innerText;
+r.endStored=localStorage.getItem("bt_guide_check_end_"+tid);r.termStored=localStorage.getItem("bt_guide_check_"+tid);
+guideOpen=null;render();${W}200${E}r.kept=document.querySelectorAll("#guide-end .guide-cb")[2].checked;
+document.querySelectorAll("#guide-end .guide-cb")[2].click();
+r.tagStatsDoc=[...document.querySelectorAll("#guide-tags .guide-item")].some(x=>/這學期練了什麼/.test(x.textContent)&&x.querySelector(".guide-go"));
+[...document.querySelectorAll("#guide-end .guide-item")].find(x=>/學期摘要/.test(x.textContent)).querySelector(".guide-go").click();${W}500${E}
+r.page=currentPage;r.statsTab=statsTab;r.card=/列印期末小卡/.test(document.getElementById("app").innerText);
+statsTab="points";
+return JSON.stringify(r)`));
+ok("教學手冊：「學期結束要做的事」有 5 項（學期紀錄、考試成績、學期摘要／期末小卡、備份、建立下學期）",r8b.items.length===5&&["匯出學期紀錄","匯出考試成績","期末小卡","備份","建立下學期"].every((k,i)=>r8b.items[i].includes(k)),r8b.items);
+ok("教學手冊：學期結束的勾選跟每學期開始分開記，重畫後還在",r8b.endCount==="1/5"&&r8b.termAfter===r8b.termBefore&&r8b.endStored==='{"2":1}'&&r8b.termStored!==r8b.endStored&&r8b.kept,r8b);
+ok("教學手冊：「看學期摘要」的「👉 打開這個畫面」跳到統計排行 →🧾 學期摘要，看得到「列印期末小卡」；教學標籤段有「這學期練了什麼」",r8b.page==="stats"&&r8b.statsTab==="summary"&&r8b.card&&r8b.tagStatsDoc,r8b);
 
 // 9. 開始上課：深色切換改成圖示圓鈕（不再是一顆「🌙 深色」）；「沒做完、下次接著做」
 const r9=JSON.parse(await d.ev(`document.querySelector('.nav button[data-page="classroom"]').click();${W}300${E}enterStartClassMode();${W}900${E}
