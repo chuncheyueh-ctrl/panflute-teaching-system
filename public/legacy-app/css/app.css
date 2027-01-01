@@ -5518,3 +5518,24 @@ body.dark-mode .att-move-tag,body.dark-mode .cal-mini.mv{background:#1f4048;colo
 body.dark-mode .cal-moved{background:#1f3a40;color:#a8e2ec}
 body.dark-mode .cal-move-src{color:#a8e2ec}
 body.dark-mode .att-move-bad{color:#f0a070}
+/* 2027-01-01 個別上課的班 */
+.attendance-grid td.att-off{background:repeating-linear-gradient(135deg,transparent 0 6px,rgba(0,0,0,.025) 6px 12px)}
+.attendance-cell.att-off-cell{opacity:.55;font-size:11px;font-weight:700;color:var(--muted);background:transparent;border:1px dashed #d8ccb4;box-shadow:none}
+.att-cell-mk{display:inline-block;margin-left:2px;font-size:9px;font-weight:900;line-height:1;padding:1px 3px;border-radius:999px;background:#ffe2b8;color:#8a4b00;vertical-align:top}
+.cal-who{font-size:10px;font-weight:800;color:#2f755e;margin-left:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.rc-card.rc-off{opacity:.6}
+.rc-off-tag{font-size:12px;font-weight:800;padding:2px 8px;border-radius:999px;border:1px dashed #c9b98f;color:var(--muted)}
+.sched-ind{display:flex;align-items:center;gap:8px;margin:14px 0 4px;font-weight:800;cursor:pointer}
+.sched-ind input{width:18px !important;height:18px;flex:0 0 18px;margin:0;padding:0;box-shadow:none}
+.sched-span{white-space:nowrap}
+.sched-change-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0 4px;font-weight:800}
+.sched-change-row label{display:flex;align-items:center;gap:4px;margin:0}
+.sched-change-row select,.sched-change-row input{width:auto}
+.v1529-ind{margin-left:8px;font-weight:900}
+.v1529-ind-btn{width:auto;margin-left:8px;padding:2px 10px;min-height:28px;border-radius:999px;border:1px solid #c9b98f;background:#fff;color:#4a4033;font-weight:800;font-size:13px;cursor:pointer}
+body.dark-mode .attendance-cell.att-off-cell{border-color:#4a4238;color:#b8ad9a}
+body.dark-mode .attendance-grid td.att-off{background:repeating-linear-gradient(135deg,transparent 0 6px,rgba(255,255,255,.03) 6px 12px)}
+body.dark-mode .att-cell-mk{background:#5a3a12;color:#ffd9a3}
+body.dark-mode .cal-who{color:#9fd8bd}
+body.dark-mode .rc-off-tag{border-color:#4a4238;color:#b8ad9a}
+body.dark-mode .v1529-ind-btn{background:#353029;border-color:#4a4238;color:#eee4d3}

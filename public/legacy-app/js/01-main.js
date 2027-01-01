@@ -5805,6 +5805,9 @@ function renderClassroomRollcall(students){
     if(a.classId === classContext.classId && a.date === classContext.date && !todayStatus.has(a.studentId)) todayStatus.set(a.studentId, a.status || "");
   }
   const compact = rollcallCompact();
+  const ind = classIsIndividual(classContext.classId);
+  const off = new Set(ind ? students.filter(s => !studentExpectedOn(classContext.classId, s.id, classContext.date)).map(s => s.id) : []);
+  if(off.size) students = [...students.filter(s => !off.has(s.id)), ...students.filter(s => off.has(s.id))];
   container.innerHTML = `
     <div class="rc-view-switch" role="group" aria-label="點名版面">
       <span class="rc-tools"><button type="button" class="btn" onclick="openPickStudent()">🎲 抽人</button><button type="button" class="btn" onclick="openClassPoints()">🎁 全班加點</button></span>
@@ -5820,7 +5823,7 @@ function renderClassroomRollcall(students){
         const xpTotal = growthXpTotal(student.id);
         const lv = growthLevelInfo(xpTotal);
         return `
-          <article class="card student-card rc-card">
+          <article class="card student-card rc-card ${off.has(student.id) ? "rc-off" : ""}">
             <div class="rc-who">
               ${studentPhotoHtml(student,"student-avatar",{fallback:"👦",fallbackStyle:"display:flex;align-items:center;justify-content:center;font-size:24px"})}
               <div class="rc-who-text">
@@ -5828,6 +5831,7 @@ function renderClassroomRollcall(students){
                 <div class="student-meta">${escapeHtml(studentLine(student,classContext.classId))}</div>
                 <div class="rc-tags">
                   <span class="status-pill ${statusClass(status)}">${statusText(status)}</span>
+                  ${off.has(student.id) ? `<span class="rc-off-tag">今天不用上</span>` : ""}
                   <span class="rc-points">⭐ ${point} 點</span>
                   ${helperBadgeHtml(student.id)}
                   ${forgotBadgeHtml(student.id)}
@@ -6109,10 +6113,70 @@ const SCHEDULE_WEEKDAY_NAMES = ["日","一","二","三","四","五","六"];
 function scheduleWeekdayOptions(selected){
   return [1,2,3,4,5,6,0].map(d=>`<option value="${d}" ${Number(selected)===d?"selected":""}>星期${SCHEDULE_WEEKDAY_NAMES[d]}</option>`).join("");
 }
+/* ---------- 2027-01-01 個別上課的班（每位學生時間不同）＋課表從某天起改時間 ----------
+   課表時段多了：studentId（個別學生的時段）、from／until（這個時段從哪天到哪天有效，空的＝不限） */
+function scheduleLocalDate(date){ return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`; }
+function scheduleOn(e, date){
+  if(!e || e.active === false) return false;
+  const d = String(date || "").slice(0,10);
+  return !(e.from && d < e.from) && !(e.until && d > e.until);
+}
+function classIsIndividual(classId){ return !!findById(state.classes || [], classId)?.individual; }
+function setClassIndividual(classId, on){
+  const c = findById(state.classes || [], classId);
+  if(!c) return;
+  c.individual = !!on;
+  saveState();
+  markDirty?.("個別上課設定");
+  render();
+}
+function studentScheduleEntries(classId, studentId){
+  return ensureClassSchedule().filter(e => e && e.active !== false && e.classId === classId && e.studentId === studentId);
+}
+function scheduleWeekdayOf(date){ const d = new Date(String(date).slice(0,10) + "T00:00:00"); return isNaN(d.getTime()) ? -1 : d.getDay(); }
+/* 這位學生這天要上課嗎：不是個別上課的班、或這位學生還沒設課表 → 跟著整班 */
+function studentExpectedOn(classId, studentId, date){
+  if(!classIsIndividual(classId)) return true;
+  const list = studentScheduleEntries(classId, studentId);
+  if(!list.length) return true;
+  const wd = scheduleWeekdayOf(date);
+  return list.some(e => scheduleOn(e, date) && Number(e.dayOfWeek) === wd);
+}
+/* 開始上課：個別上課的班只列今天（現在這個時段）的學生 */
+function individualFocusStudents(classId, date, all){
+  const expected = all.filter(s => studentExpectedOn(classId, s.id, date));
+  if(!expected.length) return all;
+  if(date !== today()) return expected;
+  const now = new Date(), wd = now.getDay();
+  const hm = d => String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+  const hhmm = hm(now), soon = hm(new Date(now.getTime() + 30*60000));
+  const slots = ensureClassSchedule().filter(e => e && e.classId === classId && e.studentId && scheduleOn(e, date) && Number(e.dayOfWeek) === wd && e.startTime);
+  let ids = slots.filter(e => e.startTime <= hhmm && (!e.endTime || hhmm < e.endTime)).map(e => e.studentId);
+  if(!ids.length){ const next = slots.filter(e => e.startTime > hhmm && e.startTime <= soon).sort((a,b)=>a.startTime.localeCompare(b.startTime))[0]; if(next) ids = slots.filter(e => e.startTime === next.startTime).map(e => e.studentId); }
+  const focus = ids.length ? expected.filter(s => ids.includes(s.id)) : [];
+  return focus.length ? focus : expected;
+}
+let __startIndShowAll = "";
+function startIndShowAll(on){
+  __startIndShowAll = on === false ? "" : `${classContext.classId}|${classContext.date}`;
+  try{ renderStartClassMode(); }catch(e){}
+}
+function startIndNoteHtml(){
+  try{
+    const cid = classContext.classId;
+    if(!classIsIndividual(cid)) return "";
+    const all = studentsByClass(cid) || [];
+    if(__startIndShowAll === `${cid}|${classContext.date}`) return `<button type="button" class="v1529-ind-btn" onclick="startIndShowAll(false)">只看這時段的學生</button>`;
+    const f = individualFocusStudents(cid, classContext.date, all);
+    if(f.length >= all.length) return "";
+    return `<span class="v1529-ind">👤 ${escapeHtml(f.map(x => x.name).join("、"))}</span><button type="button" class="v1529-ind-btn" onclick="startIndShowAll(true)">👥 顯示全班（${all.length}）</button>`;
+  }catch(e){ return ""; }
+}
 function findScheduleEntryAt(date=new Date()){
   const day = date.getDay();
   const hhmm = String(date.getHours()).padStart(2,"0")+":"+String(date.getMinutes()).padStart(2,"0");
-  return ensureClassSchedule().find(e=>e.active!==false && Number(e.dayOfWeek)===day && e.startTime && e.endTime && e.startTime<=hhmm && hhmm<e.endTime) || null;
+  const ds = scheduleLocalDate(date);
+  return ensureClassSchedule().find(e=>e.active!==false && scheduleOn(e, ds) && Number(e.dayOfWeek)===day && e.startTime && e.endTime && e.startTime<=hhmm && hhmm<e.endTime) || null;
 }
 /* 給「今天課堂流程」新建紀錄時當預設開始時間用：只看這個學校/班級在課表上
    星期幾排定的時間，不像 findScheduleEntryAt() 要求「現在」剛好落在時段內。 */
@@ -6147,7 +6211,8 @@ function addScheduleEntry(){
   if(!schoolId || !classId) return alert("請選擇學校與課程單位。");
   if(!startTime || !endTime) return alert("請填寫開始與結束時間。");
   if(startTime >= endTime) return alert("結束時間要晚於開始時間。");
-  ensureClassSchedule().push({id:makeId(), schoolId, classId, dayOfWeek, startTime, endTime, active:true});
+  const studentId = document.getElementById("newScheduleStudent")?.value || "";
+  ensureClassSchedule().push({id:makeId(), schoolId, classId, ...(studentId ? {studentId} : {}), dayOfWeek, startTime, endTime, active:true});
   saveState();
   markDirty?.("新增課表時段");
   render();
@@ -6702,7 +6767,7 @@ function quietBadgeHtml(studentId){
 function todayScheduleEntries(){
   const day = new Date().getDay();
   return ensureClassSchedule()
-    .filter(e=>e && e.active!==false && Number(e.dayOfWeek)===day && e.startTime && findById(state.classes,e.classId) && findById(state.classes,e.classId).active!==false)
+    .filter(e=>e && e.active!==false && scheduleOn(e, today()) && Number(e.dayOfWeek)===day && e.startTime && findById(state.classes,e.classId) && findById(state.classes,e.classId).active!==false)
     .sort((a,b)=>String(a.startTime).localeCompare(String(b.startTime)));
 }
 function todayScheduleHtml(){
@@ -6721,7 +6786,7 @@ function todayScheduleHtml(){
     return `<div class="ts-row ts-${state_} ${selected ? "is-selected" : ""}" data-entry="${escapeHtml(e.id)}">
       <button type="button" class="ts-pick" onclick="pickScheduledClass('${escapeHtml(e.id)}')" title="選這班">
         <span class="ts-time">${escapeHtml(e.startTime)}${e.endTime ? `–${escapeHtml(e.endTime)}` : ""}</span>
-        <span class="ts-name">${escapeHtml(sch?.name || "")}｜${escapeHtml(cls?.name || "")}</span>
+        <span class="ts-name">${escapeHtml(sch?.name || "")}｜${escapeHtml(cls?.name || "")}${e.studentId && findById(state.students, e.studentId) ? `（${escapeHtml(findById(state.students, e.studentId).name)}）` : ""}</span>
         <span class="ts-state">${label}</span>
       </button>
       <button type="button" class="btn primary ts-start" onclick="startScheduledClass('${escapeHtml(e.id)}')">🎺 開始上課</button>
@@ -10844,6 +10909,7 @@ const GUIDE_SECTIONS = [
     {t:"補課、放假、刪除日期", d:"切到「這班」，在行事曆點那天：「＋ 加成上課日（補課）」、「🏖 這天放假」（可以只放這班、整間學校，或那天所有學校的課）、「🗑 刪除這個日期」、「✂️ 刪除這天以後的日期」（學期提早結束時用，點過名的日子會留著）。", go:["classroom","calendar"]},
     {t:"調課", d:"在行事曆或出席表點原本上課那天 →「🔁 調到別天…」，選新的日期：原本那天從出席表拿掉（行事曆寫「↪ 調到 幾月幾號」），新的那天加進來標「調」。可以只調這班，或這所學校那天的所有班；考試日和這班的記事可以一起搬。點過名的日子不能調。調錯了點新的那天「↩️ 取消調課」。以前用補課加的那天，可以按「🔁 其實是調課」補上原本是哪天。", go:["classroom","calendar"]},
     {t:"記事與提醒", d:"點任何一天 →「📌 寫記事」，可以選只有這班或所有班，也可以設「🔔 前幾天提醒」。有記事的日期，出席表那天會標 📌。", go:["classroom","calendar"]},
+    {t:"個別上課的班（例如鋼琴學生）", d:"同一班的學生上課時間各自不同時：設定中心 → 課表，選這班、勾「是個別上課」，再替每位學生各新增一筆時段（星期幾、幾點）。出席表上那天不用來的學生標「不用上」（不算沒點名），出席人數只算那天該來的人，學生在別天來上課那格會標「補」；「全班到齊」只替該來的人打勾；開始上課依現在的時間只列那位學生（可以按「顯示全班」）。學生改時間：在課表那一筆按「⏭ 從某天起改」，以前的紀錄不會變。", go:["settings","schedule"]},
     {t:"出席率怎麼算", d:"出席率＝（出席＋遲到）÷ 已點名的次數；還沒上的課、請假、病假另外列。遲到算有來上課（出席人數、出席率都算），但遲到不加出席點數。"}
   ]},
   {id:"prog", icon:"📚", title:"班級進度", items:[
@@ -11995,6 +12061,10 @@ function renderScheduleSettings(){
     : (activeSchools()[0]?.id || "");
   window.__scheduleSchoolPick = pickSchoolId;
   const pickClasses = classesBySchool(pickSchoolId);
+  const pickClassId = pickClasses.some(c=>c.id===window.__scheduleClassPick) ? window.__scheduleClassPick : (pickClasses[0]?.id || "");
+  window.__scheduleClassPick = pickClassId;
+  const pickInd = classIsIndividual(pickClassId);
+  const pickStudents = pickClassId ? studentsByClass(pickClassId) : [];
   const schedule = ensureClassSchedule().slice().sort((a,b)=>
     (Number(a.dayOfWeek)===0?7:Number(a.dayOfWeek)) - (Number(b.dayOfWeek)===0?7:Number(b.dayOfWeek))
     || String(a.startTime||"").localeCompare(String(b.startTime||""))
@@ -12010,8 +12080,12 @@ function renderScheduleSettings(){
         </div>
         <div class="f3">
           <label>課程單位</label>
-          <select id="newScheduleClass">${optionList(pickClasses, pickClasses[0]?.id || "")}</select>
+          <select id="newScheduleClass" onchange="window.__scheduleClassPick=this.value; render()">${optionList(pickClasses, pickClassId)}</select>
         </div>
+        ${pickInd ? `<div class="f3">
+          <label>學生</label>
+          <select id="newScheduleStudent"><option value="">（整班）</option>${pickStudents.map(st=>`<option value="${escapeHtml(st.id)}">${escapeHtml(st.name)}</option>`).join("")}</select>
+        </div>` : ""}
         <div class="f2">
           <label>星期</label>
           <select id="newScheduleDay">${scheduleWeekdayOptions(1)}</select>
@@ -12034,28 +12108,82 @@ function renderScheduleSettings(){
         </div>
         <div class="f12"><button class="btn primary" onclick="addScheduleEntry()">新增時段</button></div>
       </div>
+      ${pickClassId ? `<label class="sched-ind"><input type="checkbox" ${pickInd ? "checked" : ""} onchange="setClassIndividual('${escapeHtml(pickClassId)}', this.checked)"> 「${escapeHtml(className(pickClassId))}」是個別上課（每位學生時間不同）</label>
+      <div class="small-muted">勾了之後，新增時段可以選學生（例如晚上的鋼琴學生，各自星期幾、幾點）。出席表上那天不用來的學生會標「不用上」，不算沒點名；開始上課只列這個時段的學生。</div>` : ""}
     </section>
 
     <section class="card">
       <h3>目前課表</h3>
       <table class="table">
-        <tr><th>星期</th><th>時間</th><th>學校</th><th>課程單位</th><th>狀態</th><th>操作</th></tr>
+        <tr><th>星期</th><th>時間</th><th>學校</th><th>課程單位</th><th>學生</th><th>期間</th><th>狀態</th><th>操作</th></tr>
         ${schedule.map(e=>`
           <tr class="${e.active===false?'inactive-row':''}">
             <td>星期${SCHEDULE_WEEKDAY_NAMES[Number(e.dayOfWeek)] ?? ""}</td>
             <td>${escapeHtml(e.startTime||'')} - ${escapeHtml(e.endTime||'')}</td>
             <td>${escapeHtml(schoolName(e.schoolId))}</td>
             <td>${escapeHtml(className(e.classId))}</td>
+            <td>${e.studentId ? escapeHtml(findById(state.students, e.studentId)?.name || "（已刪除的學生）") : `<span class="small-muted">整班</span>`}</td>
+            <td class="sched-span">${e.from || e.until ? `${e.from ? escapeHtml(md(e.from)) : ""}～${e.until ? escapeHtml(md(e.until)) : ""}` : `<span class="small-muted">一直</span>`}</td>
             <td>${e.active===false ? "停用" : "啟用"}</td>
             <td>
+              ${e.active===false || e.until ? "" : `<button class="btn small" onclick="scheduleChangeDialog('${e.id}')">⏭ 從某天起改</button>`}
               <button class="btn ${e.active===false?'primary':'ghost'} small" onclick="toggleScheduleEntry('${e.id}')">${e.active===false ? "啟用" : "停用"}</button>
               <button class="btn red small" onclick="deleteScheduleEntry('${e.id}')">刪除</button>
             </td>
           </tr>
-        `).join("") || `<tr><td colspan="6">尚未設定課表。</td></tr>`}
+        `).join("") || `<tr><td colspan="8">尚未設定課表。</td></tr>`}
       </table>
     </section>
   `;
+}
+
+/* ⏭ 從某天起改時間：舊的時段到前一天為止，新的時段從那天開始（舊的點名紀錄不受影響） */
+function scheduleChangeDialog(id){
+  const e = ensureClassSchedule().find(x=>x.id===id);
+  if(!e) return;
+  document.getElementById("schedModal")?.remove();
+  const [sh, sm] = String(e.startTime || "08:00").split(":"), [eh, em] = String(e.endTime || "08:40").split(":");
+  const who = e.studentId ? (findById(state.students, e.studentId)?.name || "") : className(e.classId);
+  const m = document.createElement("div");
+  m.id = "schedModal";
+  m.className = "att-modal";
+  m.innerHTML = `<div class="att-modal-box" role="dialog" aria-label="從某天起改時間">
+    <h3>⏭ ${escapeHtml(who)}從某天起改時間</h3>
+    <div class="small-muted">現在是星期${SCHEDULE_WEEKDAY_NAMES[Number(e.dayOfWeek)] ?? ""} ${escapeHtml(e.startTime || "")}–${escapeHtml(e.endTime || "")}。選的那天以前照舊，那天開始用新的時間；以前的點名紀錄不會變。</div>
+    <div class="sched-change-row">
+      <label>從 <input id="schedChFrom" type="date" value="${today()}"></label>
+      <label>起改成 <select id="schedChDay">${scheduleWeekdayOptions(Number(e.dayOfWeek))}</select></label>
+    </div>
+    <div class="sched-change-row">
+      <label><select id="schedChSH">${scheduleHourOptions(sh)}</select>:<select id="schedChSM">${scheduleMinuteOptions(sm)}</select></label>
+      <span>到</span>
+      <label><select id="schedChEH">${scheduleHourOptions(eh)}</select>:<select id="schedChEM">${scheduleMinuteOptions(em)}</select></label>
+    </div>
+    <div class="small-muted" id="schedChMsg"></div>
+    <div class="att-modal-actions"><button class="btn ghost" onclick="document.getElementById('schedModal').remove()">取消</button><button class="btn primary" onclick="scheduleChangeSave('${escapeHtml(id)}')">改</button></div>
+  </div>`;
+  m.addEventListener("pointerdown", ev => { if(ev.target === m) m.remove(); });
+  document.body.appendChild(m);
+}
+function scheduleChangeSave(id){
+  const e = ensureClassSchedule().find(x=>x.id===id);
+  const m = document.getElementById("schedModal");
+  if(!e || !m) return;
+  const v = x => m.querySelector(x).value;
+  const from = v("#schedChFrom"), dayOfWeek = Number(v("#schedChDay"));
+  const startTime = `${v("#schedChSH")}:${v("#schedChSM")}`, endTime = `${v("#schedChEH")}:${v("#schedChEM")}`;
+  const msg = t => { m.querySelector("#schedChMsg").textContent = t; };
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(from)) return msg("先選從哪天開始。");
+  if(startTime >= endTime) return msg("結束時間要晚於開始時間。");
+  if(e.from && from <= e.from) return msg(`這個時段是 ${md(e.from)} 才開始的，要選 ${md(e.from)} 以後的日期。`);
+  const prev = new Date(from + "T00:00:00"); prev.setDate(prev.getDate() - 1);
+  e.until = scheduleLocalDate(prev);
+  ensureClassSchedule().push({id:makeId(), schoolId:e.schoolId, classId:e.classId, ...(e.studentId ? {studentId:e.studentId} : {}), dayOfWeek, startTime, endTime, active:true, from});
+  m.remove();
+  saveState();
+  markDirty?.("課表改時間");
+  render();
+  try{ showToast(`從 ${md(from)} 起改成星期${SCHEDULE_WEEKDAY_NAMES[dayOfWeek]} ${startTime}`, {icon:"⏭ "}); }catch(err){}
 }
 
 function renderModeTemplateSettings(){
@@ -13261,7 +13389,11 @@ function st106School(){
   }catch(e){return null;}
 }
 function st106Students(){
-  try{return studentsByClass(classContext.classId) || [];}catch(e){return [];}
+  try{
+    const all = studentsByClass(classContext.classId) || [];
+    if(!classIsIndividual(classContext.classId) || __startIndShowAll === `${classContext.classId}|${classContext.date}`) return all;
+    return individualFocusStudents(classContext.classId, classContext.date, all);
+  }catch(e){return [];}
 }
 function st106CourseKey(){
   const term = state.currentTerm || document.getElementById("termSelect")?.value || classContext?.termId || "term";

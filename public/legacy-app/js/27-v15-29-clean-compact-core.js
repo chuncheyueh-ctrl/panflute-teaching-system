@@ -293,7 +293,7 @@
         <div class="v1529-header">
           <div>
             <div class="v1529-title">🎺 開始上課</div>
-            <div class="v1529-sub">${esc(s?.name || '未指定學校')}｜${esc(c?.name || '未指定課程')}｜${esc(date)}</div>
+            <div class="v1529-sub">${esc(s?.name || '未指定學校')}｜${esc(c?.name || '未指定課程')}｜${esc(date)}${(typeof startIndNoteHtml === 'function') ? startIndNoteHtml() : ''}</div>
           </div>
           <div class="v1529-head-actions">
             <button type="button" class="sync-theme v1529-theme" onclick="toggleThemeMode()" title="深色／淺色" aria-label="切換深色／淺色"><span class="theme-ico-light">🌙</span><span class="theme-ico-dark">☀️</span></button>
