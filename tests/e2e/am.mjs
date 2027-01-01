@@ -325,6 +325,67 @@ ok("「＋ 往後加 N 週」：從最後一堂（6/29）照課表往後排；�
 ok("行事曆點一天有「✂️ 刪除這天以後的日期」；先預覽只這班要刪幾個、點過名的 6/26 會留著；切「整間學校」把同校別班也列進來",r7i.trimBtn&&r7i.expDel>5&&r7i.trimBtn1===`刪除 ${r7i.expDel} 個日期`&&r7i.trimRows1.length===1&&/會留著：6\/26/.test(r7i.trimRows1[0])&&r7i.trimRows2.length>=2&&r7i.trimBtn2===`刪除 ${r7i.expDel+r7i.expDelB} 個日期`&&r7i.expDelB>0,r7i);
 ok("刪除後：這班 6/15 以後只剩點過名的 6/26，之前的不動；同校別班 6/15 以後清空；別校的班沒被動；被刪的考試標記拿掉、之前的留著；提醒刪了幾個、點過名的留著",JSON.stringify(r7i.after.a)==='["2028-06-26"]'&&r7i.after.aBefore===expA.filter(x=>x<="2028-06-15"&&x!=="2028-02-21").length&&r7i.after.b.length===0&&r7i.after.c3===0&&JSON.stringify(r7i.after.ex)==='{"2028-06-12":"期中考"}'&&new RegExp(`已刪除 6/15 以後的 ${r7i.expDel+r7i.expDelB} 個日期（點過名的 1 天留著）`).test(r7i.tTrim),r7i);
 
+// 7j. 調課（2027-01-01）：🔁 調到別天（只這班／同校這天所有班；考試日、記事一起搬；點過名、已經有課、放假、跨學期不能調）、行事曆與出席表標示、取消調課、連續調、補課改成調課、刪掉調過去的那天
+const r7j=JSON.parse(await d.ev(`const keepSpan=attCalSpan,keepMonth=attCalMonth,keepT=classContext.termId,keepS=JSON.stringify(state.classSchedule||[]),keepH=JSON.stringify(state.classHolidays||[]),keepN=JSON.stringify(state.calendarNotes||[]);
+const T="116-2";classContext.termId=T;classContext.classId=__cid;classContext.date="2028-03-06";attCalView="class";
+const toasts=[];const st=window.showToast;window.showToast=(m,o)=>{toasts.push(m)};
+state.classSchedule=[{id:"s1",classId:__cid,dayOfWeek:1},{id:"s2",classId:__cid2,dayOfWeek:1},{id:"s4",classId:__cid4,dayOfWeek:2},{id:"s3",classId:__cid3,dayOfWeek:1}];
+state.classHolidays=[{id:"h8",date:"2028-03-17",reason:"其他",note:"",scope:"all",exceptClassIds:[],classId:__cid,schoolId:""}];
+saveClassDates(T,__cid,["2028-03-06","2028-03-13","2028-03-20"]);saveClassDates(T,__cid2,["2028-03-06","2028-03-13"]);saveClassDates(T,__cid4,["2028-03-07"]);saveClassDates(T,__cid3,["2028-03-13"]);
+const key=c=>classDateKey(T,c);state.examDays=state.examDays||{};state.examDays[key(__cid)]={"2028-03-13":"期中考"};
+state.calendarNotes=[{id:"nC",date:"2028-03-13",text:"帶譜架",scope:"class",classId:__cid,createdAt:"1"},{id:"nA",date:"2028-03-13",text:"全校週會",scope:"all",classId:__cid,createdAt:"2"}];
+state.attendance.push({id:"tB",studentId:__ids[0],classId:__cid2,date:"2028-03-13",status:"present"});
+render();${W}200${E}
+const pb=()=>[...document.querySelectorAll("#attPop .att-pop-btn")].map(b=>b.innerText);
+const r={};attCalDayTap(document.querySelector(".att-cal-bar"),"2028-03-13");${W}80${E}r.pop1=pb();
+[...document.querySelectorAll("#attPop .att-pop-btn")].find(b=>/調到別天/.test(b.innerText)).click();${W}100${E}
+const m=document.getElementById("attModal");const inp=m.querySelector("#attMoveTo");const btn=m.querySelector(".att-modal-actions .btn.primary");
+const setTo=v=>{inp.value=v;inp.dispatchEvent(new Event("input",{bubbles:true}));return {rows:[...m.querySelectorAll(".att-move-list .att-trim-row")].map(x=>x.innerText.replace(/\\s+/g," ")),btn:btn.innerText,dis:btn.disabled}};
+r.hasScope=!!m.querySelector('input[name="attMoveScope"][value="school"]');r.scopeTxt=m.querySelector(".att-move-scope")?.innerText;r.exam=!!m.querySelector("#attMoveExam")?.checked;r.notes=m.querySelector(".att-move-opts")?.innerText;
+r.v0={btn:btn.innerText,dis:btn.disabled};r.vOk=setTo("2028-03-15");r.vHas=setTo("2028-03-20");r.vHol=setTo("2028-03-17");r.vOut=setTo("2028-09-01");r.vSame=setTo("2028-03-13");
+setTo("2028-03-15");m.querySelector('input[name="attMoveScope"][value="school"]').click();${W}30${E}
+r.vSch={rows:[...m.querySelectorAll(".att-move-list .att-trim-row")].map(x=>x.innerText.replace(/\\s+/g," ")),btn:btn.innerText};
+btn.click();${W}300${E}
+r.after={a:getClassDates(T,__cid),b:getClassDates(T,__cid2),c3:getClassDates(T,__cid3),moves:JSON.parse(JSON.stringify(state.classMoves[key(__cid)]||[])),ex:state.examDays[key(__cid)],nC:state.calendarNotes.find(n=>n.id==="nC").date,nA:state.calendarNotes.find(n=>n.id==="nA").date,dirty:syncStatus.dirty,t:toasts[toasts.length-1]};
+const c13=${calCell('"2028-03-13"')};r.cell13=c13.innerText.replace(/\\s+/g," ");const c15=document.querySelector('.att-cal-cell[data-date="2028-03-15"]');
+r.cell15={tag:c15.querySelector(".att-move-tag")?.innerText,txt:c15.innerText.replace(/\\s+/g," "),mk:!!c15.querySelector(".att-makeup-tag")};
+const th=document.querySelector('#attWrap th[data-date="2028-03-15"]');r.th={moved:th?.classList.contains("att-moved"),tag:th?.querySelector(".att-move-tag")?.innerText,mk:!!th?.querySelector(".att-makeup-tag"),title:th?.querySelector(".att-head")?.title,no13:!document.querySelector('#attWrap th[data-date="2028-03-13"]')};
+attCalView="school";render();${W}150${E}r.multi15=document.querySelector('.att-cal-cell[data-date="2028-03-15"]').innerHTML.includes('cal-mini mv">調<');r.multi13=document.querySelector('.att-cal-cell[data-date="2028-03-13"]').innerText.includes("↪3/15");
+attCalMultiTap(document.querySelector(".att-cal-bar"),"2028-03-13");${W}80${E}r.multiPop=document.getElementById("attPop").innerText.includes("調到 3/15");attClosePop();
+attCalView="class";render();${W}150${E}
+attCalDayTap(document.querySelector(".att-cal-bar"),"2028-03-13");${W}80${E}r.pop13=pb();r.sub13=document.querySelector("#attPop .att-pop-sub")?.innerText;attClosePop();
+attCalDayTap(document.querySelector(".att-cal-bar"),"2028-03-15");${W}80${E}r.pop15=pb();r.sub15=document.querySelector("#attPop .att-pop-sub")?.innerText;attClosePop();
+state.attendance.push({id:"tC",studentId:__ids[0],classId:__cid,date:"2028-03-15",status:"present"});const mid=state.classMoves[key(__cid)][0].id;attUndoMove(mid);r.undoRefused=/已經點過名，不能取消調課/.test(toasts[toasts.length-1])&&getClassDates(T,__cid).includes("2028-03-15");
+state.attendance=state.attendance.filter(a=>a.id!=="tC");
+attCalDayTap(document.querySelector(".att-cal-bar"),"2028-03-15");${W}80${E}[...document.querySelectorAll("#attPop .att-pop-btn")].find(b=>/取消調課/.test(b.innerText)).click();${W}200${E}
+r.undo={a:getClassDates(T,__cid),moves:(state.classMoves[key(__cid)]||[]).length,ex:state.examDays[key(__cid)],nC:state.calendarNotes.find(n=>n.id==="nC").date,t:toasts[toasts.length-1]};
+const go=(f,t)=>{attMoveDialog(f);const mm=document.getElementById("attModal");const i=mm.querySelector("#attMoveTo");i.value=t;i.dispatchEvent(new Event("input",{bubbles:true}));attMoveGo(f);};
+go("2028-03-13","2028-03-15");go("2028-03-15","2028-03-16");
+r.chain={a:getClassDates(T,__cid),moves:JSON.parse(JSON.stringify(state.classMoves[key(__cid)])).map(x=>[x.from,x.to,x.exam]),ex:state.examDays[key(__cid)]};
+attUndoMove(state.classMoves[key(__cid)][0].id);r.chainUndo=getClassDates(T,__cid);
+attAddExtraDate("2028-03-22");${W}100${E}r.mkBefore=attIsMakeup(T,__cid,"2028-03-22");
+attCalDayTap(document.querySelector(".att-cal-bar"),"2028-03-22");${W}80${E}r.pop22=pb();[...document.querySelectorAll("#attPop .att-pop-btn")].find(b=>/其實是調課/.test(b.innerText)).click();${W}100${E}
+const mm=document.getElementById("attModal");const fi=mm.querySelector("#attMoveFrom");const mb=mm.querySelector(".att-modal-actions .btn.primary");
+state.attendance.push({id:"tD",studentId:__ids[0],classId:__cid,date:"2028-03-06",status:"present"});
+fi.value="2028-03-06";fi.dispatchEvent(new Event("input",{bubbles:true}));r.markBad={txt:mm.querySelector(".att-move-list").innerText,dis:mb.disabled};
+fi.value="2028-03-20";fi.dispatchEvent(new Event("input",{bubbles:true}));r.markOk={txt:mm.querySelector(".att-move-list").innerText,dis:mb.disabled};mb.click();${W}200${E}
+r.mark={a:getClassDates(T,__cid),mv:attMoveTo(T,__cid,"2028-03-22")?.from,mk:attIsMakeup(T,__cid,"2028-03-22"),mkList:(state.makeupDates[key(__cid)]||[]).includes("2028-03-22")};
+attCalRemoveDate("2028-03-22");${W}100${E}r.dropped=!attMoveFrom(T,__cid,"2028-03-20")&&!getClassDates(T,__cid).includes("2028-03-22");
+attHeadTap(document.querySelector(".att-cal-bar"),"2028-03-06");${W}80${E}r.head=pb();attClosePop();
+state.attendance=state.attendance.filter(a=>!["tB","tD"].includes(a.id));[__cid,__cid2,__cid3,__cid4].forEach(c=>{delete state.classDateLists[key(c)];delete (state.hiddenDateLists||{})[key(c)];delete state.examDays[key(c)];delete state.classMoves[key(c)];delete (state.makeupDates||{})[key(c)];});
+state.classSchedule=JSON.parse(keepS);state.classHolidays=JSON.parse(keepH);state.calendarNotes=JSON.parse(keepN);window.showToast=st;classContext.termId=keepT;classContext.date=today();classContext.classId=__cid;attCalSpan=keepSpan;attCalMonth=keepMonth;saveState();render();${W}200${E}
+return JSON.stringify(r)`));
+ok("調課：行事曆點上課那天有「🔁 調到別天…」；對話框可選只這班或同校這天所有班；這天有考試日和這班的記事，預設一起搬",r7j.pop1.some(t=>/調到別天/.test(t))&&r7j.hasScope&&/這天的所有班（2 班）/.test(r7j.scopeTxt)&&r7j.exam&&/記事（1 則）/.test(r7j.notes),r7j);
+ok("調課預覽：沒選日期不能按；選好寫「3/13 → 3/15（星期三）」；已經有課、放假、跨學期、同一天都不能調",r7j.v0.dis&&r7j.vOk.rows[0].includes("3/13 → 3/15（星期三）")&&!r7j.vOk.dis&&/3\/20 已經有課/.test(r7j.vHas.rows[0])&&r7j.vHas.dis&&r7j.vHas.btn==="不能調"&&/3\/17 放假/.test(r7j.vHol.rows[0])&&/這學期裡/.test(r7j.vOut.rows[0])&&/一樣/.test(r7j.vSame.rows[0]),r7j);
+ok("同校所有班：點過名的那班列出「已經點過名，不能調」不動，其他班照調（按鈕寫調幾班）；別校的班不受影響",r7j.vSch.rows.length===2&&r7j.vSch.rows.some(x=>/已經點過名，不能調/.test(x))&&r7j.vSch.btn==="調 1 班"&&r7j.after.b.includes("2028-03-13")&&JSON.stringify(r7j.after.c3)==='["2028-03-13"]',r7j.vSch);
+ok("調好後：3/13 從出席表拿掉、3/15 加進來；記住從哪天調過來；考試日和這班的記事搬過去，「所有班」的記事不動；會上傳；提醒調到哪天",!r7j.after.a.includes("2028-03-13")&&r7j.after.a.includes("2028-03-15")&&r7j.after.moves.length===1&&r7j.after.moves[0].from==="2028-03-13"&&r7j.after.moves[0].to==="2028-03-15"&&JSON.stringify(r7j.after.ex)==='{"2028-03-15":"期中考"}'&&r7j.after.nC==="2028-03-15"&&r7j.after.nA==="2028-03-13"&&r7j.after.dirty&&/已把 3\/13 的課調到 3\/15/.test(r7j.after.t),r7j.after);
+ok("標示：行事曆原本那天寫「↪ 調到 3/15」、新的那天標「調」和「原 3/13」（不會變成「補」）；出席表日期標題標「調」、滑過寫原本哪天；看整間學校時也標「調」和「↪3/15」",/↪ 調到 3\/15/.test(r7j.cell13)&&r7j.cell15.tag==="調"&&/原 3\/13/.test(r7j.cell15.txt)&&!r7j.cell15.mk&&r7j.th.moved&&r7j.th.tag==="調"&&!r7j.th.mk&&/原本 3\/13/.test(r7j.th.title)&&r7j.th.no13&&r7j.multi15&&r7j.multi13&&r7j.multiPop,r7j);
+ok("點原本那天和新的那天都能「↩️ 取消調課」；新的那天已經點過名就不能取消",r7j.pop13.some(t=>/取消調課（3\/15 的課調回這天）/.test(t))&&/調到 3\/15/.test(r7j.sub13)&&r7j.pop15.some(t=>/取消調課（回到 3\/13）/.test(t))&&/調課（原本 3\/13）/.test(r7j.sub15)&&r7j.undoRefused,r7j);
+ok("取消調課：回到 3/13，考試日和記事搬回去，調課紀錄拿掉",r7j.undo.a.includes("2028-03-13")&&!r7j.undo.a.includes("2028-03-15")&&r7j.undo.moves===0&&JSON.stringify(r7j.undo.ex)==='{"2028-03-13":"期中考"}'&&r7j.undo.nC==="2028-03-13"&&/回到 3\/13/.test(r7j.undo.t),r7j.undo);
+ok("調過去的那天再調一次：還是一筆「原本 3/13 → 3/16」，取消就直接回到 3/13",r7j.chain.a.includes("2028-03-16")&&!r7j.chain.a.includes("2028-03-15")&&!r7j.chain.a.includes("2028-03-13")&&JSON.stringify(r7j.chain.moves)==='[["2028-03-13","2028-03-16","期中考"]]'&&JSON.stringify(r7j.chain.ex)==='{"2028-03-16":"期中考"}'&&r7j.chainUndo.includes("2028-03-13")&&!r7j.chainUndo.includes("2028-03-16"),r7j.chain);
+ok("以前用補課加的那天：「🔁 其實是調課」填原本哪天（點過名的不行；還在出席表上的會一起拿掉），之後標「調」不是「補」",r7j.mkBefore&&r7j.pop22.some(t=>/其實是調課/.test(t))&&/已經點過名/.test(r7j.markBad.txt)&&r7j.markBad.dis&&/現在還在出席表上，會一起拿掉/.test(r7j.markOk.txt)&&!r7j.markOk.dis&&!r7j.mark.a.includes("2028-03-20")&&r7j.mark.mv==="2028-03-20"&&!r7j.mark.mk&&!r7j.mark.mkList,r7j);
+ok("刪掉調過去的那天，調課紀錄一起拿掉；出席表日期標題的選單也有「🔁 調到別天」",r7j.dropped&&r7j.head.some(t=>/調到別天/.test(t)),r7j);
+
 // 8. 打開時捲到今天；點格子後捲動位置不跳走
 const r8=JSON.parse(await d.ev(`state.classHolidays=[];generateWeeklyClassDates(classContext.termId,__cid,__D("m70"),20);const tb=t=>[...document.querySelectorAll(".classroom-tabs button")].find(b=>b.innerText.trim()===t);tb("點名操作").click();${W}200${E}tb("出席表").click();${W}300${E}
 const w=document.getElementById("attWrap");const th=w.querySelector('th.att-today');const wr=w.getBoundingClientRect(),tr=th.getBoundingClientRect();

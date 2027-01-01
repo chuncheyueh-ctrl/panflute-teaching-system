@@ -148,7 +148,7 @@ function attHeadTap(btn, date){
   const future = date > today();
   const ex = attExamName(classContext.termId, cid, date);
   attOpenPop(btn, `
-    <div class="att-pop-title">${escapeHtml(date)}（星期${SCHEDULE_WEEKDAY_NAMES[attWeekday(date)] || ""}）${ex ? `<div class="att-pop-exam">📝 ${escapeHtml(ex)}</div>` : ""}</div>
+    <div class="att-pop-title">${escapeHtml(date)}（星期${SCHEDULE_WEEKDAY_NAMES[attWeekday(date)] || ""}）${(() => { const mv = attMoveTo(classContext.termId, cid, date); return mv ? `<div class="att-pop-sub">調課（原本 ${escapeHtml(attMd(mv.from))}）</div>` : ""; })()}${ex ? `<div class="att-pop-exam">📝 ${escapeHtml(ex)}</div>` : ""}</div>
     <div class="att-pop-col">
       ${unset && !future ? `<button class="att-pop-btn status-present" onclick="attAllPresent('${date}')">✓ 全班到齊（${unset} 人還沒點）</button>` : ""}
       ${!unset ? `<div class="small-muted">這天全班都點過名了</div>` : ""}
@@ -157,6 +157,7 @@ function attHeadTap(btn, date){
       ${ex ? `<button class="att-pop-btn" onclick="attClearExamDay('${date}')">取消考試日</button>` : ""}
       ${attNotesPopHtml(cid, date)}
       <button class="att-pop-btn att-pop-hol" onclick="attHolidayDialog('${date}')">🏖 這天放假…</button>
+      ${attMoveBtnsHtml(classContext.termId, cid, date, true)}
       <button class="att-pop-btn att-pop-clear" onclick="attCalRemoveDate('${date}')">🗑 刪除這個日期</button>
       <button class="att-pop-btn att-pop-trim" onclick="attTrimAfterDialog('${date}')">✂️ 刪除這天以後的日期</button>
     </div>`);
@@ -208,6 +209,7 @@ function attClearExamDay(date){
 function attIsAttended(st){ return st === "present" || st === "late"; }
 /* 這天是補課／加課嗎：用「＋ 加這天」加的，或這班有排課表、但那天不是課表上的星期幾 */
 function attIsMakeup(termId, classId, date){
+  if(attMoveTo(termId, classId, date)) return false;   /* 調課搬過來的那天標「調」，不算補課 */
   if((state.makeupDates?.[classDateKey(termId, classId)] || []).includes(date)) return true;
   let days = [];
   try{ days = ensureClassSchedule().filter(e => e && e.active !== false && e.classId === classId).map(e => Number(e.dayOfWeek)); }catch(e){}
@@ -228,6 +230,219 @@ function attAddExtraDate(date){
   render();
   try{ markDirty("補課日期"); }catch(e){}
   showToast(`已加入 ${md}，出席表多了那一欄`, {icon:"✅ "});
+}
+/* ---------- 2027-01-01 調課：把一堂課搬到別天（原本那天拿掉、新的那天加進來，記得是從哪天調過來的） ----------
+   state.classMoves[classDateKey] = [{id, from, to, at, exam, noteIds}] */
+function attMoves(termId, classId){
+  if(!state.classMoves || typeof state.classMoves !== "object") state.classMoves = {};
+  const list = state.classMoves[classDateKey(termId, classId)];
+  return Array.isArray(list) ? list : [];
+}
+function attMoveTo(termId, classId, date){ return attMoves(termId, classId).find(m => m && m.to === date) || null; }
+function attMoveFrom(termId, classId, date){ return attMoves(termId, classId).find(m => m && m.from === date) || null; }
+/* 這班這天能不能調（給預覽用）：回傳不能調的原因，可以調就回傳空字串 */
+function attMoveProblem(termId, classId, from, to){
+  const [a, b] = attTermRange(termId);
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(to || "")) return "先選新的日期";
+  if(to === from) return "新的日期跟原本一樣";
+  if(to < a || to > b) return "新的日期要在這學期裡";
+  if(attHasAttendance(classId, from)) return `${attMd(from)} 已經點過名，不能調`;
+  const dates = getClassDates(termId, classId);
+  if(!dates.includes(from)) return `${attMd(from)} 沒有課`;
+  if(dates.includes(to)) return `${attMd(to)} 已經有課`;
+  if(attHolidayOn(classId, to)) return `${attMd(to)} 放假`;
+  return "";
+}
+function attDateHide(termId, classId, date){
+  const key = classDateKey(termId, classId);
+  if(!state.classDateLists) state.classDateLists = {};
+  if(!state.hiddenDateLists) state.hiddenDateLists = {};
+  state.classDateLists[key] = (state.classDateLists[key] || []).filter(d => d !== date);
+  state.hiddenDateLists[key] = [...new Set([...(state.hiddenDateLists[key] || []), date])];
+  if(state.makeupDates?.[key]) state.makeupDates[key] = state.makeupDates[key].filter(d => d !== date);
+}
+function attDateShow(termId, classId, date){
+  const key = classDateKey(termId, classId);
+  if(!state.classDateLists) state.classDateLists = {};
+  if(!state.hiddenDateLists) state.hiddenDateLists = {};
+  state.hiddenDateLists[key] = (state.hiddenDateLists[key] || []).filter(d => d !== date);
+  state.classDateLists[key] = [...new Set([...(state.classDateLists[key] || []), date])].sort();
+}
+/* 真的搬：考試日、只有這班的記事照選項一起搬 */
+function attDoMove(termId, classId, from, to, opt){
+  const key = classDateKey(termId, classId);
+  const prev = attMoveTo(termId, classId, from);   /* 已經是調過來的那天又再調：接著改那一筆，原本那天不變 */
+  attDateHide(termId, classId, from);
+  attDateShow(termId, classId, to);
+  let exam = "";
+  if(opt?.exam && state.examDays?.[key]?.[from]){
+    const e = {...state.examDays[key]}; exam = e[from]; e[to] = exam; delete e[from]; state.examDays[key] = e;
+  }
+  const noteIds = [];
+  if(opt?.notes) attNotesList().forEach(n => { if(n && n.scope !== "all" && n.classId === classId && n.date === from){ n.date = to; noteIds.push(n.id); } });
+  if(prev){
+    prev.to = to;
+    if(exam) prev.exam = exam;
+    prev.noteIds = [...new Set([...(prev.noteIds || []), ...noteIds])];
+  }else{
+    if(!Array.isArray(state.classMoves[key])) state.classMoves[key] = [];
+    state.classMoves[key].push({id:makeId(), from, to, at:new Date().toISOString(), exam, noteIds});
+  }
+  if(classId === classContext.classId && classContext.date === from) classContext.date = to;
+}
+function attMoveClasses(scope, from){
+  const tid = classContext.termId, cid = classContext.classId, sid = attClassSchoolId(cid);
+  if(scope !== "school") return activeClasses().filter(c => c.id === cid);
+  return activeClasses().filter(c => c.schoolId === sid && (c.id === cid || getClassDates(tid, c.id).includes(from)));
+}
+function attMoveDialog(from){
+  attClosePop();
+  const tid = classContext.termId, cid = classContext.classId, sid = attClassSchoolId(cid);
+  const others = activeClasses().filter(c => c.schoolId === sid && c.id !== cid && getClassDates(tid, c.id).includes(from)).length;
+  const ex = attExamName(tid, cid, from);
+  const nNotes = attNotesList().filter(n => n && n.scope !== "all" && n.classId === cid && n.date === from).length;
+  const m = document.createElement("div");
+  m.id = "attModal";
+  m.className = "att-modal";
+  m.innerHTML = `
+    <div class="att-modal-box" role="dialog" aria-label="調課">
+      <h3>🔁 把 ${escapeHtml(attMd(from))}（星期${SCHEDULE_WEEKDAY_NAMES[attWeekday(from)] || ""}）的課調到別天</h3>
+      <div class="small-muted">原本那天會從出席表拿掉，新的那天加進來並標「調」。之後可以「↩️ 取消調課」改回來。</div>
+      <label class="att-move-date">調到 <input id="attMoveTo" type="date" value=""></label>
+      ${others ? `<div class="att-remind-opts att-move-scope" role="radiogroup">
+        <label><input type="radio" name="attMoveScope" value="class" checked> 只有這班</label>
+        <label><input type="radio" name="attMoveScope" value="school"> ${escapeHtml(schoolName(sid))}這天的所有班（${others + 1} 班）</label>
+      </div>` : ""}
+      ${ex || nNotes ? `<div class="att-move-opts">
+        ${ex ? `<label><input type="checkbox" id="attMoveExam" checked> 📝 考試日（${escapeHtml(ex)}）一起搬過去</label>` : ""}
+        ${nNotes ? `<label><input type="checkbox" id="attMoveNotes" checked> 📌 這班這天的記事（${nNotes} 則）一起搬過去</label>` : ""}
+      </div>` : ""}
+      <div class="att-move-list"></div>
+      <div class="att-modal-actions">
+        <button class="btn ghost" onclick="attClosePop()">取消</button>
+        <button class="btn primary" onclick="attMoveGo('${from}')">調課</button>
+      </div>
+    </div>`;
+  const redo = () => {
+    const to = m.querySelector("#attMoveTo").value;
+    const scope = m.querySelector('input[name="attMoveScope"]:checked')?.value || "class";
+    const rows = attMoveClasses(scope, from).map(c => ({c, p:attMoveProblem(tid, c.id, from, to)}));
+    const okN = rows.filter(r => !r.p).length;
+    m.querySelector(".att-move-list").innerHTML = to ? rows.map(r => `<div class="att-trim-row ${r.p ? "is-skip" : ""}"><b>${escapeHtml(r.c.name)}</b>${r.p ? `<span class="att-move-bad">${escapeHtml(r.p)}</span>` : `${escapeHtml(attMd(from))} → ${escapeHtml(attMd(to))}（星期${SCHEDULE_WEEKDAY_NAMES[attWeekday(to)] || ""}）`}</div>`).join("") : "";
+    const b = m.querySelector(".att-modal-actions .btn.primary");
+    b.disabled = !okN; b.textContent = !to ? "調課" : okN ? (rows.length > 1 ? `調 ${okN} 班` : "調課") : "不能調";
+  };
+  m.addEventListener("change", redo);
+  m.addEventListener("input", redo);
+  m.addEventListener("pointerdown", ev => { if(ev.target === m) attClosePop(); });
+  document.body.appendChild(m);
+  redo();
+}
+function attMoveGo(from){
+  const m = document.getElementById("attModal");
+  if(!m) return;
+  const tid = classContext.termId;
+  const to = m.querySelector("#attMoveTo").value;
+  const scope = m.querySelector('input[name="attMoveScope"]:checked')?.value || "class";
+  const opt = {exam:m.querySelector("#attMoveExam")?.checked !== false, notes:m.querySelector("#attMoveNotes")?.checked !== false};
+  const list = attMoveClasses(scope, from).filter(c => !attMoveProblem(tid, c.id, from, to));
+  attClosePop();
+  if(!list.length) return;
+  list.forEach(c => attDoMove(tid, c.id, from, to, c.id === classContext.classId ? opt : {exam:opt.exam, notes:opt.notes}));
+  saveState();
+  try{ markDirty("調課"); }catch(e){}
+  render();
+  try{ showToast(`已把 ${attMd(from)} 的課調到 ${attMd(to)}${list.length > 1 ? `（${list.length} 班）` : ""}`, {icon:"🔁 "}); }catch(e){}
+}
+/* 取消調課：新的那天拿掉、原本那天加回來；一起搬的考試日和記事搬回去 */
+function attUndoMove(moveId){
+  attClosePop();
+  const tid = classContext.termId, cid = classContext.classId, key = classDateKey(tid, cid);
+  const list = attMoves(tid, cid), rec = list.find(x => x.id === moveId);
+  if(!rec) return;
+  if(attHasAttendance(cid, rec.to)) return showToast(`${attMd(rec.to)} 已經點過名，不能取消調課`, {icon:"⚠️ "});
+  attDateHide(tid, cid, rec.to);
+  attDateShow(tid, cid, rec.from);
+  if(rec.exam && state.examDays?.[key]?.[rec.to] === rec.exam){ const e = {...state.examDays[key]}; e[rec.from] = rec.exam; delete e[rec.to]; state.examDays[key] = e; }
+  attNotesList().forEach(n => { if(n && (rec.noteIds || []).includes(n.id) && n.date === rec.to) n.date = rec.from; });
+  state.classMoves[key] = list.filter(x => x !== rec);
+  if(classContext.date === rec.to) classContext.date = rec.from;
+  saveState();
+  try{ markDirty("調課"); }catch(e){}
+  render();
+  try{ showToast(`已取消調課，回到 ${attMd(rec.from)}`, {icon:"↩️ "}); }catch(e){}
+}
+/* 以前用「補課」加的那天，其實是調課：補上原本是哪天 */
+function attMarkMovedDialog(to){
+  attClosePop();
+  const tid = classContext.termId, cid = classContext.classId;
+  const m = document.createElement("div");
+  m.id = "attModal";
+  m.className = "att-modal";
+  m.innerHTML = `
+    <div class="att-modal-box" role="dialog" aria-label="改成調課">
+      <h3>🔁 ${escapeHtml(attMd(to))} 其實是調課</h3>
+      <div class="small-muted">填原本上課的那天。${escapeHtml(attMd(to))} 會改標「調」，原本那天如果還在出席表上會一起拿掉。</div>
+      <label class="att-move-date">原本是 <input id="attMoveFrom" type="date" value=""></label>
+      <div class="att-move-list"></div>
+      <div class="att-modal-actions">
+        <button class="btn ghost" onclick="attClosePop()">取消</button>
+        <button class="btn primary" onclick="attMarkMoved('${to}')">改成調課</button>
+      </div>
+    </div>`;
+  const problem = from => {
+    const [a, b] = attTermRange(tid);
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(from || "")) return "先選原本的日期";
+    if(from === to) return "跟調過去的日期一樣";
+    if(from < a || from > b) return "原本的日期要在這學期裡";
+    if(attHasAttendance(cid, from)) return `${attMd(from)} 已經點過名，不能當成調走的那天`;
+    if(attMoveFrom(tid, cid, from)) return `${attMd(from)} 已經調到別天了`;
+    return "";
+  };
+  const redo = () => {
+    const from = m.querySelector("#attMoveFrom").value, p = problem(from);
+    const inList = from && getClassDates(tid, cid).includes(from);
+    m.querySelector(".att-move-list").innerHTML = from ? `<div class="att-trim-row ${p ? "is-skip" : ""}">${p ? `<span class="att-move-bad">${escapeHtml(p)}</span>` : `${escapeHtml(attMd(from))} → ${escapeHtml(attMd(to))}${inList ? `<span class="att-trim-kept">${escapeHtml(attMd(from))} 現在還在出席表上，會一起拿掉</span>` : ""}`}</div>` : "";
+    m.querySelector(".att-modal-actions .btn.primary").disabled = !!p;
+  };
+  m.addEventListener("input", redo);
+  m.addEventListener("change", redo);
+  m.addEventListener("pointerdown", ev => { if(ev.target === m) attClosePop(); });
+  m.__problem = problem;
+  document.body.appendChild(m);
+  redo();
+}
+function attMarkMoved(to){
+  const m = document.getElementById("attModal");
+  if(!m) return;
+  const tid = classContext.termId, cid = classContext.classId, key = classDateKey(tid, cid);
+  const from = m.querySelector("#attMoveFrom").value;
+  if(m.__problem(from)) return;
+  attClosePop();
+  if(getClassDates(tid, cid).includes(from)) attDateHide(tid, cid, from);
+  if(state.makeupDates?.[key]) state.makeupDates[key] = state.makeupDates[key].filter(d => d !== to);
+  if(!state.classMoves || typeof state.classMoves !== "object") state.classMoves = {};
+  if(!Array.isArray(state.classMoves[key])) state.classMoves[key] = [];
+  state.classMoves[key].push({id:makeId(), from, to, at:new Date().toISOString(), exam:"", noteIds:[]});
+  saveState();
+  try{ markDirty("調課"); }catch(e){}
+  render();
+  try{ showToast(`${attMd(to)} 改成調課（原本 ${attMd(from)}）`, {icon:"🔁 "}); }catch(e){}
+}
+/* 刪掉日期時，調過去的那天被刪了就把那筆調課紀錄一起拿掉 */
+function attDropMovesTo(termId, classId, dates){
+  const key = classDateKey(termId, classId), list = attMoves(termId, classId);
+  if(list.some(x => dates.includes(x.to))) state.classMoves[key] = list.filter(x => !dates.includes(x.to));
+}
+/* 日期選單裡調課相關的按鈕（行事曆和出席表日期標題共用） */
+function attMoveBtnsHtml(termId, classId, date, isClass){
+  const to = attMoveTo(termId, classId, date), away = attMoveFrom(termId, classId, date);
+  const btns = [];
+  if(isClass && to) btns.push(`<button class="att-pop-btn" onclick="attUndoMove('${to.id}')">↩️ 取消調課（回到 ${escapeHtml(attMd(to.from))}）</button>`);
+  if(isClass) btns.push(`<button class="att-pop-btn att-pop-move" onclick="attMoveDialog('${date}')">🔁 調到別天…</button>`);
+  if(isClass && !to && attIsMakeup(termId, classId, date)) btns.push(`<button class="att-pop-btn" onclick="attMarkMovedDialog('${date}')">🔁 其實是調課（填原本是哪天）</button>`);
+  if(!isClass && away) btns.push(`<button class="att-pop-btn" onclick="attUndoMove('${away.id}')">↩️ 取消調課（${escapeHtml(attMd(away.to))} 的課調回這天）</button>`);
+  return btns.join("");
 }
 function attHolidayDialog(date, holidayId){
   attClosePop();
@@ -362,11 +577,12 @@ function attCalMultiInfo(termId, view){
 function attCalMultiDay(info, termId, d){
   const hols = new Map();
   info.forEach(x => { const h = x.hols.get(d); if(h){ const e = hols.get(h.id) || {h, n:0}; e.n++; hols.set(h.id, e); } });
-  const items = info.filter(x => x.dates.has(d) && !x.hols.has(d)).map(x => ({...x, ex:x.exams[d] || "", mk:attIsMakeup(termId, x.c.id, d)}));
+  const items = info.filter(x => x.dates.has(d) && !x.hols.has(d)).map(x => ({...x, ex:x.exams[d] || "", mk:attIsMakeup(termId, x.c.id, d), mv:!!attMoveTo(termId, x.c.id, d)}));
+  const away = info.filter(x => !x.dates.has(d) && attMoveFrom(termId, x.c.id, d)).map(x => ({...x, to:attMoveFrom(termId, x.c.id, d).to}));
   const ids = new Set(info.map(x => x.c.id));
   const notes = (Array.isArray(state.calendarNotes) ? state.calendarNotes : []).filter(n => n && n.date === d && (n.scope === "all" || ids.has(n.classId)))
     .sort((a, b) => (a.scope === "all") - (b.scope === "all") || String(a.createdAt || "").localeCompare(String(b.createdAt || "")));
-  return {hols:[...hols.values()], items, notes};
+  return {hols:[...hols.values()], items, notes, away};
 }
 function attCalSwitchClass(classId){
   const c = findById(state.classes || [], classId);
@@ -387,6 +603,7 @@ function attCalMultiTap(btn, date){
     <div class="att-pop-title">${escapeHtml(attMd(date))}（星期${SCHEDULE_WEEKDAY_NAMES[attWeekday(date)] || ""}）<div class="att-pop-sub">${escapeHtml(attCalViewLabel(attCalView))}・${day.items.length ? `${day.items.length} 班上課` : "沒有班上課"}</div></div>
     <div class="att-pop-col">
       ${day.hols.map(({h, n}) => `<div class="att-pop-holline">🏖 ${escapeHtml(attHolidayLabel(h))}<small>${n} 班停課・${escapeHtml(attScopeText(h))}</small></div>`).join("")}
+      ${day.away.map(x => `<div class="att-pop-holline">↪ ${escapeHtml(x.c.name)} 調到 ${escapeHtml(attMd(x.to))}${showSchool ? `<small>${escapeHtml(schoolName(x.c.schoolId))}</small>` : ""}</div>`).join("")}
       ${day.items.map(x => `<button class="att-pop-btn att-pop-cls" onclick="attCalSwitchClass('${x.c.id}')"><span class="att-cls-dot" style="background:${x.color}"></span><span class="att-pop-cls-name">${escapeHtml(x.c.name)}${showSchool ? `<small>${escapeHtml(schoolName(x.c.schoolId))}</small>` : ""}</span>${x.mk ? `<span class="att-makeup-tag">補</span>` : ""}${x.ex ? `<span class="att-exam-tag">📝 ${escapeHtml(x.ex)}</span>` : ""}<span class="att-pop-go">切到這班 ›</span></button>`).join("")}
       ${attNotesPopHtml(classContext.classId, date, day.notes, "all")}
     </div>`);
@@ -505,9 +722,10 @@ function attCalDayTap(btn, date){
   const h = attHasAttendance(cid, date) ? null : attHolidayOn(cid, date);
   const ex = attExamName(tid, cid, date);
   const mk = isClass && attIsMakeup(tid, cid, date);
+  const mvTo = isClass && attMoveTo(tid, cid, date), mvAway = !isClass && attMoveFrom(tid, cid, date);
   const head = `<div class="att-pop-title">${escapeHtml(attMd(date))}（星期${SCHEDULE_WEEKDAY_NAMES[attWeekday(date)] || ""}）${
     h ? `<div class="att-pop-sub">🏖 ${escapeHtml(attHolidayLabel(h))}・${escapeHtml(attScopeText(h))}</div>`
-      : isClass ? `<div class="att-pop-sub">${mk ? "補課" : "上課日"}</div>` : `<div class="att-pop-sub">沒有課</div>`}${ex ? `<div class="att-pop-exam">📝 ${escapeHtml(ex)}</div>` : ""}</div>`;
+      : isClass ? `<div class="att-pop-sub">${mvTo ? `調課（原本 ${escapeHtml(attMd(mvTo.from))}）` : mk ? "補課" : "上課日"}</div>` : `<div class="att-pop-sub">${mvAway ? `沒有課・↪ 調到 ${escapeHtml(attMd(mvAway.to))}` : "沒有課"}</div>`}${ex ? `<div class="att-pop-exam">📝 ${escapeHtml(ex)}</div>` : ""}</div>`;
   let acts = "";
   if(h){
     acts = `<button class="att-pop-btn" onclick="attHolidayDialog('${date}','${h.id}')">✏️ 修改放假</button>
@@ -516,6 +734,7 @@ function attCalDayTap(btn, date){
   }else{
     acts = `${isClass ? `<button class="att-pop-btn" onclick="attCalGoColumn('${date}')">👉 到出席表這一欄</button>`
                       : `<button class="att-pop-btn status-present" onclick="attClosePop();attAddExtraDate('${date}')">＋ 加成上課日（補課）</button>`}
+      ${attMoveBtnsHtml(tid, cid, date, isClass)}
       <button class="att-pop-btn att-pop-exam-btn" onclick="attSetExamDay('${date}')">📝 ${ex ? "改考試名稱" : "標成考試日"}</button>
       ${ex ? `<button class="att-pop-btn" onclick="attClearExamDay('${date}')">取消考試日</button>` : ""}
       <button class="att-pop-btn att-pop-hol" onclick="attHolidayDialog('${date}')">🏖 這天放假…</button>
@@ -531,6 +750,7 @@ function attCalRemoveDate(date){
   if(n && !confirm(`${attMd(date)} 已經有 ${n} 位學生的點名紀錄。\n\n確定刪除這個日期？出席表會拿掉這一欄（點名紀錄還留著，之後加回這天就會出現）。`)) return;
   const key = classDateKey(classContext.termId, cid);
   if(state.examDays?.[key]?.[date]){ const m = {...state.examDays[key]}; delete m[date]; state.examDays[key] = m; }   /* 考試標記一起拿掉 */
+  attDropMovesTo(classContext.termId, cid, [date]);
   removeClassDate(classContext.termId, cid, date);
   try{ markDirty("上課日期"); }catch(e){}
   try{ showToast(`已刪除 ${attMd(date)}，出席表少了那一欄`, {icon:"🗑 "}); }catch(e){}
@@ -554,17 +774,18 @@ function attSchoolShort(schoolId){
 }
 /* 2026-12-12 多班的格子：平常上課只寫「● N 班上課」，特別的事（放假、補課、考試、記事）才一條一條列出來 */
 function attCalMultiCell(info, termId, d, day, now){
-  const {hols, items, notes} = attCalMultiDay(info, termId, d);
+  const {hols, items, notes, away} = attCalMultiDay(info, termId, d);
   const showSchool = attCalView === "all";
-  const special = items.filter(x => x.mk || x.ex);
+  const special = items.filter(x => x.mk || x.ex || x.mv);
   const lines = [
     ...(items.length ? [`<span class="cal-tag cal-class">● ${items.length} 班上課</span>`] : []),
     ...hols.map(({h, n}) => `<span class="cal-tag cal-hol">🏖 ${escapeHtml(h.reason)}${info.length > 1 ? ` ${n}班` : ""}</span>`),
-    ...special.map(x => `<span class="cal-cls" style="--dot:${x.color}" title="${escapeHtml((showSchool ? schoolName(x.c.schoolId) + " " : "") + x.c.name + (x.ex ? " " + x.ex : ""))}">${showSchool ? `<i>${escapeHtml(attSchoolShort(x.c.schoolId))}</i>` : ""}${escapeHtml(x.c.name)}${x.mk ? `<b class="cal-mini mk">補</b>` : ""}${x.ex ? `<b class="cal-mini ex">考</b>` : ""}</span>`),
+    ...special.map(x => `<span class="cal-cls" style="--dot:${x.color}" title="${escapeHtml((showSchool ? schoolName(x.c.schoolId) + " " : "") + x.c.name + (x.ex ? " " + x.ex : ""))}">${showSchool ? `<i>${escapeHtml(attSchoolShort(x.c.schoolId))}</i>` : ""}${escapeHtml(x.c.name)}${x.mv ? `<b class="cal-mini mv">調</b>` : x.mk ? `<b class="cal-mini mk">補</b>` : ""}${x.ex ? `<b class="cal-mini ex">考</b>` : ""}</span>`),
+    ...away.map(x => `<span class="cal-cls is-away" style="--dot:${x.color}" title="${escapeHtml(x.c.name + " 調到 " + attMd(x.to))}">${showSchool ? `<i>${escapeHtml(attSchoolShort(x.c.schoolId))}</i>` : ""}${escapeHtml(x.c.name)}<b class="cal-mini mv">↪${escapeHtml(attMd(x.to))}</b></span>`),
     ...notes.map(n => `<span class="cal-note ${n.scope === "all" ? "is-all" : ""}">${Number(n.remindDays) > 0 ? "🔔" : "📌"} ${escapeHtml(n.text)}</span>`)
   ];
   const max = 4;
-  const label = [attMd(d), ...hols.map(({h}) => `放假 ${attHolidayLabel(h)}`), ...items.map(x => `${x.c.name}上課${x.ex ? ` 考試 ${x.ex}` : ""}${x.mk ? " 補課" : ""}`), ...notes.map(n => `記事 ${n.text}`)].join("，");
+  const label = [attMd(d), ...hols.map(({h}) => `放假 ${attHolidayLabel(h)}`), ...items.map(x => `${x.c.name}上課${x.ex ? ` 考試 ${x.ex}` : ""}${x.mv ? " 調課" : x.mk ? " 補課" : ""}`), ...away.map(x => `${x.c.name}調到 ${attMd(x.to)}`), ...notes.map(n => `記事 ${n.text}`)].join("，");
   return `<button type="button" class="att-cal-cell is-multi ${items.length ? "is-class" : ""} ${hols.length && !items.length ? "is-hol" : ""} ${items.some(x => x.ex) ? "is-exam" : ""} ${d === now ? "is-today" : ""} ${d < now ? "is-past" : ""}" data-date="${d}" aria-label="${escapeHtml(label)}" onclick="attCalDayTap(this,'${d}')">
     <span class="cal-num">${day}</span>${lines.slice(0, max).join("")}${lines.length > max ? `<span class="cal-more">＋${lines.length - max}</span>` : ""}
   </button>`;
@@ -605,9 +826,15 @@ function attCalendarHtml(termId, cid, dates, N){
     const came = marked ? students.filter(s => attIsAttended(attendanceStatus(s.id, cid, d))).length : 0;
     const tags = [];
     if(h) tags.push(`<span class="cal-tag cal-hol">🏖 ${escapeHtml(h.reason)}</span>`);
-    else if(isClass) tags.push(`<span class="cal-tag cal-class">${marked ? `● ${came}/${N}` : "● 上課"}</span>${attIsMakeup(termId, cid, d) ? `<span class="att-makeup-tag">補</span>` : ""}`);
+    else if(isClass){
+      const mv = attMoveTo(termId, cid, d);
+      tags.push(`<span class="cal-tag cal-class">${marked ? `● ${came}/${N}` : "● 上課"}</span>${mv ? `<span class="att-move-tag">調</span><span class="cal-move-src">原 ${escapeHtml(attMd(mv.from))}</span>` : attIsMakeup(termId, cid, d) ? `<span class="att-makeup-tag">補</span>` : ""}`);
+    }else{
+      const away = attMoveFrom(termId, cid, d);
+      if(away) tags.push(`<span class="cal-tag cal-moved">↪ 調到 ${escapeHtml(attMd(away.to))}</span>`);
+    }
     if(ex) tags.push(`<span class="cal-tag cal-exam">📝 ${escapeHtml(ex)}</span>`);
-    const label = [attMd(d), h ? `放假 ${attHolidayLabel(h)}` : isClass ? "上課" : "", ex ? `考試 ${ex}` : "", ...notes.map(n => `記事 ${n.text}`)].filter(Boolean).join("，");
+    const label = [attMd(d), h ? `放假 ${attHolidayLabel(h)}` : isClass ? (attMoveTo(termId, cid, d) ? "調課" : "上課") : (attMoveFrom(termId, cid, d) ? `調到 ${attMd(attMoveFrom(termId, cid, d).to)}` : ""), ex ? `考試 ${ex}` : "", ...notes.map(n => `記事 ${n.text}`)].filter(Boolean).join("，");
     cells.push(`<button type="button" class="att-cal-cell ${isClass && !h ? "is-class" : ""} ${h ? "is-hol" : ""} ${ex ? "is-exam" : ""} ${d === now ? "is-today" : ""} ${d < now ? "is-past" : ""}" data-date="${d}" aria-label="${escapeHtml(label)}" onclick="attCalDayTap(this,'${d}')">
       <span class="cal-num">${day}</span>${tags.join("")}
       ${notes.slice(0, 2).map(n => `<span class="cal-note ${n.scope === "all" ? "is-all" : ""}">${Number(n.remindDays) > 0 ? "🔔" : "📌"} ${escapeHtml(n.text)}</span>`).join("")}${notes.length > 2 ? `<span class="cal-more">＋${notes.length - 2}</span>` : ""}
@@ -833,6 +1060,7 @@ function attTrimAfter(date){
     state.hiddenDateLists[key] = [...new Set([...(state.hiddenDateLists[key] || []), ...p.del])];
     if(state.makeupDates?.[key]) state.makeupDates[key] = state.makeupDates[key].filter(d => !p.del.includes(d));
     if(state.examDays?.[key]){ const e = {...state.examDays[key]}; p.del.forEach(d => delete e[d]); state.examDays[key] = e; }
+    attDropMovesTo(tid, p.c.id, p.del);
     if(p.c.id === classContext.classId && p.del.includes(classContext.date)) classContext.date = date;
     n += p.del.length;
   });
@@ -998,9 +1226,9 @@ function renderClassroomAttendanceTable(students){
     const h = holByDate.get(d);
     const cls = `${d === now ? "att-today" : ""} ${d > now ? "att-future" : ""} ${h ? "att-hol-head" : ""}`;
     if(h) return `<th class="${cls}" data-date="${d}"><button class="att-head" onclick="attHolidayTap(this,'${h.id}')">${escapeHtml(d.slice(5))}<small>🏖 放假</small></button></th>`;
-    const mk = attIsMakeup(termId, cid, d), ex = attExamName(termId, cid, d), notes = attNotesFor(cid, d);
-    const tip = [ex, attNotesTitle(notes)].filter(Boolean).join("\n");
-    return `<th class="${cls} ${mk ? "att-makeup" : ""} ${ex ? "att-exam" : ""}" data-date="${d}"><button class="att-head" onclick="attHeadTap(this,'${d}')" ${tip ? `title="${escapeHtml(tip)}"` : ""}>${escapeHtml(d.slice(5))}<small>${d === now ? "今天" : "星期" + (SCHEDULE_WEEKDAY_NAMES[attWeekday(d)] || "")}</small>${mk || ex || notes.length ? `<span class="att-tags">${mk ? `<span class="att-makeup-tag" title="補課／加課">補</span>` : ""}${ex ? `<span class="att-exam-tag">考</span>` : ""}${notes.length ? `<span class="att-note-tag" title="${escapeHtml(attNotesTitle(notes))}">📌</span>` : ""}</span>` : ""}</button></th>`;
+    const mk = attIsMakeup(termId, cid, d), ex = attExamName(termId, cid, d), notes = attNotesFor(cid, d), mv = attMoveTo(termId, cid, d);
+    const tip = [mv ? `調課（原本 ${attMd(mv.from)}）` : "", ex, attNotesTitle(notes)].filter(Boolean).join("\n");
+    return `<th class="${cls} ${mk ? "att-makeup" : ""} ${mv ? "att-moved" : ""} ${ex ? "att-exam" : ""}" data-date="${d}"><button class="att-head" onclick="attHeadTap(this,'${d}')" ${tip ? `title="${escapeHtml(tip)}"` : ""}>${escapeHtml(d.slice(5))}<small>${d === now ? "今天" : "星期" + (SCHEDULE_WEEKDAY_NAMES[attWeekday(d)] || "")}</small>${mk || mv || ex || notes.length ? `<span class="att-tags">${mv ? `<span class="att-move-tag" title="調課（原本 ${escapeHtml(attMd(mv.from))}）">調</span>` : ""}${mk ? `<span class="att-makeup-tag" title="補課／加課">補</span>` : ""}${ex ? `<span class="att-exam-tag">考</span>` : ""}${notes.length ? `<span class="att-note-tag" title="${escapeHtml(attNotesTitle(notes))}">📌</span>` : ""}</span>` : ""}</button></th>`;
   };
   const bodyCell = (s, d, ri) => {
     const h = holByDate.get(d);

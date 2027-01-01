@@ -5496,3 +5496,25 @@ body.dark-mode button.tag-stat small.is-old{color:#f0a070}
 body.dark-mode .att-modal-box label.att-bulk-row{border-color:#4a4238}
 body.dark-mode .att-trim-row{background:#2a2621;border-color:#3d362e;color:#eee4d3}
 body.dark-mode .att-trim-kept{color:#9fd8bd}
+/* 2027-01-01 調課 */
+.att-move-tag{display:inline-block;margin-top:2px;font-size:11px;font-weight:900;line-height:1;padding:2px 6px;border-radius:999px;background:#d7f0f4;color:#0f5c6b;border:1px solid #6fbccb}
+.att-tags .att-move-tag{margin-top:0}
+.att-cal-cell .att-move-tag{margin-top:0;font-size:10px;padding:1px 5px}
+.attendance-grid th.att-moved .att-head{box-shadow:inset 0 0 0 2px #6fbccb}
+.cal-move-src{font-size:10px;font-weight:800;color:#0f5c6b;margin-left:3px}
+.cal-moved{color:#0f5c6b;background:#e3f4f7}
+.cal-mini.mv{background:#d7f0f4;color:#0f5c6b}
+.cal-cls.is-away{opacity:.75}
+.att-move-date{display:flex;align-items:center;gap:8px;margin:12px 0 6px;font-weight:800}
+.att-move-date input{max-width:200px}
+.att-move-scope{margin:8px 0 4px}
+.att-move-opts{display:flex;flex-direction:column;gap:6px;margin:8px 0;font-size:14px;font-weight:700}
+.att-move-opts label{display:flex;align-items:center;gap:8px;margin:0;cursor:pointer}
+.att-move-opts input{width:18px !important;height:18px;flex:0 0 18px;margin:0;padding:0;box-shadow:none}
+.att-move-list{display:flex;flex-direction:column;gap:6px;margin:8px 0;font-size:14px}
+.att-move-bad{color:#b4561e;font-weight:800}
+.att-trim-row.is-skip{opacity:.75;border-style:dashed}
+body.dark-mode .att-move-tag,body.dark-mode .cal-mini.mv{background:#1f4048;color:#a8e2ec;border-color:#3f8593}
+body.dark-mode .cal-moved{background:#1f3a40;color:#a8e2ec}
+body.dark-mode .cal-move-src{color:#a8e2ec}
+body.dark-mode .att-move-bad{color:#f0a070}
