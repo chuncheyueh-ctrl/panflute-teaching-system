@@ -31,11 +31,11 @@ await d.shot("hw-today");
 const r4b=JSON.parse(await d.ev(`document.querySelector('.ts-row[data-entry="s_later"] .ts-start').click();${W}900${E}
 const r={cls:classContext.classId===__oc,date:classContext.date===today(),start:!!document.querySelector(".v1529-shell"),head:document.querySelector(".v1529-sub")?.innerText||""};
 exitStartClassMode();${W}400${E}document.querySelector('.ts-row[data-entry="s_now"] .ts-pick').click();${W}300${E}r.back=classContext.classId===__cid;r.sel=document.querySelector(".ts-row.is-selected")?.dataset.entry;
-state.classSchedule=state.classSchedule.filter(e=>e.id==="s_other");render();${W}300${E}r.none=(document.querySelector(".today-schedule")?.innerText||"").replace(/\\s+/g," ");
+state.classSchedule=state.classSchedule.filter(e=>e.id==="s_other");render();${W}300${E}r.none=!document.querySelector(".today-schedule")&&state.classSchedule.length===1;
 state.classSchedule=[];render();${W}300${E}r.empty=!document.querySelector(".today-schedule");return JSON.stringify(r)`));
 ok("今天的課：按「開始上課」直接進那一班的開始上課（今天日期）",r4b.cls&&r4b.date&&r4b.start&&/排笛隊B/.test(r4b.head),r4b);
 ok("今天的課：點那一列就切換到那一班",r4b.back&&r4b.sel==="s_now",r4b);
-ok("今天沒排課：寫「課表上今天沒有排課」；完全沒設定課表：不顯示",/今天沒有排課/.test(r4b.none)&&r4b.empty,r4b);
+ok("今天沒排課（課表有別天的課）：不顯示卡片；完全沒設定課表：也不顯示",r4b.none===true&&r4b.empty,r4b);
 
 // 1. 下課提醒
 const r1=JSON.parse(await d.ev(`classContext.classId=__cid;classContext.date=today();render();${W}300${E}enterStartClassMode();${W}900${E}

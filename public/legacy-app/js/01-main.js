@@ -6771,13 +6771,11 @@ function todayScheduleEntries(){
     .sort((a,b)=>String(a.startTime).localeCompare(String(b.startTime)));
 }
 function todayScheduleHtml(){
-  const all = ensureClassSchedule();
-  if(!all.length) return "";
   const list = todayScheduleEntries();
+  if(!list.length) return "";   /* 今天沒課（或還沒設定課表）就不顯示這張卡片 */
   const now = new Date();
   const hhmm = String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
   const head = `<div class="ts-head"><span>📅 今天的課（星期${SCHEDULE_WEEKDAY_NAMES[now.getDay()]}）</span></div>`;
-  if(!list.length) return `<section class="card col-12 today-schedule is-empty">${head}<div class="small-muted">課表上今天沒有排課。</div></section>`;
   const rows = list.map(e=>{
     const cls = findById(state.classes,e.classId), sch = findById(state.schools,e.schoolId);
     const state_ = hhmm < e.startTime ? "later" : (e.endTime && hhmm >= e.endTime ? "done" : "now");
