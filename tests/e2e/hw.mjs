@@ -37,6 +37,21 @@ ok("今天的課：按「開始上課」直接進那一班的開始上課（今�
 ok("今天的課：點那一列就切換到那一班",r4b.back&&r4b.sel==="s_now",r4b);
 ok("今天沒排課（課表有別天的課）：不顯示卡片；完全沒設定課表：也不顯示",r4b.none===true&&r4b.empty,r4b);
 
+const r4c=JSON.parse(await d.ev(`const dow=new Date().getDay(),t=today(),k=id=>classDateKey(currentAcademicTermId(t+"T00:00:00"),id);
+const keep={h:JSON.stringify(state.classHolidays||[]),hd:JSON.stringify(state.hiddenDateLists||{}),mv:JSON.stringify(state.classMoves||{}),att:(state.attendance||[]).length};
+state.classSchedule=[{id:"s_a",schoolId:__sch,classId:__cid,dayOfWeek:dow,startTime:"08:00",endTime:"09:00",active:true},{id:"s_b",schoolId:__sch,classId:__oc,dayOfWeek:dow,startTime:"10:00",endTime:"11:00",active:true}];
+const ids=()=>[...document.querySelectorAll(".today-schedule .ts-row")].map(r=>r.dataset.entry).join(",");const r={};
+if(!Array.isArray(state.classHolidays))state.classHolidays=[];state.classHolidays.push({id:"h_t",date:t,scope:"class",classId:__cid,reason:"國定假日"});render();${W}200${E}r.hol=ids();
+const sid=studentsByClass(__cid)[0]?.id;state.attendance.push({id:"a_t",studentId:sid,classId:__cid,date:t,status:"present"});render();${W}200${E}r.holAtt=ids();
+state.attendance=state.attendance.filter(a=>a.id!=="a_t");
+if(!state.hiddenDateLists)state.hiddenDateLists={};state.hiddenDateLists[k(__oc)]=[t];render();${W}200${E}r.hid=ids();
+state.hiddenDateLists[k(__oc)]=[];if(!state.classMoves)state.classMoves={};state.classMoves[k(__oc)]=[{id:"m_t",from:t,to:"2099-01-01"}];render();${W}200${E}r.mv=ids();
+state.classMoves[k(__oc)]=[];state.classHolidays=state.classHolidays.filter(h=>h.id!=="h_t");render();${W}200${E}r.back=ids();
+state.classHolidays=JSON.parse(keep.h);state.hiddenDateLists=JSON.parse(keep.hd);state.classMoves=JSON.parse(keep.mv);state.classSchedule=[];saveState();render();${W}200${E}
+r.attN=state.attendance.length===keep.att;r.sid=!!sid;return JSON.stringify(r)`));
+ok("今天的課：課表有課但今天放假 → 那班不列；放假那天已經點過名 → 照列",r4c.sid&&r4c.hol==="s_b"&&r4c.holAtt==="s_a,s_b",r4c);
+ok("今天的課：今天的日期被刪掉、或今天的課調到別天 → 那班不列；全部沒課就整張不顯示",r4c.hid===""&&r4c.mv===""&&r4c.back==="s_a,s_b"&&r4c.attN,r4c);
+
 // 1. 下課提醒
 const r1=JSON.parse(await d.ev(`classContext.classId=__cid;classContext.date=today();render();${W}300${E}enterStartClassMode();${W}900${E}
 [...document.querySelectorAll("#app button")].find(b=>/儲存並結束課堂/.test(b.innerText)).click();${W}300${E}

@@ -6764,10 +6764,20 @@ function quietBadgeHtml(studentId){
 }
 
 /* ---------- 4. 今天的課 ---------- */
+/* 課表上今天有這班，但出席表說今天沒課：放假（沒點過名）、日期被刪掉、或調到別天 */
+function scheduleDayOff(classId, date){
+  try{
+    if(typeof attHolidayOn === "function" && attHolidayOn(classId, date) && !(typeof attHasAttendance === "function" && attHasAttendance(classId, date))) return true;
+    const key = classDateKey(currentAcademicTermId(date + "T00:00:00"), classId);
+    if(((state.hiddenDateLists || {})[key] || []).includes(date)) return true;
+    if(((state.classMoves || {})[key] || []).some(m => m && m.from === date)) return true;
+  }catch(err){}
+  return false;
+}
 function todayScheduleEntries(){
-  const day = new Date().getDay();
+  const day = new Date().getDay(), d = today();
   return ensureClassSchedule()
-    .filter(e=>e && e.active!==false && scheduleOn(e, today()) && Number(e.dayOfWeek)===day && e.startTime && findById(state.classes,e.classId) && findById(state.classes,e.classId).active!==false)
+    .filter(e=>e && e.active!==false && scheduleOn(e, d) && Number(e.dayOfWeek)===day && e.startTime && findById(state.classes,e.classId) && findById(state.classes,e.classId).active!==false && !scheduleDayOff(e.classId, d))
     .sort((a,b)=>String(a.startTime).localeCompare(String(b.startTime)));
 }
 function todayScheduleHtml(){
